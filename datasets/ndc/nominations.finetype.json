@@ -42,6 +42,10 @@
         "label": "representation.identifier.alphanumeric_id",
         "why": "The FDA's listing identifier, the product NDC and a labeling document's UUID joined with an underscore. Inferred it is `unknown`."
       },
+      "application_number": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The FDA application or monograph the product is marketed under, such as ANDA076543, NDA021443, BLA125057 or M505G(a)(3), labelled as first published. Nominated because the inference moves with the sample: openFDA's export of 2026-11-27 read it as a city name, where the published export read it as an alphanumeric identifier."
+      },
       "depth": {
         "label": "representation.numeric.integer_number",
         "why": "The level's position in the ladder: 0 for a labeler, 1 for a product, 2 for a package. Inferred from a sample of three small values, finetype's describe can read it as a word; nominated so the column keeps the integer it is."

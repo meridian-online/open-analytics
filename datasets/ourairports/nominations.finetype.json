@@ -50,6 +50,10 @@
         "label": "representation.text.plain_text",
         "why": "The place an airport serves, as OurAirports records it: free text that is often more than one place's name, such as 'Winnipeg/Saint Andrews', 'Bialla, Matalilu, Ewase' or 'Sydney (Mascot)'. Inferred, finetype reads it as a city name."
       },
+      "iso_region": {
+        "label": "geography.location.region",
+        "why": "OurAirports' first-level subdivision codes, such as GB-ENG or US-NY, labelled as first published. Nominated because the inference moves with the sample: the 2026-11-28 data, 12 airports more and no new region, read it as `unknown` at 0.6 confidence where the published data read it as a region at 0.85."
+      },
       "wikipedia_link": {
         "label": "technology.internet.url",
         "why": "A link to the airport's Wikipedia article, an http or https URL. Inferred, finetype reads it as an S3 URI."
