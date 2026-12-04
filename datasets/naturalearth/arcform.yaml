@@ -1,8 +1,9 @@
 # The `naturalearth` Protocol — the reproducible *definition* of how Natural Earth's
-# countries at 1:110m are ingested, as two tables: the countries with their shapes
-# (naturalearth/countries_110m) and the spellings of their names and codes, each folded
-# to a key that means one country (naturalearth/country_names). `arc run` executes this
-# manifest; one Run → one version of each. See ./README.md.
+# countries are ingested, as three tables: the countries with their shapes at 1:110m
+# (naturalearth/countries_110m) and at 1:50m (naturalearth/countries_50m), and the
+# spellings of the 1:110m countries' names and codes, each folded to a key that means one
+# country (naturalearth/country_names). `arc run` executes this manifest; one Run → one
+# version of each. See ./README.md.
 #
 # CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
 # arcform catalog). The fetch is http_fetch and the unzip archive_extract; the SQL reads
@@ -18,11 +19,11 @@
 # .schema.finetype.json).
 #
 # THE RELEASE. Natural Earth serves its current release at a fixed URL. load.sql reads
-# the release from the archive's VERSION.txt and fails the run unless it is 5.1.1, the
-# release both descriptors name, so a new release is taken by a person, who updates the
+# the release from each archive's VERSION.txt and fails the run unless it is 5.1.1, the
+# release every descriptor names, so a new release is taken by a person, who updates the
 # descriptors and that check together.
 #
-# PUBLISH. The last step, `publish` (ducklake_write), writes the two tables into the
+# PUBLISH. The last step, `publish` (ducklake_write), writes the three tables into the
 # shared open lake as one snapshot: the catalog, the data files and each table's
 # readable Parquet copy on R2 (public at https://openlake.meridian.online/). With all
 # three R2 variables set, from .env or the environment, EVERY `arc run` publishes into
@@ -33,6 +34,7 @@
 # after them.
 #
 # Produces: build/countries_110m.parquet   →  naturalearth/countries_110m
+#           build/countries_50m.parquet    →  naturalearth/countries_50m
 #           build/country_names.parquet    →  naturalearth/country_names
 name: naturalearth
 engine: duckdb
@@ -70,7 +72,29 @@ steps:
         - ne_110m_admin_0_countries.VERSION.txt
       dest: build/naturalearth/countries
 
-  # ── Load: one row per country, keyed on iso_a3, and the release ─────────────────
+  # ── Fetch: the same countries at 1:50m ──────────────────────────────────────────
+  - name: fetch_countries_50m
+    op: http_fetch@1
+    with:
+      url: https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_0_countries.zip
+      out: build/naturalearth/ne_50m_admin_0_countries.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: extract_countries_50m
+    op: archive_extract@1
+    with:
+      archive: build/naturalearth/ne_50m_admin_0_countries.zip
+      members:
+        - ne_50m_admin_0_countries.shp
+        - ne_50m_admin_0_countries.shx
+        - ne_50m_admin_0_countries.dbf
+        - ne_50m_admin_0_countries.prj
+        - ne_50m_admin_0_countries.cpg
+        - ne_50m_admin_0_countries.VERSION.txt
+      dest: build/naturalearth/countries_50m
+
+  # ── Load: one row per country at each scale, keyed on iso_a3, and the release ───
   # Fails the run on a release other than 5.1.1, a missing or repeated key, or an empty
   # shape. See the model's header.
   - name: load
@@ -82,15 +106,21 @@ steps:
       - build/naturalearth/countries/ne_110m_admin_0_countries.prj
       - build/naturalearth/countries/ne_110m_admin_0_countries.cpg
       - build/naturalearth/countries/ne_110m_admin_0_countries.VERSION.txt
-    produces: [ne_release, ne_countries]
+      - build/naturalearth/countries_50m/ne_50m_admin_0_countries.shp
+      - build/naturalearth/countries_50m/ne_50m_admin_0_countries.shx
+      - build/naturalearth/countries_50m/ne_50m_admin_0_countries.dbf
+      - build/naturalearth/countries_50m/ne_50m_admin_0_countries.prj
+      - build/naturalearth/countries_50m/ne_50m_admin_0_countries.cpg
+      - build/naturalearth/countries_50m/ne_50m_admin_0_countries.VERSION.txt
+    produces: [ne_release, ne_countries, ne_countries_50m]
 
   # ── Build: one model per table ──────────────────────────────────────────────────
-  # The countries with their shapes as GeoJSON text; the spellings of each country's
+  # The countries at each scale with their shapes as GeoJSON text; the spellings of each country's
   # names and codes, folded to keys, with aliases.csv's added (prints each key dropped
   # because two countries carry it).
   - name: countries
     sql: models/countries.sql
-    produces: [countries_110m_out]
+    produces: [countries_110m_out, countries_50m_out]
 
   - name: names
     sql: models/names.sql
@@ -104,6 +134,14 @@ steps:
     with:
       input: countries_110m_out
       dest: build/stage/countries_110m.parquet
+      compression: zstd
+      order_by: "iso_a3"
+
+  - name: export_countries_50m
+    op: parquet_export@1
+    with:
+      input: countries_50m_out
+      dest: build/stage/countries_50m.parquet
       compression: zstd
       order_by: "iso_a3"
 
@@ -124,6 +162,14 @@ steps:
       nominations: countries_110m.nominations.finetype.json
       out: build/stage/countries_110m.described.json
 
+  - name: describe_countries_50m
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/countries_50m.parquet
+      overrides: countries_50m.overrides.json
+      nominations: countries_50m.nominations.finetype.json
+      out: build/stage/countries_50m.described.json
+
   - name: describe_country_names
     op: datapackage_describe@1
     with:
@@ -138,6 +184,12 @@ steps:
     with:
       parquet: build/stage/countries_110m.parquet
       schema: countries_110m.schema.finetype.json
+
+  - name: validate_countries_50m
+    op: finetype_validate@1
+    with:
+      parquet: build/stage/countries_50m.parquet
+      schema: countries_50m.schema.finetype.json
 
   - name: validate_country_names
     op: finetype_validate@1
@@ -211,6 +263,35 @@ steps:
         - build/countries_110m.parquet
         - build/countries_110m.datapackage.json
 
+  - name: stamp_countries_50m
+    op: uv@1
+    with:
+      script: ../../scripts/stamp_descriptor.py
+      sha256: c36284fd200d76a6e5f3da9e3051a9dd8fe057df99603ed80e79043ef6dbb5a1
+      deps:
+        - duckdb==2.0.0
+      args:
+        - stamp
+        - --carry-created-from
+        - build/lake_descriptors.json
+        - --table
+        - naturalearth.countries_50m
+        - --descriptor
+        - build/stage/countries_50m.described.json
+        - --parquet
+        - build/stage/countries_50m.parquet
+        - --out
+        - build/countries_50m.parquet
+        - --out-descriptor
+        - build/countries_50m.datapackage.json
+      reads:
+        - build/lake_descriptors.json
+        - build/stage/countries_50m.described.json
+        - build/stage/countries_50m.parquet
+      produces:
+        - build/countries_50m.parquet
+        - build/countries_50m.datapackage.json
+
   - name: stamp_country_names
     op: uv@1
     with:
@@ -247,7 +328,7 @@ steps:
   # check_descriptors.py's rules read against the local Parquet. The fourth holds the
   # build to the committed overrides. Label agreement reads
   # only a Protocol's own datapackage.json, as the lake check does, so these
-  # two per-table descriptors are not yet compared by it. A failing check fails the run, so
+  # three per-table descriptors are not yet compared by it. A failing check fails the run, so
   # publish never runs. Each built descriptor keeps the path it is published
   # at; the script reads the bytes from the local Parquet instead. It imports its
   # sibling checks in-process and the digest pins only its own bytes, so those scripts
@@ -272,6 +353,8 @@ steps:
         - --built
         - build/countries_110m.datapackage.json=build/countries_110m.parquet
         - --built
+        - build/countries_50m.datapackage.json=build/countries_50m.parquet
+        - --built
         - build/country_names.datapackage.json=build/country_names.parquet
         - --json
         - build/check_before_publish.json
@@ -279,6 +362,8 @@ steps:
         - build/lake_descriptors.json
         - build/countries_110m.datapackage.json
         - build/countries_110m.parquet
+        - build/countries_50m.datapackage.json
+        - build/countries_50m.parquet
         - build/country_names.datapackage.json
         - build/country_names.parquet
         - ../../datasets/*/arcform.yaml
@@ -294,7 +379,7 @@ steps:
       produces:
         - build/check_before_publish.json
 
-  # ── Publish: the two tables into the open lake, one snapshot ───────────────────
+  # ── Publish: the three tables into the open lake, one snapshot ─────────────────
   # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
   # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`
   # fails instead.
@@ -316,6 +401,11 @@ steps:
           descriptor: build/countries_110m.datapackage.json
           on_descriptor_change: fail
           readable_copy: naturalearth/countries_110m.parquet
+        - table: naturalearth.countries_50m
+          from: build/countries_50m.parquet
+          descriptor: build/countries_50m.datapackage.json
+          on_descriptor_change: fail
+          readable_copy: naturalearth/countries_50m.parquet
         - table: naturalearth.country_names
           from: build/country_names.parquet
           descriptor: build/country_names.datapackage.json
