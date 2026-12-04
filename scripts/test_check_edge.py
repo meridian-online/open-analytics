@@ -150,9 +150,29 @@ class CheckEdgeSelfTest(unittest.TestCase):
         self.assertEqual(r.returncode, EXIT_BEHIND, r.stdout + r.stderr)
         self.assertIn("ndc.parquet: the origin sends cache-control public, max-age=31536000, immutable", r.stdout)
 
+    def test_named_addresses_also_check_the_manifest_and_catalogue(self) -> None:
+        r = self.run_check("fda/ndc")
+        self.assertEqual(r.returncode, EXIT_OK, r.stdout + r.stderr)
+        for path in ("manifest.json", "catalog/open.ducklake", "catalog/open-0c3c09e199919d7b.ducklake", "fda/ndc.parquet"):
+            self.assertIn(f"ok   {self.base}{path}: edge matches origin", r.stdout)
+        self.assertNotIn("usitc/hts.parquet", r.stdout)
+
+    def test_a_stale_catalogue_fails_a_run_with_named_addresses(self) -> None:
+        self.lake.put("/catalog/open.ducklake", '"c2"', stale='"c1"', stale_for=10_000)
+        r = self.run_check("fda/ndc", within="0.5")
+        self.assertEqual(r.returncode, EXIT_BEHIND, r.stdout + r.stderr)
+        self.assertIn(f"FAIL {self.base}catalog/open.ducklake: edge still differs", r.stdout)
+
+    def test_a_content_addressed_object_needs_no_max_age(self) -> None:
+        self.lake.put("/edgar/3dc65776711ebb9a.parquet", '"e"', cache_control=None)
+        r = self.run_check("edgar/company_tickers")
+        self.assertEqual(r.returncode, EXIT_OK, r.stdout + r.stderr)
+        self.assertIn(f"ok   {self.base}edgar/3dc65776711ebb9a.parquet", r.stdout)
+
     def test_a_url_is_checked_without_the_manifest(self) -> None:
         r = self.run_check(f"{self.base}fda/ndc.parquet")
         self.assertEqual(r.returncode, EXIT_OK, r.stdout + r.stderr)
+        self.assertNotIn("manifest.json", r.stdout)
 
     def test_an_unknown_address_is_an_error(self) -> None:
         r = self.run_check("nope/missing")

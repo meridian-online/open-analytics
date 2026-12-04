@@ -26,11 +26,14 @@ It also refuses an origin that sends no `max-age`, or one above 60 s, at a stabl
 address, since the next republish of that object would stay behind at the edge in the
 same way. A content-addressed object, whose file name is its hash (such as
 `edgar/3dc65776711ebb9a.parquet` or `catalog/open-0c3c09e199919d7b.ducklake`), is never
-rewritten, so it may be served `immutable` with a long max-age.
+rewritten, so its cache-control is not held to that rule.
+
+Every publish rewrites `manifest.json` and the catalogue, so a run with dataset
+addresses checks those too. A run with only URLs checks only those URLs.
 
 Usage:
     check_edge.py                     # manifest.json, the catalogue, every dataset's URL
-    check_edge.py fda/ndc census/naics_2022
+    check_edge.py fda/ndc census/naics_2022   # those two, manifest.json and the catalogue
     check_edge.py https://openlake.meridian.online/fda/ndc.parquet
 
 Exit status: 0 every address handed over, 1 an address did not (or its origin's
@@ -118,7 +121,7 @@ def cache_control_fault(url: str, cache_control: str | None) -> str | None:
     age = max_age(cache_control)
     if age is not None and age <= MAX_AGE_LIMIT:
         return None
-    if content_addressed(url) and "immutable" in (cache_control or ""):
+    if content_addressed(url):
         return None
     return (
         f"the origin sends cache-control {cache_control or '(none)'}; the next republish "
@@ -136,23 +139,23 @@ def fetch_json(url: str, timeout: float) -> dict:
 
 
 def resolve(addresses: list[str], lake: str, timeout: float) -> list[str]:
-    """Turn the arguments into URLs; with none, every stable address the manifest names."""
+    """Turn the arguments into URLs: always the manifest and catalogue when it is read."""
     manifest_url = urllib.parse.urljoin(lake, "manifest.json")
     needs_manifest = not addresses or any(not a.startswith(("http://", "https://")) for a in addresses)
     manifest = fetch_json(manifest_url, timeout) if needs_manifest else {}
     datasets = manifest.get("datasets", {})
-    if not addresses:
+    urls: list[str] = []
+    if needs_manifest:
         urls = [manifest_url, urllib.parse.urljoin(lake, STABLE_CATALOGUE)]
         catalogue = (manifest.get("catalog") or {}).get("url")
         if catalogue and urllib.parse.urljoin(lake, catalogue) not in urls:
             urls.append(urllib.parse.urljoin(lake, catalogue))
-        urls += [entry["url"] for _, entry in sorted(datasets.items()) if entry.get("url")]
-        return urls
-    urls = []
+    if not addresses:
+        return urls + [entry["url"] for _, entry in sorted(datasets.items()) if entry.get("url")]
     for address in addresses:
         if address.startswith(("http://", "https://")):
             urls.append(address)
-        elif address in datasets and datasets[address].get("url"):
+        elif (datasets.get(address) or {}).get("url"):
             urls.append(datasets[address]["url"])
         else:
             raise ProbeError(f"{address}: not a dataset in {manifest_url}")
