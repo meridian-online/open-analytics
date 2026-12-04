@@ -99,7 +99,7 @@
     "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither of these joins satisfies that against the published bytes — see each `cardinality`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record alongside the input asset hashes) and guarded by `check_join_edgar` and `check_join_gleif`.",
     "joins": [
       {
-        "cardinality": "partial \u2014 most left rows have no match, and the referenced side also holds keys this crosswalk does not carry. Neither side contains the other.",
+        "cardinality": "Not a foreign key: most left rows have no match because `edgar` is a ticker/exchange listing rather than the CIK universe, and `edgar` also holds keys this crosswalk does not carry. Coverage is recorded in the Run record by `measure_joins`.",
         "compareAs": "text",
         "description": "SEC-side identity: a cik-typed edge to the EDGAR company-ticker table. `edgar` is a ticker/exchange listing, not the CIK universe, so it covers a small part of the registrants this crosswalk keys on; the direction of containment runs neither way. Join by rendering `edgar.cik` (an integer) as text and comparing it to `key` (text) \u2014 the rendering is exact, because no published CIK carries a leading zero.",
         "evidence": "For key_type='cik' rows, `key` is the EDGAR Central Index Key as reported to SEC EDGAR. Where both sides hold the same registrant the values agree exactly; the shortfall is coverage, not disagreement \u2014 `edgar` is built from the SEC's company-tickers file, so its reach follows that file rather than the registrant population.",
@@ -120,7 +120,7 @@
         }
       },
       {
-        "cardinality": "partial \u2014 most left rows match; the remainder carry an LEI that is not in the GLEIF object this descriptor names. Coverage is measured in every Run \u2014 see `verifiedBy` below.",
+        "cardinality": "Not declared as a foreign key: while edges normally resolve to a row in the GLEIF snapshot, an edge built against an earlier GLEIF release can temporarily refer to an LEI absent from a republished GLEIF snapshot. Coverage is recorded in the Run record by `measure_joins` \u2014 see `verifiedBy` below.",
         "compareAs": "exact",
         "description": "GLEIF-side identity: the LEI each edge resolved to. Join `lei` to `gleif.lei` directly \u2014 both sides are text and no rendering is involved.",
         "evidence": {
