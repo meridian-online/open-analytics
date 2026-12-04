@@ -201,7 +201,7 @@ steps:
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ──
   # DEFERRED — NO validate step yet, on purpose. The finetype_validate@1 gate needs a
   # checked-in schema.finetype.json derived from THIS dataset's own Parquet, and that
-  # Parquet does not exist yet: deriving it needs the ~470 MB golden-copy, and the GLEIF
+  # Parquet does not exist yet: deriving it needs the ~510 MB golden-copy, and the GLEIF
   # download is bandwidth-throttled (~100 KB/s) where this was built, so the first
   # full-scale Run has not completed. Wiring the gate against a non-existent schema hard-
   # fails every `arc run` at validate, so the step is intentionally omitted until then —
