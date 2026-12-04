@@ -2,9 +2,10 @@
 """Run the Natural Earth Protocol's SQL models over a small shapefile and check the result.
 
 The models are `datasets/naturalearth/models/load.sql`, `countries.sql` and `names.sql`.
-Each case writes a scratch Protocol directory: a shapefile of a few countries under
-`build/naturalearth/countries/`, written with DuckDB's spatial extension from rows given
-here, the archive's `VERSION.txt`, and an `aliases.csv`. It runs the three models on one
+Each case writes a scratch Protocol directory: a shapefile of a few countries at each
+scale, 1:110m under `build/naturalearth/countries/` and 1:50m under
+`build/naturalearth/countries_50m/`, written with DuckDB's spatial extension from rows
+given here, each archive's `VERSION.txt`, and an `aliases.csv`. It runs the three models on one
 DuckDB connection from that directory, as the Protocol's `sql:` steps run them.
 
 The rows are chosen for what the models decide: a country whose ISO_A3 is -99 but whose
@@ -12,7 +13,9 @@ ISO_A3_EH is not (France), two with no ISO code at all (Kosovo, Northern Cyprus)
 territory that shares its sovereign's name in SOVEREIGNT (New Caledonia), a code that is
 also another country's name in Vietnamese (`ao`, Angola's code and Austria's name), an
 accented name (Côte d'Ivoire), and a name two countries share at the same rank, which
-must be dropped. The refusal cases change one input each.
+must be dropped. The 1:50m rows add two territories that carry their sovereign's ISO_A3_EH
+(Australia's AUS), which must take their own ADM0_A3. The refusal cases change one input
+each.
 
 Needs duckdb==2.0.0 in the running Python, and the spatial extension, which the models
 install:
@@ -61,22 +64,32 @@ COUNTRIES = [
     country("-99", "KOS", "XK", "Kosovo", x=12),
     country("-99", "CYN", "-99", "N. Cyprus", sovereignt="Northern Cyprus", continent="Asia", x=14),
 ]
+COUNTRIES_50M = COUNTRIES + [
+    country("AUS", "AUS", "AU", "Australia", continent="Oceania", x=20),
+    country("AUS", "IOA", "AU", "Indian Ocean Ter.", sovereignt="Australia", continent="Asia", x=22),
+    country("AUS", "ATC", "AU", "Ashmore and Cartier Is.", sovereignt="Australia", continent="Oceania", x=24),
+]
 ALIASES = [("uk", "GBR", "The common abbreviation for the United Kingdom.")]
 
 
 class Run:
     """A scratch Protocol directory holding a shapefile, VERSION.txt and aliases.csv."""
 
-    def __init__(self, countries=COUNTRIES, aliases=ALIASES, version="5.1.1"):
+    def __init__(self, countries=COUNTRIES, aliases=ALIASES, version="5.1.1",
+                 countries_50m=COUNTRIES_50M, version_50m="5.1.1"):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        out = self.root / "build" / "naturalearth" / "countries"
-        out.mkdir(parents=True)
-        (out / "ne_110m_admin_0_countries.VERSION.txt").write_text(version + "\n")
         with open(self.root / "aliases.csv", "w", newline="") as f:
             w = csv.writer(f)
             w.writerow(["alias", "iso_a3", "reason"])
             w.writerows(aliases)
+        self.shapefile("countries", "ne_110m_admin_0_countries", countries, version)
+        self.shapefile("countries_50m", "ne_50m_admin_0_countries", countries_50m, version_50m)
+
+    def shapefile(self, folder, stem, countries, version):
+        out = self.root / "build" / "naturalearth" / folder
+        out.mkdir(parents=True)
+        (out / f"{stem}.VERSION.txt").write_text(version + "\n")
         con = duckdb.connect()
         con.execute("INSTALL spatial; LOAD spatial;")
         cols = ", ".join(f"{c} VARCHAR" for c in COLUMNS)
@@ -85,7 +98,7 @@ class Run:
                         [[r[c] for c in COLUMNS] + [r["wkt"]] for r in countries])
         con.execute(
             f"COPY (SELECT * EXCLUDE (wkt), ST_GeomFromText(wkt) AS geom FROM rows) "
-            f"TO '{out / 'ne_110m_admin_0_countries.shp'}' "
+            f"TO '{out / (stem + '.shp')}' "
             f"WITH (FORMAT GDAL, DRIVER 'ESRI Shapefile', LAYER_CREATION_OPTIONS 'ENCODING=UTF-8')"
         )
         con.close()
@@ -131,8 +144,23 @@ class ModelsTest(unittest.TestCase):
         self.assertIsNone(found["CYN"], "Northern Cyprus has no ISO_A2, so iso_a2 is NULL, not -99")
 
     def test_geom_is_geojson_text(self):
-        for (geom,) in self.rows("SELECT geom FROM countries_110m_out"):
-            self.assertEqual(json.loads(geom)["type"], "Polygon")
+        for table in ("countries_110m_out", "countries_50m_out"):
+            for (geom,) in self.rows(f"SELECT geom FROM {table}"):
+                self.assertEqual(json.loads(geom)["type"], "Polygon", table)
+
+    def test_50m_keys_every_country_and_territory(self):
+        keys = dict(self.rows("SELECT iso_a3, iso_a2 FROM countries_50m_out"))
+        self.assertEqual(len(keys), len(COUNTRIES_50M))
+        self.assertEqual(keys["AUS"], "AU", "Australia's ADM0_A3 is AUS, so it keeps AUS and AU")
+        self.assertIsNone(keys["IOA"], "the Indian Ocean Territories carry AUS, so they take ADM0_A3 and no iso_a2")
+        self.assertIsNone(keys["ATC"], "the Ashmore and Cartier Islands carry AUS, so they take ADM0_A3 and no iso_a2")
+        self.assertEqual(keys["KOS"], "XK", "Kosovo has no ISO_A3, so it takes ADM0_A3 and keeps XK")
+        self.assertEqual(keys["FRA"], "FR")
+
+    def test_50m_and_110m_share_their_keys(self):
+        (missing,), = self.rows("SELECT count(*) FROM countries_110m_out "
+                                "WHERE iso_a3 NOT IN (SELECT iso_a3 FROM countries_50m_out)")
+        self.assertEqual(missing, 0)
 
     def test_a_key_resolves_at_its_strongest_source(self):
         names = dict(self.rows("SELECT name_key, iso_a3 FROM country_names_out"))
@@ -182,8 +210,16 @@ class RefusalsTest(unittest.TestCase):
     def test_another_release(self):
         self.refused("release is not 5.1.1", version="5.2.0")
 
+    def test_another_release_at_50m(self):
+        self.refused("ne_50m_admin_0_countries.VERSION.txt says 5.2.0", version_50m="5.2.0")
+
     def test_a_repeated_key(self):
-        self.refused("key repeated: FRA", countries=COUNTRIES + [country("FRA", "FR1", "FR", "Francia", x=20)])
+        # No ISO code, and an ADM0_A3 that is France's ISO code.
+        self.refused("key repeated: FRA", countries=COUNTRIES + [country("-99", "FRA", "-99", "Francia", x=20)])
+
+    def test_a_repeated_key_at_50m(self):
+        # Two rows carry FRA and are each FRA in ADM0_A3, so neither gives way.
+        self.refused("key repeated: FRA", countries_50m=COUNTRIES_50M + [country("FRA", "FRA", "FR", "Francia", x=30)])
 
     def test_a_country_with_no_key(self):
         self.refused("without a three-letter key", countries=COUNTRIES + [country("-99", "-99", "-99", "Nowhere", x=20)])
