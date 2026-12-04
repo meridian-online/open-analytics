@@ -124,18 +124,72 @@
           AND women_census_share = 0.0
           AND to_description = 'Chief executives and senior officials')
     - SELECT count(*) AS n FROM soc_2010_to_2020_out WHERE from_code = '1116' HAVING n <> 2
-    # Overrides agree with OGL-UK-3.0 attribution and shipped manifest URLs.
+    # Overrides files hold every table to its columns, primaryKey, contract key, OGL-UK-3.0
+    # licence, non-empty field descriptions, built release, per-table fetch URLs, and
+    # fixture .arcmeta sidecar URLs matching the manifest.
+    - >-
+      WITH spec(tbl, doc, pk, contract_key, forbidden1, forbidden2, rel) AS (
+        SELECT 'soc_2020_out', (SELECT content FROM read_text('../soc_2020/soc_2020.overrides.json')), ['code'],
+               'x-meridian-code-list', 'x-meridian-title-index', 'x-meridian-crosswalk', code_list_release FROM ons_release
+        UNION ALL
+        SELECT 'soc_2020_titles_out', (SELECT content FROM read_text('../soc_2020/soc_2020_titles.overrides.json')), ['entry_id'],
+               'x-meridian-title-index', 'x-meridian-code-list', 'x-meridian-crosswalk', index_release FROM ons_release
+        UNION ALL
+        SELECT 'soc_2010_to_2020_out', (SELECT content FROM read_text('../soc_2020/soc_2010_to_2020.overrides.json')), ['from_code', 'to_code'],
+               'x-meridian-crosswalk', 'x-meridian-code-list', 'x-meridian-title-index', crosswalk_release FROM ons_release
+      ),
+      loaded AS (
+        SELECT s.*,
+               (SELECT list(column_name ORDER BY ordinal_position)
+                FROM information_schema.columns
+                WHERE table_name = s.tbl) AS cols
+        FROM spec s
+      )
+      SELECT tbl, 'mismatch' AS why
+      FROM loaded
+      WHERE json_keys(doc, '$.fields') IS DISTINCT FROM cols
+         OR json_extract(doc, '$.primaryKey')::VARCHAR[] IS DISTINCT FROM pk
+         OR NOT json_exists(doc, '$."' || contract_key || '"')
+         OR json_exists(doc, '$."' || forbidden1 || '"')
+         OR json_exists(doc, '$."' || forbidden2 || '"')
+         OR json_extract_string(doc, '$.licenses[0].name') IS DISTINCT FROM 'OGL-UK-3.0'
+         OR NOT contains(coalesce(json_extract_string(doc, '$.fields.release.description'), ''), rel)
+      UNION ALL
+      SELECT l.tbl, 'empty description on ' || k AS why
+      FROM loaded l, UNNEST(json_keys(l.doc, '$.fields')) t(k)
+      WHERE trim(coalesce(json_extract_string(l.doc, '$.fields."' || k || '".description'), '')) = ''
     - >-
       WITH mf AS (SELECT content FROM read_text('../soc_2020/arcform.yaml')),
-           urls AS (SELECT unnest(regexp_extract_all(content, 'url:\s*(https://www\.ons\.gov\.uk/[^\s]+)', 1)) AS u FROM mf),
-           ov_all AS (
-             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2020.overrides.json'))
+           v1_url AS (SELECT regexp_extract(content, 'name:\s*fetch_volume1[\s\S]*?url:\s*(https://www\.ons\.gov\.uk/[^\s]+)', 1) AS u FROM mf),
+           ix_url AS (SELECT regexp_extract(content, 'name:\s*fetch_coding_index[\s\S]*?url:\s*(https://www\.ons\.gov\.uk/[^\s]+)', 1) AS u FROM mf),
+           rl_url AS (SELECT regexp_extract(content, 'name:\s*fetch_relationship[\s\S]*?url:\s*(https://www\.ons\.gov\.uk/[^\s]+)', 1) AS u FROM mf),
+           ov_sources(tbl, path) AS (
+             SELECT 'soc_2020', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2020.overrides.json'))
              UNION ALL
-             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2020_titles.overrides.json'))
+             SELECT 'soc_2020_titles', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2020_titles.overrides.json'))
              UNION ALL
-             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2010_to_2020.overrides.json'))
+             SELECT 'soc_2010_to_2020', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2010_to_2020.overrides.json'))
+           ),
+           req(tbl, u) AS (
+             SELECT 'soc_2020', u FROM v1_url
+             UNION ALL SELECT 'soc_2020_titles', u FROM v1_url
+             UNION ALL SELECT 'soc_2020_titles', u FROM ix_url
+             UNION ALL SELECT 'soc_2010_to_2020', u FROM rl_url
+           ),
+           sidecars(target, body, u) AS (
+             SELECT 'volume1.arcmeta', (SELECT content FROM read_text('../soc_2020/testdata/volume1.arcmeta')), u FROM v1_url
+             UNION ALL SELECT 'coding_index.arcmeta', (SELECT content FROM read_text('../soc_2020/testdata/coding_index.arcmeta')), u FROM ix_url
+             UNION ALL SELECT 'relationship.arcmeta', (SELECT content FROM read_text('../soc_2020/testdata/relationship.arcmeta')), u FROM rl_url
            )
-      SELECT u FROM urls WHERE NOT EXISTS (SELECT 1 FROM ov_all WHERE path = u)
+      SELECT r.tbl AS target, r.u
+      FROM req r
+      WHERE r.u = '' OR NOT EXISTS (
+        SELECT 1 FROM ov_sources s WHERE s.tbl = r.tbl AND s.path = r.u
+      )
+      UNION ALL
+      SELECT sc.target, sc.u
+      FROM sidecars sc
+      WHERE sc.u = '' OR trim(regexp_extract(sc.body, '(?m)^url:\s*(\S+)', 1)) IS DISTINCT FROM sc.u
 
 # ── Release sidecar passing cases ────────────────────────────────────────────────
 - name: release dates and index revision suffixes are read from the .arcmeta sidecars

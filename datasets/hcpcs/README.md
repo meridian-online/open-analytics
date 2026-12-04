@@ -32,7 +32,7 @@ Produces `build/hcpcs.parquet`.
 
 HCPCS Level II's codes and descriptors are a US Government work, with two exceptions that bind this dataset.
 
-- **Dental codes.** The D series is the American Dental Association's Current Dental Terminology (CDT), which the ADA holds copyright in. CMS's alpha-numeric file does not carry the D series today; `load` drops any D code it finds, and `check_licence` fails the run if one reaches the file.
+- **Dental codes.** The D series is the American Dental Association's Current Dental Terminology (CDT), which the ADA holds copyright in. CMS's alpha-numeric file does not carry the D series today; `load` drops any D code it finds, and `check_licence_no_dental_codes` fails the run if one reaches the file.
 - **CPT.** HCPCS Level I is the American Medical Association's CPT. CMS's file carries no CPT code as a row, but it cites CPT codes in two places, and neither is published here. Its cross-reference field points at a CPT code for 42 codes in January 2027; those cross-references are dropped and only Level II codes are kept. Sixteen of its long descriptions in January 2027 (G, M, S and V codes) cite CPT codes by number, such as "list separately in addition to cpt codes 99306, 99310"; each five-digit number, and each four digits followed by F or T (CPT's category II and III forms), is replaced by `[CPT code]`, and `text_source` is `cms_cpt_redacted` on those rows. The words "cpt code" in CMS's own text, without a number, are kept.
 
 Modifiers (CMS's record types 7 and 8) are not included: they are not codes on this list and would need a table of their own.

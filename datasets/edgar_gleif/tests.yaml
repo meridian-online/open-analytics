@@ -352,3 +352,37 @@
   params: *params
   expect:
     fails_with: "2 rows returned"
+
+- name: an empty EDGAR snapshot fails check_join_edgar
+  risk: check_join_edgar passes silently when no cik edge matches the EDGAR snapshot
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_edgar: testdata/edgar_empty.parquet
+    fetch_gleif: testdata/gleif.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q2: testdata/ncen.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  expect:
+    fails_with: "check 'check_join_edgar' failed"
+
+- name: a disjoint GLEIF snapshot fails check_join_gleif
+  risk: check_join_gleif passes silently when no edge LEI matches the GLEIF snapshot
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_edgar: testdata/edgar.parquet
+    fetch_gleif: testdata/gleif_disjoint.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec_cik.jsonl
+    fetch_ncen_2026q2: testdata/ncen.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  expect:
+    fails_with: "check 'check_join_gleif' failed"

@@ -93,18 +93,62 @@
       SELECT x.from_code, x.to_code FROM soc_2010_to_2018_out x
       LEFT JOIN bls_crosswalk b ON b.code_2010 = x.from_code AND b.code_2018 = x.to_code
       WHERE x.from_description IS DISTINCT FROM b.title_2010 OR x.to_description IS DISTINCT FROM b.title_2018
-    # Overrides files agree with shipped manifest URLs and built releases.
+    # Overrides files hold every table to its columns, primaryKey, contract key, licence,
+    # non-empty field descriptions, built release, and per-table fetch URLs.
+    - >-
+      WITH spec(tbl, doc, pk, contract_key, forbidden1, forbidden2, rel) AS (
+        SELECT 'soc_2018_out', (SELECT content FROM read_text('../soc_2018/soc_2018.overrides.json')), ['code'],
+               'x-meridian-code-list', 'x-meridian-title-index', 'x-meridian-crosswalk', release FROM bls_release
+        UNION ALL
+        SELECT 'soc_2018_titles_out', (SELECT content FROM read_text('../soc_2018/soc_2018_titles.overrides.json')), ['entry_id'],
+               'x-meridian-title-index', 'x-meridian-code-list', 'x-meridian-crosswalk', release FROM bls_release
+        UNION ALL
+        SELECT 'soc_2010_to_2018_out', (SELECT content FROM read_text('../soc_2018/soc_2010_to_2018.overrides.json')), ['from_code', 'to_code'],
+               'x-meridian-crosswalk', 'x-meridian-code-list', 'x-meridian-title-index', crosswalk_release FROM bls_release
+      ),
+      loaded AS (
+        SELECT s.*,
+               (SELECT list(column_name ORDER BY ordinal_position)
+                FROM information_schema.columns
+                WHERE table_name = s.tbl) AS cols
+        FROM spec s
+      )
+      SELECT tbl, 'mismatch' AS why
+      FROM loaded
+      WHERE json_keys(doc, '$.fields') IS DISTINCT FROM cols
+         OR json_extract(doc, '$.primaryKey')::VARCHAR[] IS DISTINCT FROM pk
+         OR NOT json_exists(doc, '$."' || contract_key || '"')
+         OR json_exists(doc, '$."' || forbidden1 || '"')
+         OR json_exists(doc, '$."' || forbidden2 || '"')
+         OR json_extract_string(doc, '$.licenses[0].name') IS DISTINCT FROM 'other-pd'
+         OR NOT contains(coalesce(json_extract_string(doc, '$.fields.release.description'), ''), rel)
+      UNION ALL
+      SELECT l.tbl, 'empty description on ' || k AS why
+      FROM loaded l, UNNEST(json_keys(l.doc, '$.fields')) t(k)
+      WHERE trim(coalesce(json_extract_string(l.doc, '$.fields."' || k || '".description'), '')) = ''
     - >-
       WITH mf AS (SELECT content FROM read_text('../soc_2018/arcform.yaml')),
-           urls AS (SELECT unnest(regexp_extract_all(content, 'url:\s*(https://www\.bls\.gov/[^\s]+)', 1)) AS u FROM mf),
-           ov_all AS (
-             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2018.overrides.json'))
+           def_url AS (SELECT regexp_extract(content, 'name:\s*fetch_definitions[\s\S]*?url:\s*(https://www\.bls\.gov/[^\s]+)', 1) AS u FROM mf),
+           tit_url AS (SELECT regexp_extract(content, 'name:\s*fetch_titles[\s\S]*?url:\s*(https://www\.bls\.gov/[^\s]+)', 1) AS u FROM mf),
+           xwk_url AS (SELECT regexp_extract(content, 'name:\s*fetch_crosswalk[\s\S]*?url:\s*(https://www\.bls\.gov/[^\s]+)', 1) AS u FROM mf),
+           ov_sources(tbl, path) AS (
+             SELECT 'soc_2018', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2018.overrides.json'))
              UNION ALL
-             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2018_titles.overrides.json'))
+             SELECT 'soc_2018_titles', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2018_titles.overrides.json'))
              UNION ALL
-             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2010_to_2018.overrides.json'))
+             SELECT 'soc_2010_to_2018', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2010_to_2018.overrides.json'))
+           ),
+           req(tbl, u) AS (
+             SELECT 'soc_2018', u FROM def_url
+             UNION ALL SELECT 'soc_2018_titles', u FROM def_url
+             UNION ALL SELECT 'soc_2018_titles', u FROM tit_url
+             UNION ALL SELECT 'soc_2010_to_2018', u FROM xwk_url
            )
-      SELECT u FROM urls WHERE NOT EXISTS (SELECT 1 FROM ov_all WHERE path = u)
+      SELECT r.tbl, r.u
+      FROM req r
+      WHERE r.u = '' OR NOT EXISTS (
+        SELECT 1 FROM ov_sources s WHERE s.tbl = r.tbl AND s.path = r.u
+      )
 
 - name: a detailed code under a broad group with a different last digit finds its parent
   risk: BLS broad-group prefix rule fails on codes like 29-1221 under 29-1210

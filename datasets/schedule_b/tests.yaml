@@ -247,6 +247,20 @@
   expect:
     fails_with: "subheadings outside chapter 98; 99% required"
 
+- name: an empty NAICS snapshot fails the NAICS join check
+  risk: check_naics_join stops catching a broken NAICS join where no commodity line matches
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_schedule_b: testdata/sbsdf.zip
+    fetch_index: testdata/index.html
+    fetch_release_before: testdata/release_before.json
+    fetch_hts: testdata/hts.json
+    fetch_release_after: testdata/release_after.json
+    fetch_naics: testdata/naics_2022_empty.parquet
+  expect:
+    fails_with: "check 'check_naics_join' failed"
+
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
   fixtures:
