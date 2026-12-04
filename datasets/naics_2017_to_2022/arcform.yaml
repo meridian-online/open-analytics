@@ -120,10 +120,50 @@ steps:
     depends_on: [build/stage/naics_2017_to_2022.parquet, naics]
     produces: [contract_code_list, contract_crosswalk, contract_crosswalk_shape]
 
-  - name: check_crosswalk
-    sql: ../../contracts/check_crosswalk.sql
-    depends_on: [contract_crosswalk, contract_crosswalk_shape, contract_code_list]
-    produces: [contract_crosswalk_result]
+  - name: check_crosswalk_core_columns
+    check: ../../contracts/crosswalk/core_columns.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk core columns are missing or out of order
+
+  - name: check_crosswalk_non_empty
+    check: ../../contracts/crosswalk/non_empty.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes with no rows
+
+  - name: check_crosswalk_shape_config
+    check: ../../contracts/crosswalk/shape_config.sql
+    depends_on: [contract_crosswalk_shape]
+    risk: crosswalk shape configuration does not name exactly one non-NULL from_pattern and level
+
+  - name: check_crosswalk_pair_unique
+    check: ../../contracts/crosswalk/pair_unique.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes duplicate (from_code, to_code) pairings
+
+  - name: check_crosswalk_required_not_null
+    check: ../../contracts/crosswalk/required_not_null.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes rows missing from_code, to_code, editions or release
+
+  - name: check_crosswalk_to_code_in_list
+    check: ../../contracts/crosswalk/to_code_in_list.sql
+    depends_on: [contract_crosswalk, contract_code_list]
+    risk: crosswalk points to a to_code not present in the code list
+
+  - name: check_crosswalk_to_code_level
+    check: ../../contracts/crosswalk/to_code_level.sql
+    depends_on: [contract_crosswalk, contract_code_list, contract_crosswalk_shape]
+    risk: crosswalk points to a to_code at the wrong level
+
+  - name: check_crosswalk_from_code_shape
+    check: ../../contracts/crosswalk/from_code_shape.sql
+    depends_on: [contract_crosswalk, contract_crosswalk_shape]
+    risk: crosswalk carries a from_code that does not match the earlier edition's pattern
+
+  - name: check_crosswalk_single_release
+    check: ../../contracts/crosswalk/single_release.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk mixes rows from more than one release
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate

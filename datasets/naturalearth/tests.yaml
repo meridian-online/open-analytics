@@ -1,0 +1,126 @@
+# The naturalearth Protocol's tests, run by `arc test` from this folder.
+#
+# Fixtures in testdata/ (see testdata/README.md): synthetic ESRI Shapefile zips at
+# 1:110m (11 countries) and 1:50m (14 countries) plus refusal zips for version, duplicate
+# key, missing key and missing alias target.
+
+- name: the fixture keys every country and resolves every name
+  risk: Natural Earth publishes broken iso_a3/iso_a2 keys, invalid GeoJSON, wrong name-source precedence or tied names
+  fixtures: &fixtures
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+  checks:
+    # Every 1:110m country has a unique non-NULL iso_a3 key and no -99.
+    - SELECT * FROM (SELECT count(*) AS n FROM countries_110m_out) WHERE n <> 11
+    - SELECT iso_a3 FROM countries_110m_out WHERE iso_a3 IS NULL OR iso_a3 = '-99'
+    - SELECT iso_a3, count(*) FROM countries_110m_out GROUP BY iso_a3 HAVING count(*) > 1
+    - >-
+      SELECT * FROM (VALUES ('FRA', 'FR'), ('KOS', 'XK'), ('CYN', NULL)) v(a3, a2)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM countries_110m_out c
+        WHERE c.iso_a3 = v.a3 AND c.iso_a2 IS NOT DISTINCT FROM v.a2)
+    # Every geom in both scales parses as a GeoJSON Polygon.
+    - SELECT iso_a3 FROM countries_110m_out WHERE json_extract_string(geom, '$.type') IS DISTINCT FROM 'Polygon'
+    - SELECT iso_a3 FROM countries_50m_out WHERE json_extract_string(geom, '$.type') IS DISTINCT FROM 'Polygon'
+    # 1:50m keys every country and territory (AUS keeps AU; IOA and ATC take ADM0_A3 and NULL iso_a2).
+    - SELECT * FROM (SELECT count(*) AS n FROM countries_50m_out) WHERE n <> 14
+    - >-
+      SELECT * FROM (VALUES ('AUS', 'AU'), ('IOA', NULL), ('ATC', NULL), ('KOS', 'XK'), ('FRA', 'FR')) v(a3, a2)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM countries_50m_out c
+        WHERE c.iso_a3 = v.a3 AND c.iso_a2 IS NOT DISTINCT FROM v.a2)
+    # 1:50m covers every 1:110m key.
+    - >-
+      SELECT c.iso_a3 FROM countries_110m_out c
+      WHERE NOT EXISTS (SELECT 1 FROM countries_50m_out c50 WHERE c50.iso_a3 = c.iso_a3)
+    # Name keys resolve at their strongest source (including aliases.csv).
+    - >-
+      SELECT * FROM (VALUES
+        ('france', 'FRA'), ('frankreich', 'FRA'), ('ao', 'AGO'), ('osterreich', 'AUT'),
+        ('cote d''ivoire', 'CIV'), ('uk', 'GBR'), ('united kingdom', 'GBR'),
+        ('kos', 'KOS'), ('xk', 'KOS'), ('new caledonia', 'NCL'),
+        ('usa', 'USA'), ('rsa', 'ZAF'), ('eire', 'IRL')) v(nk, a3)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM country_names_out n WHERE n.name_key = v.nk AND n.iso_a3 = v.a3)
+    # A name two countries tie on ("gemelo", AGO & CIV at rank 2) is dropped and recorded.
+    - SELECT name_key FROM country_names_out WHERE name_key = 'gemelo'
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM country_names_dropped
+        WHERE name_key = 'gemelo' AND rank = 2
+          AND contains(countries, 'AGO') AND contains(countries, 'CIV'))
+    # Every name_key is unique and points at a known 1:110m country.
+    - SELECT name_key, count(*) FROM country_names_out GROUP BY name_key HAVING count(*) > 1
+    - >-
+      SELECT n.name_key, n.iso_a3 FROM country_names_out n
+      WHERE NOT EXISTS (SELECT 1 FROM countries_110m_out c WHERE c.iso_a3 = n.iso_a3)
+    # Shipped aliases.csv is non-empty and every row carries a 3-letter code, alias and reason.
+    - SELECT 1 WHERE (SELECT count(*) FROM read_csv('aliases.csv', header = true, all_varchar = true)) = 0
+    - >-
+      SELECT alias, iso_a3, reason
+      FROM read_csv('aliases.csv', header = true, all_varchar = true)
+      WHERE NOT regexp_full_match(coalesce(iso_a3, ''), '[A-Z]{3}')
+         OR trim(coalesce(alias, '')) = ''
+         OR trim(coalesce(reason, '')) = ''
+
+- name: another release at 1:110m is refused
+  risk: Natural Earth updates its 1:110m archive and publishes under a stale 5.1.1 descriptor
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_countries: testdata/ne_110m_bad_version.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+  expect:
+    fails_with: "release is not 5.1.1"
+
+- name: another release at 1:50m is refused
+  risk: Natural Earth updates its 1:50m archive out of step with 1:110m
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_bad_version.zip
+  expect:
+    fails_with: "ne_50m_admin_0_countries.VERSION.txt says 5.2.0"
+
+- name: a repeated country key at 1:110m is refused
+  risk: two 1:110m rows resolve to the same iso_a3 primary key
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_countries: testdata/ne_110m_repeated_key.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+  expect:
+    fails_with: "key repeated: FRA"
+
+- name: a repeated country key at 1:50m is refused
+  risk: two 1:50m rows resolve to the same iso_a3 primary key
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_repeated_key.zip
+  expect:
+    fails_with: "key repeated: FRA"
+
+- name: a country with no three-letter key is refused
+  risk: a row carrying -99 in both ISO_A3_EH and ADM0_A3 publishes with no key
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_countries: testdata/ne_110m_no_key.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+  expect:
+    fails_with: "without a three-letter key"
+
+- name: an alias pointing at a country absent from 1:110m is refused
+  risk: aliases.csv names a code that does not exist in countries_110m
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_countries: testdata/ne_110m_missing_usa.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+  expect:
+    fails_with: "which is not a Natural Earth country"

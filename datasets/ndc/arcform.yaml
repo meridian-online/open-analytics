@@ -93,28 +93,64 @@ steps:
       nominations: nominations.finetype.json
       out: build/stage/described.json
 
-  # ── Contract: hold the Parquet to the shared code-list columns ──────────────────
-  # The script is addressed by its bytes, so editing it is a manifest edit as well:
-  # `shasum -a 256 scripts/check_code_list.py` prints the digest. duckdb is pinned to
-  # the same version as the stamp step below, which engine_version above names.
-  - name: check_code_list
-    op: uv@1
-    with:
-      script: ../../scripts/check_code_list.py
-      sha256: a6d4fd3c42aca53591f7f94bfef625f9c4f503b2d4331b64bea8103db88f7102
-      deps:
-        - duckdb==2.0.0
-      args:
-        - --parquet
-        - build/stage/ndc.parquet
-        - --levels
-        - labeler,product,package
-        - --json
-        - build/code_list_check.json
-      reads:
-        - build/stage/ndc.parquet
-      produces:
-        - build/code_list_check.json
+  # ── Contract: hold the Parquet to the shared code-list contract ────────────────
+  # check_inputs_code_list points the shared checks in ../../contracts/code_list/ at the
+  # exported Parquet and declares this list's level ladder; each check fails the run on
+  # any row breaking its rule (see contracts/README.md).
+  - name: check_inputs_code_list
+    sql: models/check_inputs_code_list.sql
+    depends_on: [build/stage/ndc.parquet]
+    produces: [contract_code_list, contract_code_list_levels]
+
+  - name: check_code_list_core_columns
+    check: ../../contracts/code_list/core_columns.sql
+    depends_on: [contract_code_list]
+    risk: code-list core columns are missing or out of order
+
+  - name: check_code_list_non_empty
+    check: ../../contracts/code_list/non_empty.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes with no rows
+
+  - name: check_code_list_code_unique
+    check: ../../contracts/code_list/code_unique.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes duplicate codes
+
+  - name: check_code_list_required_not_null
+    check: ../../contracts/code_list/required_not_null.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes rows missing code, description or release
+
+  - name: check_code_list_parent_present
+    check: ../../contracts/code_list/parent_present.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a parent_code that is not in the list
+
+  - name: check_code_list_parent_null_below_top
+    check: ../../contracts/code_list/parent_null_below_top.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row below the top level with no parent_code
+
+  - name: check_code_list_depth_step
+    check: ../../contracts/code_list/depth_step.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a row whose depth is not its parent's depth plus one
+
+  - name: check_code_list_level_set
+    check: ../../contracts/code_list/level_set.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row with an undeclared level
+
+  - name: check_code_list_level_depth
+    check: ../../contracts/code_list/level_depth.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row whose depth disagrees with its level's position
+
+  - name: check_code_list_single_release
+    check: ../../contracts/code_list/single_release.sql
+    depends_on: [contract_code_list]
+    risk: code list mixes rows from more than one release
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate

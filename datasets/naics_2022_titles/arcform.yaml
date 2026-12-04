@@ -118,10 +118,45 @@ steps:
     depends_on: [build/stage/naics_2022_titles.parquet, naics]
     produces: [contract_code_list, contract_titles, contract_title_level]
 
-  - name: check_titles
-    sql: ../../contracts/check_titles.sql
-    depends_on: [contract_titles, contract_title_level, contract_code_list]
-    produces: [contract_titles_result]
+  - name: check_titles_core_columns
+    check: ../../contracts/titles/core_columns.sql
+    depends_on: [contract_titles]
+    risk: title-index core columns are missing or out of order
+
+  - name: check_titles_non_empty
+    check: ../../contracts/titles/non_empty.sql
+    depends_on: [contract_titles]
+    risk: title index publishes with no rows
+
+  - name: check_titles_level_config
+    check: ../../contracts/titles/level_config.sql
+    depends_on: [contract_title_level]
+    risk: title-index level configuration does not name exactly one non-NULL level
+
+  - name: check_titles_entry_id_unique
+    check: ../../contracts/titles/entry_id_unique.sql
+    depends_on: [contract_titles]
+    risk: title index publishes duplicate entry_id values
+
+  - name: check_titles_required_not_null
+    check: ../../contracts/titles/required_not_null.sql
+    depends_on: [contract_titles]
+    risk: title index publishes rows missing entry_id, title, code or release
+
+  - name: check_titles_code_in_list
+    check: ../../contracts/titles/code_in_list.sql
+    depends_on: [contract_titles, contract_code_list]
+    risk: title index references a code not present in the code list
+
+  - name: check_titles_code_level
+    check: ../../contracts/titles/code_level.sql
+    depends_on: [contract_titles, contract_code_list, contract_title_level]
+    risk: title index references a code at the wrong level
+
+  - name: check_titles_single_release
+    check: ../../contracts/titles/single_release.sql
+    depends_on: [contract_titles]
+    risk: title index mixes rows from more than one release
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate

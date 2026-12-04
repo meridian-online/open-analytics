@@ -81,7 +81,7 @@ Needs the `arc` binary, `duckdb`, `uv` (for the six Python steps) and `finetype`
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 19 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -92,17 +92,29 @@ All 19 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 5 | `fetch_release_before` | `op: http_fetch@1` |
 | 6 | `fetch_hts` | `op: http_fetch@1` |
 | 7 | `fetch_release_after` | `op: http_fetch@1` |
-| 8 | `outline` | `sql: ../hts/models/outline.sql` |
-| 9 | `load` | `sql: models/load.sql` |
-| 10 | `package` | `sql: models/package.sql` |
-| 11 | `export_schedule_b` | `op: parquet_export@1` |
-| 12 | `describe` | `op: datapackage_describe@1` |
-| 13 | `emit_descriptors` | `op: uv@1` |
-| 14 | `derive_join_coverage` | `op: uv@1` |
-| 15 | `check_code_list` | `op: uv@1` |
-| 16 | `validate` | `op: finetype_validate@1` |
-| 17 | `stamp_descriptor` | `op: uv@1` |
-| 18 | `check_before_publish` | `op: uv@1` |
-| 19 | `publish` | `op: ducklake_write@1` |
+| 8 | `fetch_naics` | `op: http_fetch@1` |
+| 9 | `outline` | `sql: ../hts/models/outline.sql` |
+| 10 | `load` | `sql: models/load.sql` |
+| 11 | `package` | `sql: models/package.sql` |
+| 12 | `export_schedule_b` | `op: parquet_export@1` |
+| 13 | `describe` | `op: datapackage_describe@1` |
+| 14 | `emit_descriptors` | `op: uv@1` |
+| 15 | `measure_naics_join` | `measure: measures/naics_join.sql` |
+| 16 | `check_naics_join` | `check: checks/naics_join.sql` |
+| 17 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 18 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 19 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 20 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 21 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 22 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 23 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 24 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 25 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 26 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 27 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 28 | `validate` | `op: finetype_validate@1` |
+| 29 | `stamp_descriptor` | `op: uv@1` |
+| 30 | `check_before_publish` | `op: uv@1` |
+| 31 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

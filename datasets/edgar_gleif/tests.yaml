@@ -227,3 +227,128 @@
     fetch_ncen_2025q4: testdata/ncen.zip
     fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
+  checks:
+    # Join measures recorded on the run: both EDGAR and GLEIF joins match rows.
+    - SELECT * FROM measures WHERE name = 'measure_joins.edgar_rows' AND (value IS NULL OR value <= 0)
+    - SELECT * FROM measures WHERE name = 'measure_joins.edgar_matched' AND (value IS NULL OR value <= 0)
+    - SELECT * FROM measures WHERE name = 'measure_joins.gleif_rows' AND (value IS NULL OR value <= 0)
+    - SELECT * FROM measures WHERE name = 'measure_joins.gleif_matched' AND (value IS NULL OR value <= 0)
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM measures WHERE name = 'measure_joins.edgar_matched')
+        OR NOT EXISTS (SELECT 1 FROM measures WHERE name = 'measure_joins.gleif_matched')
+
+# ISO 7064 MOD 97-10 macro arithmetic, N-CEN filtering and check_lei_mod97 gate
+# (replaces scripts/test_ingest_lei.py).
+- name: lei_mod97 agrees with ISO 7064 MOD 97-10 and rejects malformed values
+  risk: the LEI checksum macro accepts an invalid identifier or rejects a valid one
+  fixtures: *fixtures
+  params: *params
+  checks:
+    # Valid LEIs yield remainder 1; invalid LEIs yield a remainder other than 1.
+    - >-
+      SELECT * FROM (VALUES
+        ('5493001KJTIIGC8Y1R12', 1),
+        ('213800WAVVOPS85N2205', 1),
+        ('529900T8BM49AURSDO55', 1),
+        ('254900XU4138OHZ4BG72', 1),
+        ('00000000000000000000', 0),
+        ('2549OOXU4138OHZ4BG72', 64),
+        ('6GG1425B5X0SPG36P158', 88),
+        ('579100JDDBCKJJEJC031', 62)
+      ) v(lei, expected)
+      WHERE lei_mod97(lei) IS DISTINCT FROM expected
+    # Malformed or NULL values are never accepted as valid (IS DISTINCT FROM 1).
+    - >-
+      SELECT * FROM (VALUES (NULL::VARCHAR), (''), ('52990-T8BM49AURSDO55'), ('529900T8BM49AURSDO5')) v(bad)
+      WHERE lei_mod97(bad) = 1
+    # Lowercase and padded valid LEIs normalize cleanly to remainder 1.
+    - >-
+      SELECT * FROM (VALUES ('529900t8bm49aursdo55'), ('  529900T8BM49AURSDO55  ')) v(ok)
+      WHERE lei_mod97(ok) IS DISTINCT FROM 1
+
+- name: N-CEN placeholder and transcription LEIs never become edges
+  risk: filer-reported placeholder or mistyped LEIs on Form N-CEN publish as crosswalk edges
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_edgar: testdata/edgar.parquet
+    fetch_gleif: testdata/gleif.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q2: testdata/ncen_bad_lei.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  checks:
+    - SELECT key, lei FROM edgar_gleif_out WHERE lei IN ('00000000000000000000', '2549OOXU4138OHZ4BG72')
+    - SELECT key, lei FROM edgar_gleif_out WHERE key IN ('9999001', '9999002', 'S000999901')
+
+- name: a legacy LEI published by GLEIF survives a failed checksum on N-CEN and RA000665
+  risk: a real entity published in the GLEIF register with non-conforming check digits is dropped or halts the run
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_edgar: testdata/edgar.parquet
+    fetch_gleif: testdata/gleif_with_legacy.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec_legacy.jsonl
+    fetch_ncen_2026q2: testdata/ncen_legacy_lei.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  checks:
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM edgar_gleif_out WHERE key = '9999003' AND lei = '579100JDDBCKJJEJC031')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM edgar_gleif_out WHERE key = '1000004' AND lei = '579100JDDBCKJJEJC031')
+
+- name: an invented LEI on RA000665 stops the run
+  risk: an unissued LEI failing ISO 7064 MOD 97-10 slips past the register route into the published crosswalk
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_edgar: testdata/edgar.parquet
+    fetch_gleif: testdata/gleif.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec_invented.jsonl
+    fetch_ncen_2026q2: testdata/ncen.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  expect:
+    fails_with: "check 'check_lei_mod97' failed"
+
+- name: a malformed LEI stops the run
+  risk: a non-alphanumeric LEI where lei_mod97 returns NULL bypasses the gate
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_edgar: testdata/edgar.parquet
+    fetch_gleif: testdata/gleif.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec_malformed.jsonl
+    fetch_ncen_2026q2: testdata/ncen.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  expect:
+    fails_with: "check 'check_lei_mod97' failed"
+
+- name: multiple invalid LEIs are all counted by check_lei_mod97
+  risk: check_lei_mod97 under-counts invalid edges when more than one fails
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_edgar: testdata/edgar.parquet
+    fetch_gleif: testdata/gleif.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec_two_bad.jsonl
+    fetch_ncen_2026q2: testdata/ncen.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  expect:
+    fails_with: "2 rows returned"

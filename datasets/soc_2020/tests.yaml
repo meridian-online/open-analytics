@@ -1,0 +1,439 @@
+# The ons/soc_2020 Protocol's tests, run by `arc test` from this folder.
+#
+# Fixtures in testdata/ (see testdata/README.md): cut-down copies of ONS's three
+# workbooks plus their .arcmeta sidecars. Volume 1 and the relationship tables are
+# single-sheet workbooks rewritten with SQL breaks; the coding index has three sheets
+# (INFO, FILE SPEC, SOC2020 coding index), so its five refusal cases use checked-in
+# broken workbooks in testdata/.
+
+- name: the fixture builds the SOC 2020 code list, coding index and relationship table
+  risk: ONS SOC 2020 publishes with wrong prefix parents, broken task lists, missing qualifiers, zero-share drops, wrong releases or drifted OGL overrides
+  fixtures: &fixtures
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  checks:
+    # Exact column orders for all three tables.
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'soc_2020_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'code', 'code_display', 'level', 'depth', 'parent_code', 'description',
+        'description_full', 'release', 'text_source', 'corpus', 'group_description',
+        'entry_routes', 'tasks', 'related_job_titles', 'major_code', 'sub_major_code', 'minor_code')
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'soc_2020_titles_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'entry_id', 'title', 'code', 'code_description', 'release', 'text_source', 'corpus',
+        'title_natural', 'additional_qualifier', 'industry_qualifier', 'default_flag',
+        'soc_2020_ext', 'soc_2020_ext_title', 'soc_2010', 'soc_2000', 'soc_1990', 'isco_08',
+        'version_added_or_amended', 'change')
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'soc_2010_to_2020_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'from_code', 'from_description', 'to_code', 'to_description', 'from_edition', 'to_edition',
+        'release', 'men_lfs_base', 'women_lfs_base', 'men_census_base', 'women_census_base',
+        'men_lfs_share', 'women_lfs_share', 'men_census_share', 'women_census_share')
+    # Codes are clean 1-4 digit text, no '<blank>' or '.0' leaks.
+    - SELECT code FROM soc_2020_out WHERE NOT regexp_full_match(code, '[0-9]{1,4}') OR code_display IS DISTINCT FROM code
+    - >-
+      SELECT code FROM soc_2020_out
+      WHERE contains(coalesce(description, ''), '<blank>') OR contains(coalesce(group_description, ''), '<blank>')
+         OR ends_with(code, '.0')
+    # Parents, levels, depths and ancestor columns.
+    - >-
+      SELECT * FROM (VALUES
+        ('1', 'major', 0, NULL, NULL, NULL, NULL),
+        ('11', 'sub_major', 1, '1', '1', NULL, NULL),
+        ('111', 'minor', 2, '11', '1', '11', NULL),
+        ('1111', 'unit', 3, '111', '1', '11', '111'),
+        ('92', 'sub_major', 1, '9', '9', NULL, NULL),
+        ('9223', 'unit', 3, '922', '9', '92', '922')) v(code, lvl, d, par, maj, sub, mn)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM soc_2020_out o
+        WHERE o.code = v.code AND o.level = v.lvl AND o.depth = v.d
+          AND o.parent_code IS NOT DISTINCT FROM v.par
+          AND o.major_code IS NOT DISTINCT FROM v.maj
+          AND o.sub_major_code IS NOT DISTINCT FROM v.sub
+          AND o.minor_code IS NOT DISTINCT FROM v.mn)
+    # Group counts.
+    - >-
+      SELECT level, count(*) AS n FROM soc_2020_out GROUP BY ALL
+      EXCEPT SELECT * FROM (VALUES ('major', 2), ('sub_major', 4), ('minor', 21), ('unit', 76))
+    # Tasks, related job titles and unit-only lists.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM soc_2020_out WHERE code = '1111'
+          AND len(tasks) = 9 AND starts_with(tasks[1], 'analyses economic')
+          AND related_job_titles = list_value('Chairman', 'Chief executive', 'Civil servant (grade 5 & above)', 'Diplomat', 'Vice President')
+          AND starts_with(entry_routes, 'Entry may be by appointment')
+          AND len(string_split(description_full, ' › ')) = 4)
+    - >-
+      SELECT code FROM soc_2020_out
+      WHERE code IN ('1', '11', '111')
+        AND (entry_routes IS NOT NULL OR tasks IS NOT NULL OR related_job_titles IS NOT NULL OR group_description IS NULL)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2020_out WHERE code = '11' AND description = 'Corporate managers and directors')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2020_out WHERE code = '1' AND description = 'Managers, directors and senior officials' AND description_full = description AND corpus = lower(description))
+    # Releases and staging counts.
+    - SELECT DISTINCT release FROM soc_2020_out WHERE release IS DISTINCT FROM '2020/2026-08-27'
+    - SELECT DISTINCT text_source FROM soc_2020_out WHERE text_source IS DISTINCT FROM 'ons'
+    - >-
+      SELECT * FROM ons_release
+      WHERE code_list_release IS DISTINCT FROM '2020/2026-08-27'
+         OR index_release IS DISTINCT FROM 'v14/2026-08-27/v3'
+         OR crosswalk_release IS DISTINCT FROM '2021-07'
+    - SELECT * FROM (SELECT count(*) AS n FROM ons_groups) WHERE n <> 103
+    - SELECT * FROM (SELECT count(*) AS n FROM ons_index) WHERE n <> 188
+    - SELECT * FROM (SELECT count(*) AS n FROM ons_relationship) WHERE n <> 21
+    # Title index: cross-references dropped, '}' placeholders cleared, qualifiers in corpus, ONS fields carried.
+    - SELECT * FROM (SELECT count(*) AS n FROM soc_2020_titles_out) WHERE n <> 188
+    - SELECT entry_id FROM soc_2020_titles_out WHERE entry_id IN ('a1pc', 'a2cj', 'e9se', 'd3ak')
+    - SELECT entry_id FROM soc_2020_titles_out WHERE soc_2010 LIKE '%}%' OR soc_2000 LIKE '%}%' OR soc_1990 LIKE '%}%' OR isco_08 LIKE '%}%'
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM soc_2020_titles_out
+        WHERE entry_id = 'd5zz' AND code = '1111' AND title = 'President, vice'
+          AND code_description = 'Chief executives and senior officials'
+          AND soc_2010 = '1115' AND soc_2000 = '1112' AND soc_1990 = '101' AND isco_08 = '1120'
+          AND default_flag = 'M' AND soc_2020_ext = '1111/99'
+          AND version_added_or_amended = 'V8 amended' AND change = 'Default code was A')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2020_titles_out WHERE entry_id = 'f2sq' AND code = '9223' AND title = 'Operative, cleaning')
+    - >-
+      SELECT t.entry_id FROM soc_2020_titles_out t LEFT JOIN soc_2020_out c ON c.code = t.code
+      WHERE t.code_description IS DISTINCT FROM c.description
+         OR t.release IS DISTINCT FROM 'v14/2026-08-27/v3'
+         OR t.text_source IS DISTINCT FROM 'ons'
+         OR t.corpus IS DISTINCT FROM lower(strip_accents(regexp_replace(concat_ws(' ', t.title, t.additional_qualifier, t.industry_qualifier), '\s+', ' ', 'g')))
+    # Crosswalk: bases carried on pairs, zero-share pair (1116, 1111) kept, no Total sample rows.
+    - SELECT * FROM (SELECT count(*) AS n FROM soc_2010_to_2020_out) WHERE n <> 21
+    - SELECT from_code FROM soc_2010_to_2020_out WHERE from_edition IS DISTINCT FROM '2010' OR to_edition IS DISTINCT FROM '2020' OR release IS DISTINCT FROM '2021-07' OR men_lfs_base IS NULL OR to_description = 'Total sample'
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM soc_2010_to_2020_out
+        WHERE from_code = '1116' AND to_code = '1111'
+          AND men_lfs_base = 48 AND men_lfs_share = 0.0
+          AND men_census_base = 98 AND abs(men_census_share - 0.01020408163265306) < 1e-12
+          AND women_lfs_base = 25 AND women_lfs_share = 0.0
+          AND women_census_share = 0.0
+          AND to_description = 'Chief executives and senior officials')
+    - SELECT count(*) AS n FROM soc_2010_to_2020_out WHERE from_code = '1116' HAVING n <> 2
+    # Overrides agree with OGL-UK-3.0 attribution and shipped manifest URLs.
+    - >-
+      WITH mf AS (SELECT content FROM read_text('../soc_2020/arcform.yaml')),
+           urls AS (SELECT unnest(regexp_extract_all(content, 'url:\s*(https://www\.ons\.gov\.uk/[^\s]+)', 1)) AS u FROM mf),
+           ov_all AS (
+             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2020.overrides.json'))
+             UNION ALL
+             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2020_titles.overrides.json'))
+             UNION ALL
+             SELECT s->>'path' AS path FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2020/soc_2010_to_2020.overrides.json'))
+           )
+      SELECT u FROM urls WHERE NOT EXISTS (SELECT 1 FROM ov_all WHERE path = u)
+
+# ── Release sidecar passing cases ────────────────────────────────────────────────
+- name: release dates and index revision suffixes are read from the .arcmeta sidecars
+  risk: a refreshed ONS workbook URL publishes under a stale hardcoded release or loses its revision suffix
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1_new_date.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index_new_date.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship_new_month.arcmeta
+  checks:
+    - >-
+      SELECT * FROM ons_release
+      WHERE code_list_release IS DISTINCT FROM '2020/2027-01-15'
+         OR index_release IS DISTINCT FROM 'v14/2027-01-15/v3'
+         OR crosswalk_release IS DISTINCT FROM '2022-12'
+
+- name: an index URL without a revision suffix emits no trailing slash
+  risk: a first-issue ONS coding index URL formats its release as v14/YYYY-MM-DD/
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index_no_rev.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  checks:
+    - SELECT * FROM ons_release WHERE index_release IS DISTINCT FROM 'v14/2026-08-27'
+
+- name: an index URL with v2 tells reissues apart from v3
+  risk: reissued ONS coding indexes collapse onto the same release string
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index_v2.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  checks:
+    - SELECT * FROM ons_release WHERE index_release IS DISTINCT FROM 'v14/2026-08-27/v2'
+
+# ── Sidecar release refusals ─────────────────────────────────────────────────────
+- name: a Volume 1 sidecar URL without a date is refused
+  risk: ONS renames the Volume 1 file and SOC 2020 publishes with a NULL release
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1_no_date.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "release"
+
+- name: a coding index sidecar URL without a date is refused
+  risk: ONS renames the coding index file and titles publish with a NULL release
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index_no_date.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "release"
+
+- name: a relationship sidecar URL without a month is refused
+  risk: ONS renames the relationship file and crosswalk publishes with a NULL release
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship_no_month.arcmeta
+  expect:
+    fails_with: "release"
+
+- name: an empty Volume 1 sidecar is refused
+  risk: a missing url line in volume1.xlsx.arcmeta goes undetected
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/empty.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "volume1.xlsx.arcmeta"
+
+- name: an empty coding index sidecar is refused
+  risk: a missing url line in coding_index.xlsx.arcmeta goes undetected
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/empty.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "coding_index.xlsx.arcmeta"
+
+- name: an empty relationship sidecar is refused
+  risk: a missing url line in relationship_2010_2020.xlsx.arcmeta goes undetected
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/empty.arcmeta
+  expect:
+    fails_with: "relationship_2010_2020.xlsx.arcmeta"
+
+# ── Multi-sheet coding_index.xlsx refusals (checked-in broken workbooks) ─────────
+- name: an unparseable coding index INFO version line is refused
+  risk: ONS changes INFO B2 wording and the coding index publishes without its version number
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/coding_index_bad_version.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "version"
+
+- name: a blank coding index INFO version line is refused
+  risk: a blank INFO B2 cell publishes with a NULL version
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/coding_index_blank_version.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "version"
+
+- name: a moved coding index header is refused
+  risk: ONS shifts columns on the coding index sheet and titles load from the wrong column
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/coding_index_moved_header.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "header"
+
+- name: an uncoded index entry without SEE is refused
+  risk: an ordinary index entry with a missing code is silently dropped as a cross-reference
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/coding_index_unlisted_no_see.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "cross-reference"
+
+- name: an uncoded index entry whose SEE cell only starts with see is refused
+  risk: a word like "seeing" in SEE disguises an uncoded row as a cross-reference
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
+    build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
+    build/ons/coding_index.xlsx: testdata/coding_index_see_prefix.xlsx
+    build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
+    build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
+    build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
+  expect:
+    fails_with: "cross-reference"
+
+# ── Single-sheet Volume 1 & relationship workbook SQL break refusals ─────────────
+- name: a moved Volume 1 header is refused
+  risk: ONS shifts Volume 1 columns and titles load misaligned
+  fixtures: *fixtures
+  break:
+    build/ons/volume1.xlsx: UPDATE fixture SET F = 'Title' WHERE row = 1
+  expect:
+    fails_with: "header"
+
+- name: a Volume 1 row carrying two codes is refused
+  risk: a row holding codes in two level columns publishes under the wrong level
+  fixtures: *fixtures
+  break:
+    build/ons/volume1.xlsx: UPDATE fixture SET D = '111' WHERE row = 3
+  expect:
+    fails_with: "one code"
+
+- name: a Volume 1 row carrying no code is refused
+  risk: an uncoded Volume 1 row slips into the code list
+  fixtures: *fixtures
+  break:
+    build/ons/volume1.xlsx: UPDATE fixture SET C = '<blank>' WHERE row = 3
+  expect:
+    fails_with: "one code"
+
+- name: a repeated Volume 1 code is refused
+  risk: duplicate group codes publish in ons/soc_2020
+  fixtures: *fixtures
+  break:
+    build/ons/volume1.xlsx: UPDATE fixture SET C = '12' WHERE row = 3
+  expect:
+    fails_with: "repeated"
+
+- name: a unit group without its minor group is refused
+  risk: a missing minor group leaves unit groups without a parent
+  fixtures: *fixtures
+  break:
+    build/ons/volume1.xlsx: DELETE FROM fixture WHERE D = '111'
+  expect:
+    fails_with: "no parent"
+
+- name: a minor group without its sub-major group is refused
+  risk: a missing sub-major group leaves minor groups without a parent
+  fixtures: *fixtures
+  break:
+    build/ons/volume1.xlsx: DELETE FROM fixture WHERE C = '11'
+  expect:
+    fails_with: "no parent"
+
+- name: a sub-major group without its major group is refused
+  risk: a missing major group leaves sub-major groups without a parent
+  fixtures: *fixtures
+  break:
+    build/ons/volume1.xlsx: DELETE FROM fixture WHERE B = '9'
+  expect:
+    fails_with: "no parent"
+
+- name: a moved relationship header is refused
+  risk: ONS reorders relationship columns and shares load into the wrong column
+  fixtures: *fixtures
+  break:
+    build/ons/relationship_2010_2020.xlsx: UPDATE fixture SET D = 'pct' WHERE row = 1
+  expect:
+    fails_with: "header"
+
+- name: a blank base count on a Total sample row is refused
+  risk: a missing base count publishes NULL bases on all pairings under that 2010 group
+  fixtures: *fixtures
+  break:
+    build/ons/relationship_2010_2020.xlsx: UPDATE fixture SET E = NULL WHERE row = 4
+  expect:
+    fails_with: "base count missing"
+
+- name: a Total sample row without a 2010 group is refused
+  risk: an orphaned Total sample row attaches its base counts to the wrong group
+  fixtures: *fixtures
+  break:
+    build/ons/relationship_2010_2020.xlsx: UPDATE fixture SET A = NULL WHERE row = 4
+  expect:
+    fails_with: "Total sample"
+
+- name: a pairing row carrying a 2010 group is refused
+  risk: ONS changes the relationship table layout and pairings are misread as headers
+  fixtures: *fixtures
+  break:
+    build/ons/relationship_2010_2020.xlsx: >-
+      UPDATE fixture SET A = '1115: Chief executives and senior officials' WHERE row = 3
+  expect:
+    fails_with: "has a 2010 group"
+
+- name: a relationship pairing before any 2010 group is refused
+  risk: an unparented pairing row publishes with a NULL from_code
+  fixtures: *fixtures
+  break:
+    build/ons/relationship_2010_2020.xlsx: DELETE FROM fixture WHERE row = 2
+  expect:
+    fails_with: "2010"

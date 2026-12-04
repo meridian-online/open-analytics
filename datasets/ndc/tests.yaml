@@ -1,0 +1,221 @@
+# The fda/ndc Protocol's tests, run by `arc test` from this folder.
+#
+# Fixtures in testdata/ (see testdata/README.md): ndc.zip carries openFDA's cut-down
+# drug-ndc-0001-of-0001.json (7 finished listings, 1 unfinished listing), and the
+# mutated JSON files exercise the naming fallbacks and every load.sql refusal.
+
+- name: the fixture builds the labeler, product and package ladder
+  risk: NDC publishes unfinished drugs, wrong 11-digit padding, broken parents, wrong labeler names or dropped fields
+  fixtures: &fixtures
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+  checks:
+    # Finished drugs only: 5 labelers, 5 products, 12 packages.
+    - >-
+      SELECT code_display FROM ndc_out WHERE level = 'labeler'
+      EXCEPT SELECT * FROM (VALUES ('0002'), ('63323'), ('71110'), ('72043'), ('85533'))
+    - >-
+      SELECT code_display FROM ndc_out WHERE level = 'product'
+      EXCEPT SELECT * FROM (VALUES ('0002-0152'), ('63323-729'), ('71110-1505'), ('72043-2500'), ('85533-203'))
+    - >-
+      SELECT code_display FROM ndc_out WHERE level = 'package'
+      EXCEPT SELECT * FROM (VALUES
+        ('0002-0152-01'), ('0002-0152-04'), ('0002-0152-61'),
+        ('63323-729-10'), ('63323-729-12'), ('71110-1505-1'),
+        ('72043-2500-1'), ('72043-2500-2'), ('72043-2500-3'), ('72043-2500-5'),
+        ('85533-203-15'), ('85533-203-50'))
+    - SELECT * FROM (SELECT count(*) AS n FROM ndc_out) WHERE n <> 22
+    # 11-digit padding and prefix parents.
+    - >-
+      SELECT * FROM (VALUES
+        ('00002', 'labeler', 0, NULL, '0002'),
+        ('000020152', 'product', 1, '00002', '0002-0152'),
+        ('00002015201', 'package', 2, '000020152', '0002-0152-01'),
+        ('63323072910', 'package', 2, '633230729', '63323-729-10'),
+        ('71110150501', 'package', 2, '711101505', '71110-1505-1')) v(code, lvl, d, par, disp)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out o
+        WHERE o.code = v.code AND o.level = v.lvl AND o.depth = v.d
+          AND o.parent_code IS NOT DISTINCT FROM v.par AND o.code_display = v.disp)
+    # Core columns, release, text_source, description_full and corpus.
+    - SELECT code FROM ndc_out WHERE release IS DISTINCT FROM '2026-10-30' OR text_source IS DISTINCT FROM 'fda'
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '00002'
+          AND description = 'Eli Lilly and Company' AND description_full = description
+          AND corpus = lower(description_full) AND labeler_name = 'Eli Lilly and Company'
+          AND product_type IS NULL AND brand_name IS NULL AND routes IS NULL
+          AND product_id IS NULL AND package_description IS NULL AND sample IS NULL)
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '633230729'
+          AND description = 'Micafungin (Micafungin Sodium), INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION'
+          AND listing_count = 2
+          AND product_id = '63323-729_e8fcf6a2-1a58-4a13-9290-1fc0d4fecfd1')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '63323072910'
+          AND product_id = '63323-729_e9aa7e59-831f-4994-802b-b62221fdfca3')
+    # Brand name already carries its suffix (711101505).
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '711101505'
+          AND brand_name_suffix = 'Roll-On Anti-Perspirant Deodorant'
+          AND description = 'AVON Cool Confidence Essence Roll-On Anti-Perspirant Deodorant (Aluminum Chlorohydrate), STICK')
+    # Package row carries its listing's product fields and sample flag (00002015261).
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '00002015261'
+          AND sample IS true AND listing_count IS NULL
+          AND package_marketing_start_date = DATE '2025-05-01'
+          AND product_marketing_start_date = DATE '2024-03-28'
+          AND brand_name IS NOT NULL AND generic_name IS NOT NULL
+          AND routes IS NOT NULL AND active_ingredients IS NOT NULL AND application_number IS NOT NULL)
+    # Labeler takes its most common name while package rows keep their own listing's spelling (85533).
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '85533' AND description = 'Mint Skin Incorporated')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '85533020315'
+          AND labeler_name = 'Mint Skin Incroporated'
+          AND starts_with(description_full, 'Mint Skin Incorporated › '))
+    # A package listed twice keeps its earlier marketing start date (72043250001).
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '72043250001'
+          AND package_marketing_start_date = DATE '2018-01-10')
+
+- name: generic name appears in brackets only where it differs from brand name
+  risk: descriptions repeat identical brand and generic names as "X (X)"
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/same_generic.json
+  checks:
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '633230729'
+          AND description = 'Micafungin, INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION')
+
+- name: a blank brand name falls back to the generic name
+  risk: a product with a blank brand name publishes with an empty or malformed description
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/blank_brand.json
+  checks:
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM ndc_out WHERE code = '711101505'
+          AND description = 'Aluminum Chlorohydrate, STICK')
+
+- name: a record count differing from meta.results.total is refused
+  risk: a truncated openFDA dump publishes silently as a complete NDC directory
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/count_mismatch.json
+  expect:
+    fails_with: "openFDA states 8 records but the file holds 7"
+
+- name: an unparseable meta.last_updated is refused
+  risk: openFDA changes last_updated format and NDC publishes with a broken release
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/bad_last_updated.json
+  expect:
+    fails_with: "openFDA last_updated is not a date: soon"
+
+- name: a product NDC of an unknown layout is refused
+  risk: a malformed product NDC pads to the wrong 9-digit key
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/bad_product_ndc.json
+  expect:
+    fails_with: "openFDA product NDC is not 4-4, 5-3 or 5-4: 855-203"
+
+- name: a missing package_ndc is refused
+  risk: a packaging entry without a package_ndc is dropped or published with a NULL code
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/missing_pkg_ndc.json
+  expect:
+    fails_with: "openFDA package NDC is not 4-4-2, 5-3-2 or 5-4-1: NULL under 85533-203"
+
+- name: a missing product_ndc is refused
+  risk: a listing without a product_ndc is dropped or published with a NULL code
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/missing_prod_ndc.json
+  expect:
+    fails_with: "openFDA product NDC is not 4-4, 5-3 or 5-4: NULL in 85533-203_"
+
+- name: a package outside its product prefix is refused
+  risk: a mismatched package NDC publishes under the wrong product parent
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/pkg_wrong_prod.json
+  expect:
+    fails_with: "is not under its product 85533-203"
+
+- name: two labeler codes that pad alike are refused
+  risk: two distinct FDA labelers collide onto the same 5-digit padded code
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/twin_labeler.json
+  expect:
+    fails_with: "two labeler codes pad to 00002"
+
+- name: a labeler with no name on any listing is refused
+  risk: a labeler publishes with a blank or NULL description
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/blank_labeler.json
+  expect:
+    fails_with: "NDC labeler 72043 has no name on any of its listings"
+
+- name: an unparseable marketing_start_date is refused
+  risk: openFDA changes date formatting and marketing dates silently turn NULL
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/bad_start_date.json
+  expect:
+    fails_with: "openFDA marketing start date is not a date"
+
+- name: an unfinished listing marked finished trips the package date guard
+  risk: unfinished drug records are inadvertently admitted to the NDC directory
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_ndc: testdata/ndc.zip
+    extract_ndc: testdata/unfinished_true.json
+  expect:
+    fails_with: "openFDA package marketing start date is not a date"
+
+- name: a build carrying the lake's descriptor passes the check before publish
+  risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    fetch_ndc: testdata/ndc.zip

@@ -25,7 +25,7 @@ happened to the sentence it replaces, and for months.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 28 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -49,14 +49,17 @@ All 28 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 18 | `resolved` | `sql: models/resolved.sql` |
 | 19 | `tier` | `sql: models/tier.sql` |
 | 20 | `package` | `sql: models/package.sql` |
-| 21 | `export_edgar_gleif` | `op: parquet_export@1` |
-| 22 | `describe` | `op: datapackage_describe@1` |
-| 23 | `emit_descriptors` | `op: uv@1` |
-| 24 | `derive_join_coverage` | `op: uv@1` |
-| 25 | `validate` | `op: finetype_validate@1` |
-| 26 | `stamp_descriptor` | `op: uv@1` |
-| 27 | `check_before_publish` | `op: uv@1` |
-| 28 | `publish` | `op: ducklake_write@1` |
+| 21 | `check_lei_mod97` | `check: checks/lei_mod97.sql` |
+| 22 | `export_edgar_gleif` | `op: parquet_export@1` |
+| 23 | `describe` | `op: datapackage_describe@1` |
+| 24 | `emit_descriptors` | `op: uv@1` |
+| 25 | `measure_joins` | `measure: measures/joins.sql` |
+| 26 | `check_join_edgar` | `check: checks/join_edgar.sql` |
+| 27 | `check_join_gleif` | `check: checks/join_gleif.sql` |
+| 28 | `validate` | `op: finetype_validate@1` |
+| 29 | `stamp_descriptor` | `op: uv@1` |
+| 30 | `check_before_publish` | `op: uv@1` |
+| 31 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 

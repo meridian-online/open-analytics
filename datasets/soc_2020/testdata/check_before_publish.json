@@ -1,0 +1,11 @@
+{
+  "$comment": "Stands in for check_before_publish's report in tests whose descriptor finetype infers from the fixture rows.",
+  "slug": "soc_2020",
+  "packages": [
+    "soc_2020",
+    "soc_2020_titles",
+    "soc_2010_to_2020"
+  ],
+  "passed": null,
+  "checks": []
+}

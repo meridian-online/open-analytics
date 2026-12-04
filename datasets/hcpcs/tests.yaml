@@ -1,0 +1,178 @@
+# The cms/hcpcs Protocol's tests, run by `arc test` from this folder.
+#
+# Fixtures in testdata/ (see testdata/README.md): hcpcs.zip carries HCPC2027_JAN_ANWEB.txt
+# (member date 2026-11-12), cut from CMS's quarterly file with synthetic CPT placeholders
+# and dental code D9999 so the pass case verifies modifiers, dental codes and CPT content
+# are stripped, while broken Parquet fixtures prove the licence check steps refuse them.
+
+- name: the fixture builds HCPCS without modifiers, dental codes or CPT text
+  risk: HCPCS publishes AMA CPT content, ADA dental codes, broken descriptions, wrong dates or mismatched quarterly URLs
+  fixtures: &fixtures
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+  checks:
+    # One row per Level II code; modifier A1 and dental code D9999 are dropped.
+    - >-
+      SELECT code FROM hcpcs_out
+      EXCEPT
+      SELECT * FROM (VALUES ('A0021'), ('A0080'), ('A4397'), ('C8904'), ('G0279'), ('J0120'))
+    - SELECT * FROM (SELECT count(*) AS n FROM hcpcs_out) WHERE n <> 6
+    # Core columns on A0021.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hcpcs_out
+        WHERE code = 'A0021' AND code_display = 'A0021' AND level = 'code' AND depth = 0
+          AND parent_code IS NULL
+          AND description = 'Ambulance service, outside state per mile, transport (medicaid only)'
+          AND description_full = description
+          AND release = '2027-01/2026-11-12' AND text_source = 'cms'
+          AND corpus = lower(description) AND short_description = 'Outside state ambulance serv'
+          AND termination_date IS NULL)
+    # Continuation lines join with a single space (A0080).
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hcpcs_out WHERE code = 'A0080'
+          AND ends_with(description, 'provided by volunteer (individual or organization), with no vested interest'))
+    # CPT numbers in a description are redacted and text_source records it (G0279).
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hcpcs_out WHERE code = 'G0279'
+          AND text_source = 'cms_cpt_redacted'
+          AND ends_with(description, '(list separately in addition to [CPT code] or [CPT code])')
+          AND corpus NOT LIKE '%00000%')
+    # Cross-references keep Level II codes only (A0021 keeps A0030; C8904 drops CPT 00000).
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hcpcs_out WHERE code = 'A0021' AND cross_reference_codes = ['A0030'])
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hcpcs_out WHERE code = 'C8904' AND cross_reference_codes IS NULL)
+    # Dates and CMS fields (A4397 terminated, J0120 added).
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hcpcs_out WHERE code = 'A4397' AND termination_date = DATE '2021-12-31' AND len(pricing_indicators) = 1 AND betos IS NOT NULL)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hcpcs_out WHERE code = 'J0120' AND added_date = DATE '1986-01-01')
+    # Licence counts measure recorded on the run (6 codes, 1 redacted).
+    - SELECT * FROM measures WHERE name = 'measure_licence_counts.codes' AND value <> 6
+    - SELECT * FROM measures WHERE name = 'measure_licence_counts.redacted' AND value <> 1
+    # Manifest URL, member, date_hcpcs, load.depends_on and descriptor.overrides.json all agree on the quarter.
+    - >-
+      WITH mf AS (SELECT content FROM read_text('../hcpcs/arcform.yaml')),
+           parts AS (
+             SELECT
+               regexp_extract(content, 'members:\s*\[(HCPC([0-9]{4})_(JAN|APR|JUL|OCT)_ANWEB\.txt)\]', 1) AS member,
+               regexp_extract(content, 'members:\s*\[HCPC([0-9]{4})_(JAN|APR|JUL|OCT)_ANWEB\.txt\]', 1) AS yr,
+               regexp_extract(content, 'members:\s*\[HCPC[0-9]{4}_(JAN|APR|JUL|OCT)_ANWEB\.txt\]', 1) AS mon_code,
+               regexp_extract(content, 'url:\s*(https://www\.cms\.gov/files/zip/[^\s]+)', 1) AS url,
+               content
+             FROM mf
+           ),
+           expected AS (
+             SELECT *,
+               CASE mon_code WHEN 'JAN' THEN 'january' WHEN 'APR' THEN 'april'
+                             WHEN 'JUL' THEN 'july' WHEN 'OCT' THEN 'october' END AS month_name
+             FROM parts
+           ),
+           ov_src AS (
+             SELECT s->>'title' AS title, s->>'path' AS path
+             FROM (SELECT unnest(sources) AS s FROM read_json('../hcpcs/descriptor.overrides.json'))
+             WHERE (s->>'path') LIKE '%alpha-numeric-hcpcs-file%'
+           )
+      SELECT 'bad_member' AS err FROM expected WHERE member = ''
+      UNION ALL
+      SELECT 'bad_url' FROM expected
+      WHERE url IS DISTINCT FROM ('https://www.cms.gov/files/zip/' || month_name || '-' || yr || '-alpha-numeric-hcpcs-file.zip')
+      UNION ALL
+      SELECT 'date_step_missing_member' FROM expected
+      WHERE NOT regexp_matches(content, '--member\s*\n\s*-\s*' || member)
+      UNION ALL
+      SELECT 'load_depends_on_mismatch' FROM expected
+      WHERE NOT contains(content, 'build/hcpcs/' || member)
+      UNION ALL
+      SELECT 'bad_overrides_source_count' FROM (SELECT count(*) AS n FROM ov_src) WHERE n <> 1
+      UNION ALL
+      SELECT 'overrides_source_mismatch' FROM ov_src, expected
+      WHERE path IS DISTINCT FROM url
+         OR title IS DISTINCT FROM (upper(substr(month_name, 1, 1)) || substr(month_name, 2) || ' ' || yr || ' alpha-numeric HCPCS file — CMS')
+
+- name: a null release date is refused
+  risk: member_date emits no date and HCPCS publishes with a broken release string
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+    date_hcpcs: testdata/hcpcs_date_null.json
+  expect:
+    fails_with: "holds no ISO date: null"
+
+- name: an invalid release date is refused
+  risk: an unparseable date string passes into HCPCS release metadata
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+    date_hcpcs: testdata/hcpcs_date_bad.json
+  expect:
+    fails_with: 'holds no ISO date: "2026-13-12"'
+
+- name: a code missing its first record is refused
+  risk: a continuation line without a first record publishes a truncated or missing description
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+    extract_hcpcs: testdata/missing_first_record.txt
+  expect:
+    fails_with: "0 first records: A0080"
+
+- name: a duplicate first record is refused
+  risk: a code with two first records duplicates rows or drops one silently
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+    extract_hcpcs: testdata/duplicate_first_record.txt
+  expect:
+    fails_with: "2 first records: J0120"
+
+- name: a malformed HCPCS code is refused
+  risk: a record whose code is not one letter and four digits publishes as a key nothing joins to
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+    extract_hcpcs: testdata/malformed_code.txt
+  expect:
+    fails_with: "not a letter and four digits"
+
+- name: the licence check refuses CPT-shaped text in the exported Parquet
+  risk: AMA CPT text slips into a published HCPCS file without failing the run
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+    export_hcpcs: testdata/broken_cpt_text.parquet
+  expect:
+    fails_with: "check 'check_licence_no_cpt_text' failed"
+
+- name: the licence check refuses a dental D-series code in the exported Parquet
+  risk: an ADA CDT dental code slips into a published HCPCS file without failing the run
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+    export_hcpcs: testdata/broken_dental_code.parquet
+  expect:
+    fails_with: "check 'check_licence_no_dental_codes' failed"
+
+- name: the licence check refuses a CPT cross-reference in the exported Parquet
+  risk: an AMA CPT cross-reference slips into cross_reference_codes without failing the run
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_hcpcs: testdata/hcpcs.zip
+    export_hcpcs: testdata/broken_cpt_xref.parquet
+  expect:
+    fails_with: "check 'check_licence_cross_reference_shape' failed"
+
+- name: a build carrying the lake's descriptor passes the check before publish
+  risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    fetch_hcpcs: testdata/hcpcs.zip

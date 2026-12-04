@@ -132,6 +132,15 @@ steps:
       headers:
         User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
 
+  # ── Fetch: published census/naics_2022 for measuring the NAICS join ────────────
+  - name: fetch_naics
+    op: http_fetch@1
+    with:
+      url: https://openlake.meridian.online/census/naics_2022.parquet
+      out: build/naics_2022.parquet
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
   # ── Outline: USITC's rows in order, with every code prefix's text ───────────────
   # The HTS Protocol's own file, run by its relative path.
   - name: outline
@@ -210,77 +219,74 @@ steps:
       produces:
         - build/lake_descriptors.json
 
-  # ── Derive: measure the NAICS join's coverage from THIS build ───────────────────
-  # descriptor.overrides.json declares the join (naics → census/naics_2022's code, on
-  # commodity rows) without `coverage`; crosswalk_join.py --write measures how many
-  # commodity lines carry a code naics_2022 holds, records the SHA-256 of the NAICS
-  # object it measured against, and writes both into build/stage/measured.json. Run
-  # with no `--write`, the same script is CI's check against the published objects.
-  # `--local` points this package's own resource at the staged build, which has not
-  # been published. The script downloads the published census/naics_2022 object once,
-  # with the Protocol's User-Agent, and hashes and measures that one copy, so the hash
-  # it records as `measuredAgainst` names the bytes the figures came from. A later
-  # re-measurement reads that hash against the one census/naics_2022's descriptor in
-  # the lake declares.
-  #
-  # `shasum -a 256 datasets/edgar_gleif/scripts/crosswalk_join.py` prints the digest.
-  # duckdb is pinned to the same version as the stamp step below, which engine_version
-  # above names.
-  - name: derive_join_coverage
-    op: uv@1
-    with:
-      script: ../edgar_gleif/scripts/crosswalk_join.py
-      sha256: 135973944fd6a7459bfd51f9cc86ad4beb22e2f21d1daef322387fc1315d4e05
-      deps:
-        - duckdb==2.0.0
-      args:
-        - --write
-        - --package
-        - schedule_b
-        # Every other dataset's descriptor, as the lake holds it: the repository commits
-        # none. emit_descriptors, above, wrote the bundle.
-        - --lake-bundle
-        - build/lake_descriptors.json
-        - --descriptor
-        - schedule_b=build/stage/described.json
-        - --out
-        - build/stage/measured.json
-        - --local
-        - schedule_b=build/stage/schedule_b.parquet
-      # The script indexes every sibling descriptor by resource name to resolve the
-      # reference, so which object `naics` names depends on all of them: the whole lake
-      # bundle is read.
-      reads:
-        - build/stage/schedule_b.parquet
-        - build/stage/described.json
-        - build/lake_descriptors.json
-      produces:
-        - build/stage/measured.json
+  # ── Measure & Check: NAICS join coverage against census/naics_2022 ──────────────
+  - name: measure_naics_join
+    measure: measures/naics_join.sql
+    depends_on: [build/stage/schedule_b.parquet, build/naics_2022.parquet]
 
-  # ── Contract: hold the Parquet to the shared code-list columns ──────────────────
-  # scripts/check_code_list.py refuses a file that breaks the contract (a parent that
-  # is missing or not one level up, a depth that is not the level's position, a code
-  # that is repeated or empty). `shasum -a 256 scripts/check_code_list.py` prints the digest.
-  - name: check_code_list
-    op: uv@1
-    with:
-      script: ../../scripts/check_code_list.py
-      sha256: a6d4fd3c42aca53591f7f94bfef625f9c4f503b2d4331b64bea8103db88f7102
-      deps:
-        - duckdb==2.0.0
-      args:
-        - --parquet
-        - build/stage/schedule_b.parquet
-        - --levels
-        - chapter,heading,subheading,commodity
-        - --json
-        - build/code_list_check.json
-      reads:
-        - build/stage/schedule_b.parquet
-      # uv@1 must name what it writes. The check writes nothing else, and fails the run
-      # (exit 1) on a broken contract; its findings go to this file.
-      produces:
-        - build/code_list_check.json
+  - name: check_naics_join
+    check: checks/naics_join.sql
+    depends_on: [build/stage/schedule_b.parquet, build/naics_2022.parquet]
+    risk: no Schedule B commodity line matches census/naics_2022
+
+  # ── Contract: hold the Parquet to the shared code-list contract ────────────────
+  # check_inputs_code_list points the shared checks in ../../contracts/code_list/ at the
+  # exported Parquet and declares this list's level ladder; each check fails the run on
+  # any row breaking its rule (see contracts/README.md).
+  - name: check_inputs_code_list
+    sql: models/check_inputs_code_list.sql
+    depends_on: [build/stage/schedule_b.parquet]
+    produces: [contract_code_list, contract_code_list_levels]
+
+  - name: check_code_list_core_columns
+    check: ../../contracts/code_list/core_columns.sql
+    depends_on: [contract_code_list]
+    risk: code-list core columns are missing or out of order
+
+  - name: check_code_list_non_empty
+    check: ../../contracts/code_list/non_empty.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes with no rows
+
+  - name: check_code_list_code_unique
+    check: ../../contracts/code_list/code_unique.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes duplicate codes
+
+  - name: check_code_list_required_not_null
+    check: ../../contracts/code_list/required_not_null.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes rows missing code, description or release
+
+  - name: check_code_list_parent_present
+    check: ../../contracts/code_list/parent_present.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a parent_code that is not in the list
+
+  - name: check_code_list_parent_null_below_top
+    check: ../../contracts/code_list/parent_null_below_top.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row below the top level with no parent_code
+
+  - name: check_code_list_depth_step
+    check: ../../contracts/code_list/depth_step.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a row whose depth is not its parent's depth plus one
+
+  - name: check_code_list_level_set
+    check: ../../contracts/code_list/level_set.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row with an undeclared level
+
+  - name: check_code_list_level_depth
+    check: ../../contracts/code_list/level_depth.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row whose depth disagrees with its level's position
+
+  - name: check_code_list_single_release
+    check: ../../contracts/code_list/single_release.sql
+    depends_on: [contract_code_list]
+    risk: code list mixes rows from more than one release
 
   # ── Validate: GATE the staged Parquet against the self-derived finetype contract ─
   # CHECK-ONLY: writes nothing, so build/stage/schedule_b.parquet is untouched.
@@ -311,7 +317,7 @@ steps:
         - --table
         - census.schedule_b
         - --descriptor
-        - build/stage/measured.json
+        - build/stage/described.json
         - --parquet
         - build/stage/schedule_b.parquet
         - --out
@@ -320,7 +326,7 @@ steps:
         - build/datapackage.json
       reads:
         - build/lake_descriptors.json
-        - build/stage/measured.json
+        - build/stage/described.json
         - build/stage/schedule_b.parquet
       produces:
         - build/schedule_b.parquet

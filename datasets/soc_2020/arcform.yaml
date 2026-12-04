@@ -60,6 +60,7 @@ steps:
   # ── Fetch: ONS's Volume 1, coding index and 2010 to 2020 relationship tables ────
   - name: fetch_volume1
     op: http_fetch@1
+    produces: [build/ons/volume1.xlsx.arcmeta]
     with:
       url: https://www.ons.gov.uk/file?uri=/methodology/classificationsandstandards/standardoccupationalclassificationsoc/soc2020/soc2020volume1structureanddescriptionsofunitgroups/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
       out: build/ons/volume1.xlsx
@@ -68,6 +69,7 @@ steps:
 
   - name: fetch_coding_index
     op: http_fetch@1
+    produces: [build/ons/coding_index.xlsx.arcmeta]
     with:
       url: https://www.ons.gov.uk/file?uri=/methodology/classificationsandstandards/standardoccupationalclassificationsoc/soc2020/soc2020volume2codingrulesandconventions/soc2020volume2thecodingindexexcel20260827v3.xlsx
       out: build/ons/coding_index.xlsx
@@ -76,6 +78,7 @@ steps:
 
   - name: fetch_relationship
     op: http_fetch@1
+    produces: [build/ons/relationship_2010_2020.xlsx.arcmeta]
     with:
       url: https://www.ons.gov.uk/file?uri=/methodology/classificationsandstandards/standardoccupationalclassificationsoc/soc2020/therelationshipbetweenstandardoccupationalclassification2010andstandardoccupationalclassification2020/soc2010soc2020relationshiptablesjuly2021.xlsx
       out: build/ons/relationship_2010_2020.xlsx
@@ -168,35 +171,64 @@ steps:
       nominations: soc_2010_to_2020.nominations.finetype.json
       out: build/stage/soc_2010_to_2020.described.json
 
-  # ── Contract: hold the code list to the shared code-list columns ────────────────
-  # The script is addressed by its bytes, so editing it is a manifest edit as well:
-  # `shasum -a 256 scripts/check_code_list.py` prints the digest. duckdb is pinned to
-  # the same version as the stamp steps below, which engine_version above names.
-  - name: check_code_list
-    op: uv@1
-    with:
-      script: ../../scripts/check_code_list.py
-      sha256: a6d4fd3c42aca53591f7f94bfef625f9c4f503b2d4331b64bea8103db88f7102
-      deps:
-        - duckdb==2.0.0
-      args:
-        - --parquet
-        - build/stage/soc_2020.parquet
-        - --levels
-        - major,sub_major,minor,unit
-        - --json
-        - build/code_list_check.json
-      reads:
-        - build/stage/soc_2020.parquet
-      produces:
-        - build/code_list_check.json
-
-  # ── Contract inputs: the code list both contract checks read ────────────────────
-  # The code list exported in this Run, set up once for check_titles and check_crosswalk.
+  # ── Contract inputs: the code list all three contracts read ────────────────────
+  # The code list exported in this Run, set up once for the code-list, title-index and
+  # crosswalk checks.
   - name: check_inputs_code_list
     sql: models/check_inputs_code_list.sql
     depends_on: [build/stage/soc_2020.parquet]
-    produces: [contract_code_list]
+    produces: [contract_code_list, contract_code_list_levels]
+
+  # ── Contract: hold the code list to the shared code-list contract ──────────────
+  - name: check_code_list_core_columns
+    check: ../../contracts/code_list/core_columns.sql
+    depends_on: [contract_code_list]
+    risk: code-list core columns are missing or out of order
+
+  - name: check_code_list_non_empty
+    check: ../../contracts/code_list/non_empty.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes with no rows
+
+  - name: check_code_list_code_unique
+    check: ../../contracts/code_list/code_unique.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes duplicate codes
+
+  - name: check_code_list_required_not_null
+    check: ../../contracts/code_list/required_not_null.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes rows missing code, description or release
+
+  - name: check_code_list_parent_present
+    check: ../../contracts/code_list/parent_present.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a parent_code that is not in the list
+
+  - name: check_code_list_parent_null_below_top
+    check: ../../contracts/code_list/parent_null_below_top.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row below the top level with no parent_code
+
+  - name: check_code_list_depth_step
+    check: ../../contracts/code_list/depth_step.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a row whose depth is not its parent's depth plus one
+
+  - name: check_code_list_level_set
+    check: ../../contracts/code_list/level_set.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row with an undeclared level
+
+  - name: check_code_list_level_depth
+    check: ../../contracts/code_list/level_depth.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row whose depth disagrees with its level's position
+
+  - name: check_code_list_single_release
+    check: ../../contracts/code_list/single_release.sql
+    depends_on: [contract_code_list]
+    risk: code list mixes rows from more than one release
 
   # ── Contract: hold the title index to the job-title index contract ──────────────
   # check_inputs_titles points the shared check at the exported index, at the unit
@@ -207,10 +239,45 @@ steps:
     depends_on: [build/stage/soc_2020_titles.parquet]
     produces: [contract_titles, contract_title_level]
 
-  - name: check_titles
-    sql: ../../contracts/check_titles.sql
-    depends_on: [contract_titles, contract_title_level, contract_code_list]
-    produces: [contract_titles_result]
+  - name: check_titles_core_columns
+    check: ../../contracts/titles/core_columns.sql
+    depends_on: [contract_titles]
+    risk: title-index core columns are missing or out of order
+
+  - name: check_titles_non_empty
+    check: ../../contracts/titles/non_empty.sql
+    depends_on: [contract_titles]
+    risk: title index publishes with no rows
+
+  - name: check_titles_level_config
+    check: ../../contracts/titles/level_config.sql
+    depends_on: [contract_title_level]
+    risk: title-index level configuration does not name exactly one non-NULL level
+
+  - name: check_titles_entry_id_unique
+    check: ../../contracts/titles/entry_id_unique.sql
+    depends_on: [contract_titles]
+    risk: title index publishes duplicate entry_id values
+
+  - name: check_titles_required_not_null
+    check: ../../contracts/titles/required_not_null.sql
+    depends_on: [contract_titles]
+    risk: title index publishes rows missing entry_id, title, code or release
+
+  - name: check_titles_code_in_list
+    check: ../../contracts/titles/code_in_list.sql
+    depends_on: [contract_titles, contract_code_list]
+    risk: title index references a code not present in the code list
+
+  - name: check_titles_code_level
+    check: ../../contracts/titles/code_level.sql
+    depends_on: [contract_titles, contract_code_list, contract_title_level]
+    risk: title index references a code at the wrong level
+
+  - name: check_titles_single_release
+    check: ../../contracts/titles/single_release.sql
+    depends_on: [contract_titles]
+    risk: title index mixes rows from more than one release
 
   # ── Contract: hold the crosswalk to the edition crosswalk contract ──────────────
   # As for the title index: every 2020 code a unit group in the code list, every 2010
@@ -220,10 +287,50 @@ steps:
     depends_on: [build/stage/soc_2010_to_2020.parquet]
     produces: [contract_crosswalk, contract_crosswalk_shape]
 
-  - name: check_crosswalk
-    sql: ../../contracts/check_crosswalk.sql
-    depends_on: [contract_crosswalk, contract_crosswalk_shape, contract_code_list]
-    produces: [contract_crosswalk_result]
+  - name: check_crosswalk_core_columns
+    check: ../../contracts/crosswalk/core_columns.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk core columns are missing or out of order
+
+  - name: check_crosswalk_non_empty
+    check: ../../contracts/crosswalk/non_empty.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes with no rows
+
+  - name: check_crosswalk_shape_config
+    check: ../../contracts/crosswalk/shape_config.sql
+    depends_on: [contract_crosswalk_shape]
+    risk: crosswalk shape configuration does not name exactly one non-NULL from_pattern and level
+
+  - name: check_crosswalk_pair_unique
+    check: ../../contracts/crosswalk/pair_unique.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes duplicate (from_code, to_code) pairings
+
+  - name: check_crosswalk_required_not_null
+    check: ../../contracts/crosswalk/required_not_null.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes rows missing from_code, to_code, editions or release
+
+  - name: check_crosswalk_to_code_in_list
+    check: ../../contracts/crosswalk/to_code_in_list.sql
+    depends_on: [contract_crosswalk, contract_code_list]
+    risk: crosswalk points to a to_code not present in the code list
+
+  - name: check_crosswalk_to_code_level
+    check: ../../contracts/crosswalk/to_code_level.sql
+    depends_on: [contract_crosswalk, contract_code_list, contract_crosswalk_shape]
+    risk: crosswalk points to a to_code at the wrong level
+
+  - name: check_crosswalk_from_code_shape
+    check: ../../contracts/crosswalk/from_code_shape.sql
+    depends_on: [contract_crosswalk, contract_crosswalk_shape]
+    risk: crosswalk carries a from_code that does not match the earlier edition's pattern
+
+  - name: check_crosswalk_single_release
+    check: ../../contracts/crosswalk/single_release.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk mixes rows from more than one release
 
   # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
   - name: validate_soc_2020

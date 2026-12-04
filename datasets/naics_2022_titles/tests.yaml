@@ -67,8 +67,6 @@
       SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM naics_2022_titles_out
         WHERE title = 'Advanced practicing registered nurses’ (APRNs) offices (e.g., centers, clinics)'
           AND corpus IS NOT DISTINCT FROM 'advanced practicing registered nurses’ (aprns) offices (e.g., centers, clinics)')
-    # The contract check ran over every row.
-    - SELECT * FROM contract_titles_result WHERE rows_checked <> 19
 
 - name: a changed header is refused
   risk: Census reworks the index file's columns and descriptions load as codes or codes as descriptions
@@ -134,7 +132,7 @@
   break:
     fetch_naics: DELETE FROM fixture WHERE A = '221114'
   expect:
-    fails_with: "titles: code not in code list: 221114"
+    fails_with: "check 'check_titles_code_in_list' failed"
 
 - name: a repeated entry is refused
   risk: Census repeats an entry and the published key is not unique
@@ -145,7 +143,7 @@
   break:
     fetch_index: INSERT INTO fixture (row, A, B) VALUES (24, '111110', 'Soybean farming, field and seed production')
   expect:
-    fails_with: "titles: repeated entry_id: 111110|Soybean farming, field and seed production"
+    fails_with: "check 'check_titles_entry_id_unique' failed"
 
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run

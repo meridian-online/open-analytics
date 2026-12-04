@@ -30,7 +30,7 @@ Produces `build/fips.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 14 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 24 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -42,12 +42,22 @@ All 14 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 6 | `package` | `sql: models/package.sql` |
 | 7 | `export_fips` | `op: parquet_export@1` |
 | 8 | `describe` | `op: datapackage_describe@1` |
-| 9 | `check_code_list` | `op: uv@1` |
-| 10 | `validate` | `op: finetype_validate@1` |
-| 11 | `emit_descriptors` | `op: uv@1` |
-| 12 | `stamp_descriptor` | `op: uv@1` |
-| 13 | `check_before_publish` | `op: uv@1` |
-| 14 | `publish` | `op: ducklake_write@1` |
+| 9 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 10 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 11 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 12 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 13 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 14 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 15 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 16 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 17 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 18 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 19 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 20 | `validate` | `op: finetype_validate@1` |
+| 21 | `emit_descriptors` | `op: uv@1` |
+| 22 | `stamp_descriptor` | `op: uv@1` |
+| 23 | `check_before_publish` | `op: uv@1` |
+| 24 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 

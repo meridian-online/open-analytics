@@ -10,9 +10,8 @@
 # Expected in the fixture: 7 states and 31 counties, 22 from the ANSI list and Connecticut's
 # 9 planning regions from the Gazetteer.
 #
-# check_code_list is a uv step, so a refusal of its own could be matched only by
-# "step 'check_code_list' failed (exit code n)"; the contract it holds is tested by
-# scripts/test_check_code_list.py, and the pass case shows this table meets it.
+# The shared code-list checks in ../../contracts/code_list/ run natively as `check:`
+# steps on every test; each rule's own refusal is proven in contracts/tests.yaml.
 #
 # The lake: every test gives emit_descriptors testdata/lake_descriptors.json, the open
 # lake's descriptors as `python scripts/emit_descriptor.py --all --bundle` emitted them,

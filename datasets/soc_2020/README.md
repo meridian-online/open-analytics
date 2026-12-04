@@ -70,7 +70,7 @@ Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `check_co
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 28 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 52 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -87,20 +87,44 @@ All 28 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 11 | `describe_soc_2020` | `op: datapackage_describe@1` |
 | 12 | `describe_soc_2020_titles` | `op: datapackage_describe@1` |
 | 13 | `describe_soc_2010_to_2020` | `op: datapackage_describe@1` |
-| 14 | `check_code_list` | `op: uv@1` |
-| 15 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 16 | `check_inputs_titles` | `sql: models/check_inputs_titles.sql` |
-| 17 | `check_titles` | `sql: ../../contracts/check_titles.sql` |
-| 18 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
-| 19 | `check_crosswalk` | `sql: ../../contracts/check_crosswalk.sql` |
-| 20 | `validate_soc_2020` | `op: finetype_validate@1` |
-| 21 | `validate_soc_2020_titles` | `op: finetype_validate@1` |
-| 22 | `validate_soc_2010_to_2020` | `op: finetype_validate@1` |
-| 23 | `emit_descriptors` | `op: uv@1` |
-| 24 | `stamp_soc_2020` | `op: uv@1` |
-| 25 | `stamp_soc_2020_titles` | `op: uv@1` |
-| 26 | `stamp_soc_2010_to_2020` | `op: uv@1` |
-| 27 | `check_before_publish` | `op: uv@1` |
-| 28 | `publish` | `op: ducklake_write@1` |
+| 14 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 15 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 16 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 17 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 18 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 19 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 20 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 21 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 22 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 23 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 24 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 25 | `check_inputs_titles` | `sql: models/check_inputs_titles.sql` |
+| 26 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
+| 27 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
+| 28 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
+| 29 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
+| 30 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
+| 31 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
+| 32 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
+| 33 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
+| 34 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
+| 35 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
+| 36 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
+| 37 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
+| 38 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
+| 39 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
+| 40 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
+| 41 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
+| 42 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
+| 43 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
+| 44 | `validate_soc_2020` | `op: finetype_validate@1` |
+| 45 | `validate_soc_2020_titles` | `op: finetype_validate@1` |
+| 46 | `validate_soc_2010_to_2020` | `op: finetype_validate@1` |
+| 47 | `emit_descriptors` | `op: uv@1` |
+| 48 | `stamp_soc_2020` | `op: uv@1` |
+| 49 | `stamp_soc_2020_titles` | `op: uv@1` |
+| 50 | `stamp_soc_2010_to_2020` | `op: uv@1` |
+| 51 | `check_before_publish` | `op: uv@1` |
+| 52 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
