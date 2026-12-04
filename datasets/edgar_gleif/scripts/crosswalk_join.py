@@ -233,9 +233,8 @@ def load_descriptor(path: Path) -> dict[str, Any]:
 def save_descriptor(path: Path, document: dict[str, Any]) -> None:
     """Rewrite a descriptor after WRITE mode measured fresh coverage into it.
 
-    2-space indent, sorted keys, unescaped non-ASCII, trailing newline — the same
-    convention stamp_finetype_version.py uses at the same pipeline stage (right
-    after `describe`, before the descriptor is stamped or published). Sorted keys
+    2-space indent, sorted keys, unescaped non-ASCII, trailing newline. This runs
+    right after `describe`, before the descriptor is stamped or published. Sorted keys
     matter here specifically: `coverage` is a NEW key on a join that previously had
     none, and an unsorted dump would append it after `where` instead of restoring
     the alphabetical order every other key in this file already keeps.

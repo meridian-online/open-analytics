@@ -6,7 +6,7 @@ registration status. This directory holds the dataset's three orthogonal facets:
 
 | File | Facet | Answers |
 |---|---|---|
-| `arcform.yaml` (+ `models/`, `scripts/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
+| `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels |
 | `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `gleif.lei` (alias `source.gleif`), manifest pointer |
 
@@ -15,14 +15,16 @@ registration status. This directory holds the dataset's three orthogonal facets:
 `arc run` (arcform) executes `arcform.yaml`. One **Run** → one Dataset version — the
 freshness lever. The step DAG:
 
-1. **fetch** (`scripts/fetch_gleif.sh`) — resolve the latest GLEIF golden-copy full
-   CSV from the publishes API, download (~470 MB zip) and unzip it. The golden copy is
-   republished daily.
+1. **fetch** (`http_fetch` and `archive_extract`) — download the latest GLEIF
+   golden-copy full CSV (~510 MB zip) from the fixed address that redirects to the
+   day's file, and unzip it. The golden copy is republished daily; a re-run on the same
+   day downloads nothing.
 2. **load / normalise** (`models/load.sql`) — read the ~200-column golden copy as
    text and project the published 10-field schema (`lei`, `legal_name`, `country`,
    `city`, `jurisdiction`, `legal_form`, `entity_status`, `registration_status`,
    `initial_registration`, `next_renewal`); slice the two ISO timestamps to plain
-   dates. The register's own values pass through verbatim.
+   dates. The register's own values pass through verbatim. Only the newest CSV is
+   read, since unzipping a later day's file leaves the earlier one beside it.
 3. **package** (`models/package.sql`) — add the search `corpus`, sort by
    `country, legal_name` for row-group pruning, write the terminal zstd Parquet.
 4. **search** (`models/search.sql`) and **export_search** — build the search index the website's typeahead reads: one row per word token of each entity's legal name and city, with the entity's identity columns, written sorted by token in 20,000-row groups so a prefix scan reads about one group.
@@ -41,22 +43,22 @@ With all three of `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID`
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for the stamp) and `finetype` (for `describe` and `stamp_version`), plus `curl`, `jq` and `unzip` for the fetch: `arc run`.
+Needs the `arc` binary, `duckdb`, `uv` (for the stamp and the checks) and `finetype` (for `describe`, which also records the finetype release it ran): `arc run`.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-12 steps, of which 2 run through an opaque `command:`/shell step: `fetch_gleif`, `stamp_version`. A shell step is invisible to the engine's staleness model and carries its interpreter and dependency pins inline, so what this Protocol guarantees stops short of it. Each shell step's row carries a fingerprint of its command line, so an edit to the line changes this block without the line being printed here.
+All 12 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
-| 1 | `fetch_gleif` | `command:` (shell, sha256 `68c676a0388d`) |
-| 2 | `load` | `sql: models/load.sql` |
-| 3 | `package` | `sql: models/package.sql` |
-| 4 | `export_gleif` | `op: parquet_export@1` |
-| 5 | `describe` | `op: datapackage_describe@1` |
-| 6 | `stamp_version` | `command:` (shell, sha256 `3aef89fa8146`) |
+| 1 | `fetch_gleif` | `op: http_fetch@1` |
+| 2 | `extract_gleif` | `op: archive_extract@1` |
+| 3 | `load` | `sql: models/load.sql` |
+| 4 | `package` | `sql: models/package.sql` |
+| 5 | `export_gleif` | `op: parquet_export@1` |
+| 6 | `describe` | `op: datapackage_describe@1` |
 | 7 | `emit_descriptors` | `op: uv@1` |
 | 8 | `stamp_descriptor` | `op: uv@1` |
 | 9 | `search` | `sql: models/search.sql` |
