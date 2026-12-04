@@ -43,6 +43,7 @@ max-age is missing or too long), 2 a request failed or an address is unknown.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import sys
@@ -96,7 +97,7 @@ def probe(url: str, timeout: float) -> Probe:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             response.read()
             headers = response.headers
-    except (urllib.error.URLError, OSError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
         raise ProbeError(f"{url}: {exc}") from exc
     return Probe(
         etag=headers.get("ETag"),
@@ -134,7 +135,7 @@ def fetch_json(url: str, timeout: float) -> dict:
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.load(response)
-    except (urllib.error.URLError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
         raise ProbeError(f"{url}: {exc}") from exc
 
 
