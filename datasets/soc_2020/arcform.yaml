@@ -8,9 +8,9 @@
 # CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
 # arcform catalog). The fetches are http_fetch; the SQL reads ONS's three workbooks into
 # staging tables and builds each table from them; the COPYs are parquet_export;
-# datapackage_describe emits each descriptor; check_code_list holds the code list to the
-# shared code-list contract, and the two contract checks in ../../contracts/ hold the
-# title index and the crosswalk to theirs; finetype_validate gates each table; and
+# datapackage_describe emits each descriptor; the shared check_code_list_*,
+# check_titles_* and check_crosswalk_* checks in ../../contracts/ hold the three tables
+# to their contracts; finetype_validate gates each table; and
 # stamp_descriptor writes each published Parquet with its descriptor in the footer.
 # Operator code lives in the arcform repo, not here.
 #

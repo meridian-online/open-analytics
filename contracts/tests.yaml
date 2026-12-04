@@ -152,6 +152,14 @@
   expect:
     fails_with: "check 'check_titles_level_config' failed"
 
+- name: null title level config is refused
+  risk: a title index declares a NULL target level
+  fixtures: *fixtures
+  break:
+    seed_title_level: UPDATE fixture SET level = NULL
+  expect:
+    fails_with: "check 'check_titles_level_config' failed"
+
 - name: repeated entry_id in titles is refused
   risk: a title index with duplicate entry_id values publishes
   fixtures: *fixtures
@@ -160,11 +168,35 @@
   expect:
     fails_with: "check 'check_titles_entry_id_unique' failed"
 
-- name: null required columns in titles are refused
-  risk: a title index row missing entry_id, title, code or release publishes
+- name: null title in titles is refused
+  risk: a title index row missing its title publishes
   fixtures: *fixtures
   break:
     seed_titles: UPDATE fixture SET title = NULL WHERE entry_id = '11-1021|gm'
+  expect:
+    fails_with: "check 'check_titles_required_not_null' failed"
+
+- name: null entry_id in titles is refused
+  risk: a title index row missing its entry_id publishes
+  fixtures: *fixtures
+  break:
+    seed_titles: UPDATE fixture SET entry_id = NULL WHERE entry_id = '11-1021|gm'
+  expect:
+    fails_with: "check 'check_titles_required_not_null' failed"
+
+- name: null code in titles is refused
+  risk: a title index row missing its code publishes
+  fixtures: *fixtures
+  break:
+    seed_titles: UPDATE fixture SET code = NULL WHERE entry_id = '11-1021|gm'
+  expect:
+    fails_with: "check 'check_titles_required_not_null' failed"
+
+- name: null release in titles is refused
+  risk: a title index row missing its release publishes
+  fixtures: *fixtures
+  break:
+    seed_titles: UPDATE fixture SET release = NULL WHERE entry_id = '11-1021|gm'
   expect:
     fails_with: "check 'check_titles_required_not_null' failed"
 
@@ -217,6 +249,30 @@
   expect:
     fails_with: "check 'check_crosswalk_shape_config' failed"
 
+- name: null from_pattern in crosswalk shape config is refused
+  risk: a crosswalk with NULL from_pattern accepts malformed earlier-edition codes unchecked
+  fixtures: *fixtures
+  break:
+    seed_crosswalk_shape: UPDATE fixture SET from_pattern = NULL
+  expect:
+    fails_with: "check 'check_crosswalk_shape_config' failed"
+
+- name: null level in crosswalk shape config is refused
+  risk: a crosswalk with NULL target level accepts codes at any level
+  fixtures: *fixtures
+  break:
+    seed_crosswalk_shape: UPDATE fixture SET level = NULL
+  expect:
+    fails_with: "check 'check_crosswalk_shape_config' failed"
+
+- name: multiple crosswalk shape config rows are refused
+  risk: a crosswalk declares more than one shape and target level
+  fixtures: *fixtures
+  break:
+    seed_crosswalk_shape: INSERT INTO fixture SELECT * FROM fixture
+  expect:
+    fails_with: "check 'check_crosswalk_shape_config' failed"
+
 - name: repeated pairing in crosswalk is refused
   risk: a crosswalk with duplicate (from_code, to_code) rows publishes
   fixtures: *fixtures
@@ -225,11 +281,43 @@
   expect:
     fails_with: "check 'check_crosswalk_pair_unique' failed"
 
-- name: null required columns in crosswalk are refused
-  risk: a crosswalk row missing a required code, edition or release publishes
+- name: null to_edition in crosswalk is refused
+  risk: a crosswalk row missing its to_edition publishes
   fixtures: *fixtures
   break:
     seed_crosswalk: UPDATE fixture SET to_edition = NULL WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_required_not_null' failed"
+
+- name: null from_code in crosswalk is refused
+  risk: a crosswalk row missing its from_code publishes
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET from_code = NULL WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_required_not_null' failed"
+
+- name: null to_code in crosswalk is refused
+  risk: a crosswalk row missing its to_code publishes
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET to_code = NULL WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_required_not_null' failed"
+
+- name: null from_edition in crosswalk is refused
+  risk: a crosswalk row missing its from_edition publishes
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET from_edition = NULL WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_required_not_null' failed"
+
+- name: null release in crosswalk is refused
+  risk: a crosswalk row missing its release publishes
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET release = NULL WHERE from_code = '11-1021'
   expect:
     fails_with: "check 'check_crosswalk_required_not_null' failed"
 

@@ -298,7 +298,7 @@ steps:
       schema: schema.finetype.json
 
   # ── Self-describe: put the descriptor INSIDE the Parquet it describes ──────────
-  # As edgar_gleif's does: it reads the measured descriptor and the staged Parquet,
+  # As edgar_gleif's does: it reads the staged descriptor and the staged Parquet,
   # writes the descriptor into a copy of the Parquet's footer, and re-measures `bytes`
   # and `hash` into build/datapackage.json, the descriptor publish reads. The embedded
   # copy omits `bytes`, `hash` and `created`. `--carry-created-from` keeps the lake's

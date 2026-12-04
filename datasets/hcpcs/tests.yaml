@@ -4,6 +4,9 @@
 # (member date 2026-11-12), cut from CMS's quarterly file with synthetic CPT placeholders
 # and dental code D9999 so the pass case verifies modifiers, dental codes and CPT content
 # are stripped, while broken Parquet fixtures prove the licence check steps refuse them.
+# Note: extract_hcpcs pins a single member name (HCPC2027_JAN_ANWEB.txt), so arc test
+# cannot vary the extracted filename on disk to exercise load.sql's multiple-file,
+# unparseable-filename, or legacy dated-filename branches.
 
 - name: the fixture builds HCPCS without modifiers, dental codes or CPT text
   risk: HCPCS publishes AMA CPT content, ADA dental codes, broken descriptions, wrong dates or mismatched quarterly URLs

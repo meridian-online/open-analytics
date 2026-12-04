@@ -1,8 +1,8 @@
 -- Load the contract test fixtures into the views and tables the shared checks read.
--- Uses read_csv with explicit types on numeric columns where present, preserving CSV column order
--- so core_columns checks observe column renames or reorderings directly.
+-- Uses read_csv with all_varchar = true (plus INTEGER on depth) so column types match
+-- the Protocols' Parquet tables while preserving CSV column order for core_columns checks.
 CREATE OR REPLACE VIEW contract_code_list AS
-SELECT * FROM read_csv('build/code_list.csv', header = true, auto_detect = true);
+SELECT * FROM read_csv('build/code_list.csv', header = true, all_varchar = true, types = {'depth': 'INTEGER'});
 
 CREATE OR REPLACE TABLE contract_code_list_levels AS
 SELECT name::VARCHAR AS name, try_cast(pos AS INTEGER) AS pos

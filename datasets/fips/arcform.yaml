@@ -6,9 +6,9 @@
 # CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
 # arcform catalog). The fetches are http_fetch and the unzip archive_extract; the SQL
 # reads Census's pipe-delimited files into one row per code and adds the search corpus;
-# the COPY is parquet_export; datapackage_describe emits the descriptor; check_code_list
-# holds the Parquet to the shared code-list contract; finetype_validate gates it; and
-# stamp_descriptor writes the published Parquet with its descriptor in the footer.
+# the COPY is parquet_export; datapackage_describe emits the descriptor; the shared
+# check_code_list_* checks hold the Parquet to the code-list contract; finetype_validate
+# gates it; and stamp_descriptor writes the published Parquet with its descriptor in the footer.
 # Operator code lives in the arcform repo, not here.
 #
 # TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs

@@ -3,6 +3,9 @@
 # Fixtures in testdata/ (see testdata/README.md): synthetic ESRI Shapefile zips at
 # 1:110m (11 countries) and 1:50m (14 countries) plus refusal zips for version, duplicate
 # key, missing key and missing alias target.
+# Note: aliases.csv is a committed repo file rather than a step output, so arc test's
+# break: cannot mutate it to trigger models/names.sql's blank-alias, blank-reason or
+# duplicate-alias guards; the unknown-country guard is tested via a broken countries zip.
 
 - name: the fixture keys every country and resolves every name
   risk: Natural Earth publishes broken iso_a3/iso_a2 keys, invalid GeoJSON, wrong name-source precedence or tied names

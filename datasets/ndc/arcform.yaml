@@ -7,7 +7,7 @@
 # arcform catalog). The fetch is http_fetch and the unzip archive_extract; the SQL reads
 # openFDA's JSON into one row per labeler, product and package and adds the search
 # corpus; the COPY is parquet_export; datapackage_describe emits the descriptor;
-# check_code_list holds the Parquet to the shared code-list contract; finetype_validate
+# the shared check_code_list_* checks hold the Parquet to the code-list contract; finetype_validate
 # gates it; and stamp_descriptor writes the published Parquet with its descriptor in the
 # footer. Operator code lives in the arcform repo, not here.
 #
