@@ -317,23 +317,29 @@ def validate(
             f"join {label!r}: `cardinality` must be a string; got {type(cardinality).__name__}"
         )
 
-    coverage = join.get("coverage")
-    if not require_coverage:
-        # WRITE mode: whatever is here (present, absent, or stale) is about to be
-        # overwritten with a measurement, so it is never validated as a claim.
-        return local, target, compare, where, coverage if isinstance(coverage, dict) else None
-    if not isinstance(coverage, dict) or set(coverage) != REQUIRED_COVERAGE_KEYS:
-        raise JoinError(
-            f"join {label!r}: `coverage` must declare exactly {sorted(REQUIRED_COVERAGE_KEYS)}; "
-            f"got {sorted(coverage) if isinstance(coverage, dict) else type(coverage).__name__}"
-        )
     measured_against = join.get("measuredAgainst")
-    if measured_against is not None and not (
+    if require_coverage and measured_against is not None and not (
         isinstance(measured_against, str) and MEASURED_AGAINST.match(measured_against)
     ):
         raise JoinError(
             f"join {label!r}: `measuredAgainst` must be 'sha256:' and 64 lowercase hex digits; "
             f"got {measured_against!r}"
+        )
+
+    coverage = join.get("coverage")
+    if not require_coverage:
+        # WRITE mode: whatever is here (present, absent, or stale) is about to be
+        # overwritten with a measurement, so it is never validated as a claim.
+        return local, target, compare, where, coverage if isinstance(coverage, dict) else None
+    if coverage is None:
+        # Protocols that record join coverage in an arc `measure:` step omit `coverage`
+        # from the published descriptor; CHECK mode still runs the join and requires
+        # rows > 0 and matched > 0.
+        return local, target, compare, where, None
+    if not isinstance(coverage, dict) or set(coverage) != REQUIRED_COVERAGE_KEYS:
+        raise JoinError(
+            f"join {label!r}: `coverage` must declare exactly {sorted(REQUIRED_COVERAGE_KEYS)}; "
+            f"got {sorted(coverage) if isinstance(coverage, dict) else type(coverage).__name__}"
         )
     for key in sorted(REQUIRED_COVERAGE_KEYS):
         if not isinstance(coverage[key], int) or isinstance(coverage[key], bool) or coverage[key] < 0:
@@ -409,8 +415,7 @@ def run_join(
 
     clauses: list[str] = []
     cardinality = join.get("cardinality")
-    if not write and cardinality is not None:
-        assert coverage is not None  # require_coverage=True guarantees this in CHECK mode
+    if not write and cardinality is not None and coverage is not None:
         opening, _ = split_cardinality(cardinality)
         derived = coverage_clause(coverage)
         if opening != derived:
@@ -506,11 +511,17 @@ def run_join(
         print(f"    cardinality written: {join['cardinality']}")
         return [], [], []
 
-    assert coverage is not None  # require_coverage=True guarantees this in CHECK mode
     if cardinality is not None:
         print(f"    cardinality opens  {split_cardinality(cardinality)[0]}")
 
     problems: list[str] = []
+    if coverage is None:
+        if rows <= 0:
+            problems.append(f"{label}: join has no rows in scope")
+        elif matched <= 0:
+            problems.append(f"{label}: join matched 0 of {rows:,} row(s)")
+        return problems, clauses, []
+
     if rows != coverage["rows"]:
         problems.append(
             f"{label}: descriptor declares {coverage['rows']:,} row(s) in scope; the published data has {rows:,}"

@@ -20,7 +20,7 @@ The Census Bureau's FIPS codes (ANSI/INCITS 38 for states, 31 for counties) for 
 4. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
 5. **export** — write the zstd Parquet to `build/stage/`, ordered by `code`.
 6. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-7. **check_code_list** — hold the Parquet to the shared code-list contract (`scripts/check_code_list.py`, see `docs/code-lists.md`).
+7. **check_code_list_*** — hold the Parquet to the shared code-list contract (`../../contracts/code_list/*.sql`, see `docs/code-lists.md`).
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the published `build/fips.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
 10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
@@ -94,7 +94,7 @@ finetype has no FIPS type: a five-digit county code has a ZIP code's shape, so F
 
 ## Tests
 
-`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against the cut-down Census files in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixtures in place of the fetches and the publish left out. One case builds the fixture and holds the table to inline checks (row counts by level, source and `current`, Connecticut's codes, the Island Areas, the release, parents and shapes, accented names, Census's fields); one shows a county only the Gazetteer lists is added; eight breaks rewrite a fixture with SQL and show `load` refuses it with its own message. CI's `protocol-tests` job runs them at the arc revision the workflow pins. `check_code_list`'s own refusals are not tested here, since arc matches only `step 'check_code_list' failed (exit code n)` for a `uv` step; `scripts/test_check_code_list.py` tests the contract.
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against the cut-down Census files in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixtures in place of the fetches and the publish left out. One case builds the fixture and holds the table to inline checks (row counts by level, source and `current`, Connecticut's codes, the Island Areas, the release, parents and shapes, accented names, Census's fields); one shows a county only the Gazetteer lists is added; eight breaks rewrite a fixture with SQL and show `load` refuses it with its own message. CI's `protocol-tests` job runs them at the arc revision the workflow pins. Shared code-list contract refusals are tested rule by rule in `contracts/tests.yaml`.
 
 ## Publish
 

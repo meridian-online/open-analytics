@@ -6,7 +6,7 @@ orthogonal facets:
 
 | File | Facet | Answers |
 |---|---|---|
-| `arcform.yaml` (+ `models/`, `descriptor.overrides.json`, `tests.yaml`, `scripts/test_ingest_lei.py`) | **Protocol** — how it's made | run `arc run` → produces the Dataset **and** its descriptor; `arc test` runs the Protocol on real rows cut down in `testdata/` and holds the LEI each filer gets; the self-test runs the models against scratch sources and pins what they refuse |
+| `arcform.yaml` (+ `models/`, `checks/`, `measures/`, `descriptor.overrides.json`, `tests.yaml`) | **Protocol** — how it's made | run `arc run` → produces the Dataset **and** its descriptor; `arc test` runs the Protocol on real rows cut down in `testdata/` and holds both the LEI each filer gets and what the LEI gate refuses |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, `x-joins`/evidence — **emitted** by the `describe` step (staged) and published by the stamp step, no longer hand-authored |
 | `scripts/crosswalk_join.py` (+ `test_crosswalk_join.py`) | **Proof** — that the join runs | executes every declared `x-joins` against the published objects and checks the coverage each one claims |
 | `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `library.edgar_lei` (alias `crosswalk.edgar_gleif`), manifest pointer |
@@ -107,22 +107,20 @@ What those steps do, in phases:
    a measurement of the published name-matched rows.
 5. **tier** — combine `authoritative` ∪ `confirmed` ∪ `candidate`; a deterministic
    edge always wins over a name match for the same key.
-6. **package** — enrich from the sources, stamp `as_of`, materialise the terminal edge
-   table, and **gate it on the identifier** (see *The identifier*); the
-   `parquet_export` operator writes it to `build/stage/edgar_gleif.parquet` (a
-   first-class produced asset, not an unparseable `COPY` graph-island; the published
-   `build/edgar_gleif.parquet` is the stamped copy, written last). A **total**
-   `order_by` (`company_name` is not unique — 6,906 ties) makes the bytes reproducible.
+6. **package** — enrich from the sources, stamp `as_of`, and materialise the terminal edge
+   table; `check_lei_mod97` (`checks/lei_mod97.sql`) gates it on the identifier (see *The
+   identifier*); the `parquet_export` operator writes it to
+   `build/stage/edgar_gleif.parquet` (a first-class produced asset, not an unparseable
+   `COPY` graph-island; the published `build/edgar_gleif.parquet` is the stamped copy,
+   written last). A **total** `order_by` (`company_name` is not unique — 6,906 ties) makes
+   the bytes reproducible.
 7. **describe** — emit the descriptor, `build/stage/described.json`, from the built
    Parquet (see Boundaries).
-8. **derive join coverage** — measure each declared `x-joins` relationship against this
-   build's own Parquet and write the `rows`/`matched` it finds into
-   `build/stage/measured.json`, a copy of the staged descriptor, so the published
-   coverage is measured rather than typed. `op: uv@1` running
-   `scripts/crosswalk_join.py`: it names the files it reads and the one it writes,
-   which is what puts the measurement inside the asset graph — before that it was a
-   `command:` step declaring nothing, and its figures went four weeks stale while the
-   Run reported nothing wrong.
+8. **measure and check joins** — `measure_joins` (`measures/joins.sql`) records the row
+   and matched counts for both declared `x-joins` (`edgar` CIKs and `gleif` LEIs) in the
+   Run record alongside the input asset hashes, and `check_join_edgar` /
+   `check_join_gleif` (`checks/join_edgar.sql`, `checks/join_gleif.sql`) fail the Run if
+   either join stops matching rows.
 9. **validate** — gate the built Parquet against `schema.finetype.json` (check-only; it
    writes nothing and moves no row).
 10. **stamp the descriptor into the Parquet** — write the finished descriptor into
@@ -134,21 +132,20 @@ What those steps do, in phases:
     that moved one data byte is refused with the original left in place.
 
     **Each file has one writer, so a warm `arc run` with nothing changed rebuilds
-    nothing before the coverage step.** `emit_descriptors` reads the live lake, so it
-    runs every time, and the steps that read its bundle (the coverage step, the stamp
-    and the check) run after it and write the same bytes again; publish then commits
-    nothing. Join coverage is re-measured on every run, because the lake descriptors
-    are re-read each time. The stamp is the only step that writes the two published files; the export,
-    `describe` and the coverage step write into `build/stage/`. When two steps declared
+    nothing before `emit_descriptors`.** `emit_descriptors` reads the live lake, so it
+    runs every time, and the steps that read its bundle (the stamp and the check before
+    publish) run after it and write the same bytes again; publish then commits nothing.
+    The stamp is the only step that writes the two published files; the export and
+    `describe` write into `build/stage/`. When two steps declared
     the same file, the later one rewrote the earlier one's output, arcform saw that
     output no longer match what its step had written, and the run re-did the export,
-    `describe`, the coverage, the validation and the stamp on every invocation — and
+    `describe`, the validation and the stamp on every invocation — and
     wrote a different Parquet each time, because `describe` stamps `created` from the
     wall clock. The footer no longer carries `created`, and in `build/datapackage.json` it
     means *when the published file was created*: a stamp that writes the object the lake
     already serves keeps the lake's `created`, and one that rewrites the file, even for a
     descriptor-only change, takes a new one. `scripts/test_manifest_one_writer.py` holds the manifest to one writer per file.
-11. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the coverage step, which resolves the tables this one joins to from the same bundle, and before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+11. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 12. **publish** — upsert `library.edgar_lei` into the open lake on (`key_type`, `key`, `lei`), with its descriptor in the lake's `meta` schema and the readable copy at `library/edgar_lei.parquet` (see *Publish*).
 
 ## The identifier
@@ -181,11 +178,11 @@ Where each half applies:
 | Source | Treatment | Why |
 |---|---|---|
 | N-CEN (`sec-ncen`) | **filtered** in `models/load.sql` | filer-typed free text; placeholders and transcriptions are expected of it |
-| RA000665 (`sec-registration`), resolver (`exact_name`, `jaro_winkler`) | **gated** in `models/package.sql` — the Run fails | the LEI is the register's own key; a value failing both tests means something upstream is broken, and a broken Run must not publish |
+| RA000665 (`sec-registration`), resolver (`exact_name`, `jaro_winkler`) | **gated** in `checks/lei_mod97.sql` — the Run fails | the LEI is the register's own key; a value failing both tests means something upstream is broken, and a broken Run must not publish |
 
-`scripts/test_ingest_lei.py` proves both can fail, offline: it runs the shipped models
-against scratch sources, and one case deletes the filter from `models/load.sql` and
-asserts the gate behind it reddens.
+`tests.yaml` proves both halves offline via `arc test`: `lei_mod97` arithmetic, N-CEN
+placeholder filtering, GLEIF-published legacy LEIs surviving on both routes, and
+`check_lei_mod97` halting the run on invented, malformed or multiple invalid LEIs.
 
 ## What is not in it
 
@@ -255,9 +252,8 @@ The last step publishes `library.edgar_lei` into the open lake (<https://openlak
   the `resolve`/`describe`/fetch steps used before is retired.
 - **Describe** — `build/datapackage.json` is **emitted**, not hand-authored. The `describe`
   step reads the staged Parquet, `build/stage/edgar_gleif.parquet`, and writes
-  `build/stage/described.json`; the coverage step writes a copy of it carrying the
-  measured coverage to `build/stage/measured.json`; the stamp step alone writes
-  `build/datapackage.json`. The `describe` step splits the descriptor by authority:
+  `build/stage/described.json`; the stamp step alone writes `build/datapackage.json`. The
+  `describe` step splits the descriptor by authority:
   - `finetype profile build/stage/edgar_gleif.parquet -o datapackage` types every column
     from its taxonomy — the *machine-decidable* half: per-field `type` / `format`,
     the `x-finetype-*` semantic labels + observed constraints, and the resource
@@ -335,8 +331,8 @@ against scratch packages.
   construction** (no PII published).
 - **Run**: needs the `arc` binary, `uv` on `PATH` (the `splink`,
   `dlt` and `datapackage_describe` operators run their frozen scripts via
-  `uv run`, and `emit_descriptors`, `derive_join_coverage`, `stamp_descriptor` and
-  `check_before_publish` are `op: uv@1` steps running this repo's own Python — each
+  `uv run`, and `emit_descriptors`, `stamp_descriptor` and `check_before_publish` are
+  `op: uv@1` steps running this repo's own Python — each
   pinned to its script's SHA-256 and to `duckdb==2.0.0`, with the interpreter pinned in the script's PEP 723 header, so
   neither needs a venv to exist or a global install), and `finetype` on `PATH` (the
   describe operator shells out to it), with `FINETYPE_DUCKDB_EXT` at its DuckDB 2.0 extension; `arc run --param as_of=YYYY-MM-DD`. At full scale the three resolve steps took 26 seconds on an M-series Mac in November 2026.

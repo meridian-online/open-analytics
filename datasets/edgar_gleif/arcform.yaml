@@ -2,20 +2,18 @@
 # `library.edgar_lei` Dataset is made. `arc run` executes this manifest; one Run
 # → one Dataset version (the freshness lever). See ./README.md (the Protocol primitive).
 #
-# ALL-CONFIG. Every step is a first-class `sql:` model or a typed `op:` operator from
-# the arcform catalog — there is no `command:` step in this file, and README.md's step
-# table is generated from the list below by scripts/check_protocol_readme.py, which
-# reddens when the two disagree. The last two shells, `derive_join_coverage` and
-# `stamp_descriptor`, are now `op: uv@1`: a Python step that names what it reads and
-# what it produces, pins its script by content digest, and refuses a dependency that is
-# not `package==version` — wherever that dependency is declared, including the script's
-# own PEP 723 block. That is not a nicer `command:`; the refusals are the point, and the
-# `reads:`/`produces:` on derive_join_coverage are what put the coverage measurement
-# into the asset graph it was silently outside of. The retired
-# scripts/*.sh + scripts/describe.py did fetch/unzip/paginate/describe as bash; those
-# are now the http_fetch / archive_extract / dlt / datapackage_describe /
-# parquet_export operators. This manifest REFERENCES them by name@version; their code
-# lives in the arcform repo (the engine + operator catalog), not here.
+# ALL-CONFIG. Every step is a first-class `sql:`, `check:`, `measure:`, or typed `op:`
+# step from the arcform catalog — there is no `command:` step in this file, and README.md's
+# step table is generated from the list below by scripts/check_protocol_readme.py, which
+# reddens when the two disagree. The Python steps (`emit_descriptors`, `stamp_descriptor`,
+# `check_before_publish`) are `op: uv@1`: each names what it reads and produces, pins its
+# script by content digest, and refuses any dependency that is not `package==version` —
+# wherever that dependency is declared, including the script's own PEP 723 block. Join
+# coverage is measured and checked in-engine by `measure_joins`, `check_join_edgar` and
+# `check_join_gleif`. The retired scripts/*.sh + scripts/describe.py did fetch/unzip/
+# paginate/describe as bash; those are now the http_fetch / archive_extract / dlt /
+# datapackage_describe / parquet_export operators. This manifest REFERENCES them by
+# name@version; their code lives in the arcform repo (the engine + operator catalog), not here.
 #
 # PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
 # open lake as one snapshot: the catalog, the data file and the table's readable Parquet
@@ -266,8 +264,8 @@ steps:
   # beside it. When both steps wrote the same path, the stamp rewrote this step's output,
   # arcform correctly saw that output no longer match what this step wrote, and the run
   # re-ran this step and every step downstream of it on every invocation — a publish
-  # could never be a no-op. The same holds for the three descriptors below
-  # (build/stage/described.json → build/stage/measured.json → build/datapackage.json).
+  # could never be a no-op. The same holds for the descriptor files below
+  # (build/stage/described.json → build/datapackage.json).
   - name: export_edgar_gleif
     op: parquet_export@1
     with:
@@ -330,8 +328,7 @@ steps:
   # hold the one stored copy, and emit_descriptor.py joins the two back into each
   # table's full descriptor and writes them all to one bundle, table name to descriptor.
   # It runs before the stamp, which keeps the lake's `created` when it writes the object
-  # the lake already serves, and before derive_join_coverage, which resolves the tables
-  # this one joins to from it; the check before publish compares this build against it.
+  # the lake already serves; the check before publish compares this build against it.
   # It reads the public catalogue and manifest, with no credential, and declares both as
   # remote reads, so arc runs it on every run. One file, so `arc test` can fixture this
   # step by name.
@@ -433,11 +430,8 @@ steps:
       # `shasum -a 256 scripts/stamp_descriptor.py` prints this. Every manifest that
       # stamps pins the same script by these bytes, so editing it is an edit to each.
       sha256: c36284fd200d76a6e5f3da9e3051a9dd8fe057df99603ed80e79043ef6dbb5a1
-      # This step imports duckdb, and until now ran under whatever bare `python3` was on
-      # PATH — the same exposure `derive_join_coverage` was already carrying when it
-      # failed three retries mid-republish on a machine whose `python3` had no duckdb.
-      # uv resolves the interpreter and the package itself, so this needs no venv and no
-      # global install.
+      # This step imports duckdb, so uv resolves the interpreter and the pinned package
+      # itself without relying on whatever bare `python3` happens to be on PATH.
       deps:
         - duckdb==2.0.0
       args:

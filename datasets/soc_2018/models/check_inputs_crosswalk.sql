@@ -1,4 +1,4 @@
--- Set up what contracts/check_crosswalk.sql reads besides the code list, which
+-- Set up what contracts/crosswalk/*.sql reads besides the code list, which
 -- check_inputs_code_list.sql sets up. Run by the `check_inputs_crosswalk` step, after the
 -- export step has written build/stage/soc_2010_to_2018.parquet. BLS pairs at the detailed
 -- level, from 2010 codes of the form NN-NNNN.

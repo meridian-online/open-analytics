@@ -24,7 +24,7 @@
 # from the zip's own directory, as Schedule B's does. arc does not substitute a param
 # into an operator's `with:`, so a new quarter changes the URL in fetch_hcpcs and the
 # member in extract_hcpcs, date_hcpcs and load's depends_on, and the quarter's source
-# in descriptor.overrides.json; scripts/test_hcpcs_models.py fails when they disagree.
+# in descriptor.overrides.json; tests.yaml fails when they disagree.
 # `release` is read in load.sql from the member's name and its recorded date, so it
 # cannot disagree with the file it was built from.
 #

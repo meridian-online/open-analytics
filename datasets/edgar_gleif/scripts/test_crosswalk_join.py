@@ -275,12 +275,40 @@ class CrosswalkJoinSelfTest(unittest.TestCase):
         )
 
     def test_missing_coverage_refuses(self) -> None:
-        """A join with no pinned coverage would run and assert nothing."""
+        """A partial `coverage` dict is malformed and must still refuse."""
         self.lay_left(coverage={"rows": 3})
         self.assertOutcome(
             run_join(self.datasets),
             EXIT_ERROR,
             "`coverage` must declare exactly ['matched', 'rows']",
+        )
+
+    def test_absent_coverage_checks_join_runs_and_matches(self) -> None:
+        """When `coverage` is absent (measured in the Run's `measure:` step instead),
+        CHECK mode still executes the join and passes when rows match."""
+        self.lay_left(include_coverage=False, cardinality="partial — measured at build.")
+        self.assertOutcome(
+            run_join(self.datasets, "--strict"),
+            EXIT_OK,
+            "measured  rows 3  matched 2",
+        )
+
+    def test_absent_coverage_refuses_zero_matches(self) -> None:
+        """Without pinned `coverage`, a join that matches zero rows must still fail."""
+        self.lay_left(include_coverage=False, where={"field": "key_type", "equals": "pre"})
+        self.assertOutcome(
+            run_join(self.datasets),
+            EXIT_VIOLATIONS,
+            "join matched 0 of 1 row(s)",
+        )
+
+    def test_absent_coverage_refuses_empty_scope(self) -> None:
+        """Without pinned `coverage`, a join with no rows in scope must still fail."""
+        self.lay_left(include_coverage=False, where={"field": "key_type", "equals": "missing"})
+        self.assertOutcome(
+            run_join(self.datasets),
+            EXIT_VIOLATIONS,
+            "join has no rows in scope",
         )
 
     def test_impossible_coverage_refuses(self) -> None:

@@ -4,20 +4,22 @@
 # International Trade Commission's HTS export. `arc run` executes this manifest; one
 # Run → one Dataset version. See ./README.md.
 #
-# ALL-CONFIG. Every step is a first-class `sql:` model or a typed `op:` operator from
-# the arcform catalog; there is no `command:` step. The fetches are http_fetch, the
-# unzip is archive_extract; the four Python steps (the member date, the join
-# measurement, the code-list check and the stamp) are `op: uv@1`, each naming what it
-# reads and writes and pinning its script by content digest. The SQL builds the outline, the ladder and the
-# terminal table; parquet_export writes the Parquet; datapackage_describe emits the
-# descriptor; check_code_list holds the Parquet to the shared code-list contract;
-# finetype_validate gates it. Operator code lives in the arcform repo, not here.
+# ALL-CONFIG. Every step is a first-class `sql:`, `check:`, `measure:`, or typed `op:`
+# step from the arcform catalog; there is no `command:` step. The fetches are http_fetch,
+# the unzip is archive_extract; the Python steps (`date_schedule_b`, `emit_descriptors`,
+# `stamp_descriptor`, `check_before_publish`) are `op: uv@1`, each naming what it reads
+# and writes and pinning its script by content digest. The SQL builds the outline, the
+# ladder and the terminal table; parquet_export writes the Parquet; datapackage_describe
+# emits the descriptor; `measure_naics_join` and `check_naics_join` measure and check
+# the NAICS join; shared `check:` steps under ../../contracts/code_list/ hold the Parquet
+# to the shared code-list contract; finetype_validate gates it. Operator code lives in
+# the arcform repo, not here.
 #
 # ONE WRITER PER FILE, as datasets/edgar_gleif's manifest has it: the export writes an
-# unstamped Parquet to build/stage/, describe and derive_join_coverage each write a
-# descriptor of their own there, and stamp_descriptor alone writes the published
-# build/schedule_b.parquet and build/datapackage.json. A step that rewrote an earlier step's
-# file would leave that step stale on every run.
+# unstamped Parquet to build/stage/, describe writes build/stage/described.json there,
+# and stamp_descriptor alone writes the published build/schedule_b.parquet and
+# build/datapackage.json. A step that rewrote an earlier step's file would leave that
+# step stale on every run.
 #
 # PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
 # open lake as one snapshot: the catalog, the data file and the table's readable Parquet
@@ -45,8 +47,8 @@ params:
   #   2. fetch_schedule_b's URL;
   #   3. fetch_index's URL;
   #   4. the year's index source in descriptor.overrides.json (its path and title).
-  # scripts/test_protocol_year.py fails when they disagree, and load.sql fails a run
-  # whose index page names another year than this param.
+  # tests.yaml fails when they disagree, and load.sql fails a run whose index page names
+  # another year than this param.
   year:
     default: "2026"
 
@@ -193,8 +195,7 @@ steps:
   # hold the one stored copy, and emit_descriptor.py joins the two back into each
   # table's full descriptor and writes them all to one bundle, table name to descriptor.
   # It runs before the stamp, which keeps the lake's `created` when it writes the object
-  # the lake already serves, and before derive_join_coverage, which resolves the tables
-  # this one joins to from it; the check before publish compares this build against it.
+  # the lake already serves; the check before publish compares this build against it.
   # It reads the public catalogue and manifest, with no credential, and declares both as
   # remote reads, so arc runs it on every run. One file, so `arc test` can fixture this
   # step by name.

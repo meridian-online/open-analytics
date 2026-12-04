@@ -18,9 +18,9 @@ HCPCS Level II, the alpha-numeric codes the Centers for Medicare & Medicaid Serv
 4. **load** (`models/load.sql`) — read CMS's 320-character records by its record layout: one row per code from its first record, with the long description's continuation records joined with a space. Modifier records are not read. Drops the D series and every CPT code (see below), and stamps `release` from the file's name and date.
 5. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
 6. **export** — write the zstd Parquet to `build/stage/`, ordered by `code`.
-7. **check_licence** (`models/check_licence.sql`) — fail the run if the exported file holds a D code, a code that is not a letter and four digits, a cross-reference that is a CPT or D code, or text holding a CPT-shaped code or naming a D code.
+7. **measure_licence_counts** and **check_licence_*** (`measures/licence_counts.sql`, `checks/*.sql`) — record the licence counts on the Run and fail the Run if the exported file holds a D code, a code that is not a letter and four digits, a cross-reference that is a CPT or D code, or text holding a CPT-shaped code or naming a D code.
 8. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-9. **check_code_list** — hold the Parquet to the shared code-list contract (`scripts/check_code_list.py`, see `docs/code-lists.md`).
+9. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the Parquet to the shared code-list contract (see `docs/code-lists.md`).
 10. **validate** — gate the Parquet against `schema.finetype.json`.
 11. **stamp_descriptor** — write the published `build/hcpcs.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
 12. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
@@ -45,7 +45,7 @@ The list is flat: every row is level `code` at depth 0 with no parent, so `descr
 
 `release` is CMS's quarter and the file's date, `<year>-<month>/<file date>`: `HCPC2027_JAN_ANWEB.txt`, which the zip dates 2026-11-12, is `2027-01/2026-11-12`. The quarter comes from the extracted file's name and the date from the zip's directory, so neither can disagree with the file the rows came from. `load` fails the run if the directory holds other than one such file, if the name does not parse, or if the date step wrote no ISO date. Up to October 2026 CMS also put the date in the name (`HCPC2026_OCT_ANWEB_09232026.txt`, `2026-10/2026-09-23`); from January 2027 it does not. The zip dated October's file the same day its name did, so the two ways of reading the date agree. A dated name still parses, and its date is not read.
 
-CMS publishes each quarter at its own URL, and arc does not substitute a param into an operator's `with:`, so a new quarter changes `arcform.yaml` in four places, `fetch_hcpcs`'s URL, `extract_hcpcs`'s member, `date_hcpcs`'s `--member` and `load`'s `depends_on`, and the quarter's source in `descriptor.overrides.json`. `scripts/test_hcpcs_models.py` fails in CI when they disagree.
+CMS publishes each quarter at its own URL, and arc does not substitute a param into an operator's `with:`, so a new quarter changes `arcform.yaml` in four places, `fetch_hcpcs`'s URL, `extract_hcpcs`'s member, `date_hcpcs`'s `--member` and `load`'s `depends_on`, and the quarter's source in `descriptor.overrides.json`. `tests.yaml` fails in CI when they disagree.
 
 **When to publish a quarter.** CMS posts each quarter's file about six weeks before the quarter starts (January 2027's on 13 November 2026), and its codes take effect on the quarter's first day. Publish a quarter on or after that day, so `cms/hcpcs` holds the codes in force. Nothing in the Protocol checks the date: once the manifest names a quarter, any `arc run` with the R2 credential set publishes it.
 
@@ -61,7 +61,7 @@ The last step publishes `cms.hcpcs` into the open lake (<https://openlake.meridi
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for `check_code_list` and the stamp), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The full run over CMS's 3.1 MB file takes a few seconds.
+Needs the `arc` binary, `duckdb`, `uv` (for `date_hcpcs`, `emit_descriptors`, `stamp_descriptor` and `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The full run over CMS's 3.1 MB file takes a few seconds.
 
 ## The step list
 

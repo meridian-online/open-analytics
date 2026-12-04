@@ -20,7 +20,7 @@ The U.S. Census Bureau's 2022 NAICS index file as a title index: one row per ind
 4. **titles** (`models/titles.sql`) — build the index in the title-index contract's columns, with each code's title from the code list.
 5. **export** — write the zstd Parquet to `build/stage/`, ordered by `entry_id`.
 6. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-7. **check_inputs**, **check_titles** — hold the index to the shared job-title index contract (`../../contracts/check_titles.sql`, see `docs/code-lists.md`): every code a national industry of the code list, every key present and unique, one release.
+7. **check_inputs**, **check_titles_*** — hold the index to the shared job-title index contract (`../../contracts/titles/*.sql`, see `docs/code-lists.md`): every code a national industry of the code list, every key present and unique, one release.
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the published `build/naics_2022_titles.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
 10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
