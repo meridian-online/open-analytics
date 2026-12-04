@@ -1,0 +1,266 @@
+# Tests for the shared code-list, title-index and edition-crosswalk SQL contracts.
+# Run by `arc test` from this folder. Every contract rule is proven able to pass on valid
+# tables and to fail when broken.
+
+- name: valid tables pass all three contracts
+  risk: a conforming code list, title index or crosswalk is refused by the shared contracts
+  fixtures: &fixtures
+    seed_code_list: testdata/code_list.csv
+    seed_code_list_levels: testdata/code_list_levels.csv
+    seed_titles: testdata/titles.csv
+    seed_title_level: testdata/title_level.csv
+    seed_crosswalk: testdata/crosswalk.csv
+    seed_crosswalk_shape: testdata/crosswalk_shape.csv
+
+- name: extra columns after the core columns pass
+  risk: a title index carrying dataset-specific columns after the seven core columns is refused
+  fixtures:
+    seed_code_list: testdata/code_list.csv
+    seed_code_list_levels: testdata/code_list_levels.csv
+    seed_titles: testdata/titles_extra_col.csv
+    seed_title_level: testdata/title_level.csv
+    seed_crosswalk: testdata/crosswalk.csv
+    seed_crosswalk_shape: testdata/crosswalk_shape.csv
+
+# ── Code-list contract refusals ───────────────────────────────────────────────────
+- name: code list core columns out of order is refused
+  risk: a code list with renamed or misordered core columns publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: ALTER TABLE fixture RENAME COLUMN code TO code_id
+  expect:
+    fails_with: "check 'check_code_list_core_columns' failed"
+
+- name: empty code list is refused
+  risk: an empty code list publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: DELETE FROM fixture
+  expect:
+    fails_with: "check 'check_code_list_non_empty' failed"
+
+- name: repeated code in code list is refused
+  risk: a code list with duplicate primary keys publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: INSERT INTO fixture SELECT * FROM fixture WHERE code = '11-1011'
+  expect:
+    fails_with: "check 'check_code_list_code_unique' failed"
+
+- name: null code in code list is refused
+  risk: a code list row with a NULL code publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET code = NULL WHERE code = '11-1021'
+  expect:
+    fails_with: "check 'check_code_list_required_not_null' failed"
+
+- name: null description in code list is refused
+  risk: a code list row with a NULL description publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET description = NULL WHERE code = '11-1021'
+  expect:
+    fails_with: "check 'check_code_list_required_not_null' failed"
+
+- name: null release in code list is refused
+  risk: a code list row with a NULL release publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET release = NULL WHERE code = '11-1021'
+  expect:
+    fails_with: "check 'check_code_list_required_not_null' failed"
+
+- name: missing parent in code list is refused
+  risk: a code list row pointing at a non-existent parent publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET parent_code = '99-9999' WHERE code = '11-1021'
+  expect:
+    fails_with: "check 'check_code_list_parent_present' failed"
+
+- name: null parent below top level in code list is refused
+  risk: a non-top-level code list row with no parent publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET parent_code = NULL WHERE code = '11-1021'
+  expect:
+    fails_with: "check 'check_code_list_parent_null_below_top' failed"
+
+- name: bad depth step in code list is refused
+  risk: a child row whose depth is not its parent's depth plus one publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET depth = '3' WHERE code = '11-1021'
+  expect:
+    fails_with: "check 'check_code_list_depth_step' failed"
+
+- name: undeclared level in code list is refused
+  risk: a code list row carrying an undeclared level publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET level = 'other' WHERE code = '11-1021'
+  expect:
+    fails_with: "check 'check_code_list_level_set' failed"
+
+- name: depth disagreeing with level position in code list is refused
+  risk: a code list whose depths disagree with the declared level ladder publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET depth = '1' WHERE code = '11-1000'; UPDATE fixture SET depth = '2' WHERE code IN ('11-1011', '11-1021')
+  expect:
+    fails_with: "check 'check_code_list_level_depth' failed"
+
+- name: mixed releases in code list is refused
+  risk: a code list mixing rows from two releases publishes
+  fixtures: *fixtures
+  break:
+    seed_code_list: UPDATE fixture SET release = '2021-01-01' WHERE code = '11-1021'
+  expect:
+    fails_with: "check 'check_code_list_single_release' failed"
+
+# ── Title-index contract refusals ─────────────────────────────────────────────────
+- name: titles core columns out of order is refused
+  risk: a title index with renamed or misordered core columns publishes
+  fixtures: *fixtures
+  break:
+    seed_titles: ALTER TABLE fixture RENAME COLUMN entry_id TO id
+  expect:
+    fails_with: "check 'check_titles_core_columns' failed"
+
+- name: empty title index is refused
+  risk: an empty title index publishes
+  fixtures: *fixtures
+  break:
+    seed_titles: DELETE FROM fixture
+  expect:
+    fails_with: "check 'check_titles_non_empty' failed"
+
+- name: empty title level config is refused
+  risk: a title index runs without a declared target level
+  fixtures: *fixtures
+  break:
+    seed_title_level: DELETE FROM fixture
+  expect:
+    fails_with: "check 'check_titles_level_config' failed"
+
+- name: multiple title level config rows are refused
+  risk: a title index declares more than one target level
+  fixtures: *fixtures
+  break:
+    seed_title_level: INSERT INTO fixture VALUES ('detailed')
+  expect:
+    fails_with: "check 'check_titles_level_config' failed"
+
+- name: repeated entry_id in titles is refused
+  risk: a title index with duplicate entry_id values publishes
+  fixtures: *fixtures
+  break:
+    seed_titles: UPDATE fixture SET entry_id = '11-1011|ceo' WHERE entry_id = '11-1021|gm'
+  expect:
+    fails_with: "check 'check_titles_entry_id_unique' failed"
+
+- name: null required columns in titles are refused
+  risk: a title index row missing entry_id, title, code or release publishes
+  fixtures: *fixtures
+  break:
+    seed_titles: UPDATE fixture SET title = NULL WHERE entry_id = '11-1021|gm'
+  expect:
+    fails_with: "check 'check_titles_required_not_null' failed"
+
+- name: title code missing from code list is refused
+  risk: a title index points at a code the code list does not hold
+  fixtures: *fixtures
+  break:
+    seed_titles: UPDATE fixture SET code = '11-9999' WHERE entry_id = '11-1021|gm'
+  expect:
+    fails_with: "check 'check_titles_code_in_list' failed"
+
+- name: title code at wrong level is refused
+  risk: a title index points at a broad group instead of a detailed code
+  fixtures: *fixtures
+  break:
+    seed_titles: UPDATE fixture SET code = '11-1000' WHERE entry_id = '11-1021|gm'
+  expect:
+    fails_with: "check 'check_titles_code_level' failed"
+
+- name: mixed releases in titles is refused
+  risk: a title index mixes rows from two releases
+  fixtures: *fixtures
+  break:
+    seed_titles: UPDATE fixture SET release = '2021-01-01' WHERE entry_id = '11-1021|gm'
+  expect:
+    fails_with: "check 'check_titles_single_release' failed"
+
+# ── Crosswalk contract refusals ───────────────────────────────────────────────────
+- name: crosswalk core columns out of order is refused
+  risk: a crosswalk with renamed or misordered core columns publishes
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: ALTER TABLE fixture RENAME COLUMN from_code TO old_code
+  expect:
+    fails_with: "check 'check_crosswalk_core_columns' failed"
+
+- name: empty crosswalk is refused
+  risk: an empty crosswalk publishes
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: DELETE FROM fixture
+  expect:
+    fails_with: "check 'check_crosswalk_non_empty' failed"
+
+- name: empty crosswalk shape config is refused
+  risk: a crosswalk runs without a declared shape and level
+  fixtures: *fixtures
+  break:
+    seed_crosswalk_shape: DELETE FROM fixture
+  expect:
+    fails_with: "check 'check_crosswalk_shape_config' failed"
+
+- name: repeated pairing in crosswalk is refused
+  risk: a crosswalk with duplicate (from_code, to_code) rows publishes
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: INSERT INTO fixture SELECT * FROM fixture WHERE from_code = '11-1011'
+  expect:
+    fails_with: "check 'check_crosswalk_pair_unique' failed"
+
+- name: null required columns in crosswalk are refused
+  risk: a crosswalk row missing a required code, edition or release publishes
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET to_edition = NULL WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_required_not_null' failed"
+
+- name: crosswalk to_code missing from code list is refused
+  risk: a crosswalk points at a to_code not in the code list
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET to_code = '11-9999' WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_to_code_in_list' failed"
+
+- name: crosswalk to_code at wrong level is refused
+  risk: a crosswalk points at a broad group instead of the declared target level
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET to_code = '11-1000' WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_to_code_level' failed"
+
+- name: crosswalk from_code of wrong shape is refused
+  risk: a crosswalk carries a malformed earlier-edition code
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET from_code = '1110' WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_from_code_shape' failed"
+
+- name: mixed releases in crosswalk is refused
+  risk: a crosswalk mixes rows from two releases
+  fixtures: *fixtures
+  break:
+    seed_crosswalk: UPDATE fixture SET release = '2018-01' WHERE from_code = '11-1021'
+  expect:
+    fails_with: "check 'check_crosswalk_single_release' failed"

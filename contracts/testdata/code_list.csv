@@ -1,0 +1,4 @@
+code,code_display,level,depth,parent_code,description,description_full,release,text_source,corpus
+11-1000,11-1000,broad,0,,Top executives,Top executives,2020-04-15,BLS,top executives
+11-1011,11-1011,detailed,1,11-1000,Chief executives,Top executives › Chief executives,2020-04-15,BLS,top executives › chief executives
+11-1021,11-1021,detailed,1,11-1000,General and operations managers,Top executives › General and operations managers,2020-04-15,BLS,top executives › general and operations managers
