@@ -86,16 +86,16 @@ class CheckError(Exception):
 def step_kind(step: dict[str, Any], where: str, index: int) -> str:
     """How the engine runs this step, as the manifest declares it.
 
-    `arcform`'s loader accepts exactly one of `sql:`, `op:` and `command:` per step.
-    A step declaring none or several is a manifest fault, and it is raised here
-    rather than rendered as an empty cell — a README table with a blank kind column
-    is a worse outcome than a refusal that says which step.
+    `arcform`'s loader accepts exactly one of `sql:`, `check:`, `measure:`, `op:` and
+    `command:` per step. A step declaring none or several is a manifest fault, and it is
+    raised here rather than rendered as an empty cell — a README table with a blank kind
+    column is a worse outcome than a refusal that says which step.
     """
-    declared = [key for key in ("sql", "op", "command") if key in step]
+    declared = [key for key in ("sql", "check", "measure", "op", "command") if key in step]
     if len(declared) != 1:
         raise CheckError(
             f"{where}: step {index} ({step.get('name', '<unnamed>')!r}) declares "
-            f"{declared or 'none'} of sql:/op:/command:; exactly one is a step"
+            f"{declared or 'none'} of sql:/check:/measure:/op:/command:; exactly one is a step"
         )
     key = declared[0]
     value = step[key]
@@ -155,6 +155,15 @@ def shell_step_sentence(steps: list[tuple[str, str]]) -> str:
     shells = [name for name, kind in steps if kind.startswith(SHELL_KIND)]
     total = len(steps)
     if not shells:
+        has_checks_or_measures = any(
+            kind.startswith(("`check:", "`measure:")) for _, kind in steps
+        )
+        if has_checks_or_measures:
+            return (
+                f"All {total} steps are `sql:` models, `check:` or `measure:` steps, or "
+                f"typed `op:` operators from the arcform catalog. This Protocol runs no "
+                f"opaque `command:`/shell step."
+            )
         return (
             f"All {total} steps are `sql:` models or typed `op:` operators from the "
             f"arcform catalog. This Protocol runs no opaque `command:`/shell step."
