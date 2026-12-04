@@ -82,9 +82,9 @@ FROM read_xlsx('build/ons/relationship_2010_2020.xlsx', sheet = 'soc2010-soc2020
 CREATE OR REPLACE TABLE ons_release AS
 WITH sidecars AS (
   SELECT
-    (SELECT regexp_extract(content, '(?m)^url:[ \t]*(\S+)', 1) FROM read_text('build/ons/volume1.xlsx.arcmeta')) AS volume1_url,
-    (SELECT regexp_extract(content, '(?m)^url:[ \t]*(\S+)', 1) FROM read_text('build/ons/coding_index.xlsx.arcmeta')) AS index_url,
-    (SELECT regexp_extract(content, '(?m)^url:[ \t]*(\S+)', 1) FROM read_text('build/ons/relationship_2010_2020.xlsx.arcmeta')) AS relationship_url,
+    (SELECT nullif(regexp_extract(content, '(?m)^url:[ \t]*(\S+)', 1), '') FROM read_text('build/ons/volume1.xlsx.arcmeta')) AS volume1_url,
+    (SELECT nullif(regexp_extract(content, '(?m)^url:[ \t]*(\S+)', 1), '') FROM read_text('build/ons/coding_index.xlsx.arcmeta')) AS index_url,
+    (SELECT nullif(regexp_extract(content, '(?m)^url:[ \t]*(\S+)', 1), '') FROM read_text('build/ons/relationship_2010_2020.xlsx.arcmeta')) AS relationship_url,
     (SELECT B FROM read_xlsx('build/ons/coding_index.xlsx', sheet = 'INFO', header = false, all_varchar = true,
                              stop_at_empty = false, range = 'A2:B2')) AS info_line
 ), parsed AS (

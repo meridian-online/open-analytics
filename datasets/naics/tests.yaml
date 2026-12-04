@@ -18,9 +18,8 @@
 # passes the check before publish" runs the check for real, with describe's fixture the
 # descriptor of the full table, testdata/described.json.
 #
-# check_code_list is a uv step and its findings are not reported by arc, so a broken
-# ladder is tested here by load's own refusals, which stop the run before the export;
-# scripts/test_check_code_list.py tests the contract check itself.
+# The shared code-list checks in ../../contracts/code_list/ run natively as `check:`
+# steps on every test; each rule's own refusal is proven in contracts/tests.yaml.
 
 - name: the fixture builds the code list
   risk: a code list published with a subsector under no sector, a broken ladder, or Census's text changed

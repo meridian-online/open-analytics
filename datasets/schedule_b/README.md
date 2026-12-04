@@ -21,18 +21,18 @@ Schedule B, the U.S. Census Bureau's classification of exported goods: every ten
 7. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
 8. **export** — write the unstamped zstd Parquet to `build/stage/`, ordered by `code`.
 9. **describe** — emit the staged descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-10. **derive_join_coverage** — measure the NAICS join against the published `census/naics_2022` object (below). Join coverage is re-measured on every run, because the lake descriptors it resolves the join through are re-read each time.
-11. **check_code_list** — hold the Parquet to the shared code-list contract (`scripts/check_code_list.py`): the core columns, a parent one level up for every row, `depth` as the level's position.
+10. **measure_naics_join** / **check_naics_join** — measure the NAICS join against the fetched `census/naics_2022` snapshot (recorded in the Run record alongside the input asset hashes) and fail the Run if no commodity line matches.
+11. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the Parquet to the shared code-list contract: the core columns, a parent one level up for every row, `depth` as the level's position.
 12. **validate** — gate the Parquet against `schema.finetype.json`.
 13. **stamp_descriptor** — write the finished descriptor into the Parquet's footer, and write the published `build/schedule_b.parquet` and `build/datapackage.json`. It is the only writer of both.
-14. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the coverage step, which resolves the tables this one joins to from the same bundle, and before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+14. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 15. **publish** — upsert `census.schedule_b` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `census/schedule_b.parquet` (see *Publish*).
 
 Produces `build/schedule_b.parquet`.
 
 ## The year
 
-Census publishes each year's schedule in its own folder (`/schedules/b/2026/`). The Protocol's `year` param (default `2026`) is what `load` stamps into `release` and checks against USITC's revision. arc does not substitute a param into an operator's `with:`, so the year is written in four places, and a new January folder changes all four: the param's default, `fetch_schedule_b`'s URL, `fetch_index`'s URL, and the year's index source in `descriptor.overrides.json` (its path and title). `scripts/test_protocol_year.py` fails when they disagree, and `load` fails a run whose index page title ("Schedule B 2026 - Browse Chapters") names another year than the param, so `arc run --param year=2027` with the URLs left on 2026 stops rather than labelling 2026 data as 2027's.
+Census publishes each year's schedule in its own folder (`/schedules/b/2026/`). The Protocol's `year` param (default `2026`) is what `load` stamps into `release` and checks against USITC's revision. arc does not substitute a param into an operator's `with:`, so the year is written in four places, and a new January folder changes all four: the param's default, `fetch_schedule_b`'s URL, `fetch_index`'s URL, and the year's index source in `descriptor.overrides.json` (its path and title). `tests.yaml` fails when they disagree, and `load` fails a run whose index page title ("Schedule B 2026 - Browse Chapters") names another year than the param, so `arc run --param year=2027` with the URLs left on 2026 stops rather than labelling 2026 data as 2027's.
 
 ## Levels and text
 
@@ -53,7 +53,7 @@ USITC serves only its current HTS revision, so around a new HS edition (the next
 
 ## The NAICS join
 
-`naics` is declared as a join to `census/naics_2022`'s `code` in the descriptor's `x-joins`, on commodity rows, not as a `schema.foreignKeys` entry: some of Census's codes are not 2022 NAICS codes. Some end in X (`33641X`), which Census's layout does not define and which reads, from the codes' shape, as digits left unspecified; Census also uses its own `910000`, `930000` and `990000` on lines such as waste and scrap, used goods and chapter 98's provisions. `derive_join_coverage` runs `../edgar_gleif/scripts/crosswalk_join.py --write` over the staged build and the published NAICS object, which the script downloads once and both hashes and measures, and writes `coverage` (commodity rows, and how many match), `measuredAgainst` (the NAICS object's SHA-256) and the first sentence of `cardinality` into the descriptor. The joins check in the lake workflow (`.github/workflows/lake.yml`, through `scripts/lake_check.py`) runs the same script without `--write` against the published objects after a merge, weekly and on demand. On 2026-11-01, 9,464 of 9,779 commodity lines match.
+`naics` is declared as a join to `census/naics_2022`'s `code` in the descriptor's `x-joins`, on commodity rows, not as a `schema.foreignKeys` entry: some of Census's codes are not 2022 NAICS codes. Some end in X (`33641X`), which Census's layout does not define and which reads, from the codes' shape, as digits left unspecified; Census also uses its own `910000`, `930000` and `990000` on lines such as waste and scrap, used goods and chapter 98's provisions. `measure_naics_join` (`measures/naics_join.sql`) measures commodity rows and matched rows against the fetched `census/naics_2022` Parquet and records them in the Run record alongside the input asset hashes, and `check_naics_join` (`checks/naics_join.sql`) fails the Run if no commodity line matches. The joins check in the lake workflow (`.github/workflows/lake.yml`, through `scripts/lake_check.py`) also runs `../edgar_gleif/scripts/crosswalk_join.py` against the published objects after a merge, weekly and on demand. On 2026-11-01, 9,464 of 9,779 commodity lines match.
 
 ## The agricultural flag
 
@@ -81,7 +81,7 @@ Needs the `arc` binary, `duckdb`, `uv` (for the six Python steps) and `finetype`
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 19 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -92,17 +92,29 @@ All 19 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 5 | `fetch_release_before` | `op: http_fetch@1` |
 | 6 | `fetch_hts` | `op: http_fetch@1` |
 | 7 | `fetch_release_after` | `op: http_fetch@1` |
-| 8 | `outline` | `sql: ../hts/models/outline.sql` |
-| 9 | `load` | `sql: models/load.sql` |
-| 10 | `package` | `sql: models/package.sql` |
-| 11 | `export_schedule_b` | `op: parquet_export@1` |
-| 12 | `describe` | `op: datapackage_describe@1` |
-| 13 | `emit_descriptors` | `op: uv@1` |
-| 14 | `derive_join_coverage` | `op: uv@1` |
-| 15 | `check_code_list` | `op: uv@1` |
-| 16 | `validate` | `op: finetype_validate@1` |
-| 17 | `stamp_descriptor` | `op: uv@1` |
-| 18 | `check_before_publish` | `op: uv@1` |
-| 19 | `publish` | `op: ducklake_write@1` |
+| 8 | `fetch_naics` | `op: http_fetch@1` |
+| 9 | `outline` | `sql: ../hts/models/outline.sql` |
+| 10 | `load` | `sql: models/load.sql` |
+| 11 | `package` | `sql: models/package.sql` |
+| 12 | `export_schedule_b` | `op: parquet_export@1` |
+| 13 | `describe` | `op: datapackage_describe@1` |
+| 14 | `emit_descriptors` | `op: uv@1` |
+| 15 | `measure_naics_join` | `measure: measures/naics_join.sql` |
+| 16 | `check_naics_join` | `check: checks/naics_join.sql` |
+| 17 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 18 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 19 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 20 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 21 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 22 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 23 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 24 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 25 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 26 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 27 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 28 | `validate` | `op: finetype_validate@1` |
+| 29 | `stamp_descriptor` | `op: uv@1` |
+| 30 | `check_before_publish` | `op: uv@1` |
+| 31 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

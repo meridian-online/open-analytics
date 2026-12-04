@@ -373,7 +373,26 @@ class TheCheckRefusesRatherThanSkips(ScratchTree):
         )
         result = run_check(self.datasets, "--write")
         self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
-        self.assertIn("declares none of sql:/op:/command:", result.stderr)
+        self.assertIn("declares none of sql:/check:/measure:/op:/command:", result.stderr)
+
+    def test_check_and_measure_steps_render_and_are_not_shell_steps(self) -> None:
+        manifest = textwrap.dedent(
+            """\
+            name: alpha
+            steps:
+              - name: load
+                sql: models/load.sql
+              - name: count_rows
+                measure: measures/count.sql
+              - name: non_empty
+                check: checks/non_empty.sql
+                risk: an empty table publishes
+            """
+        )
+        block = self.settled(slug="alpha", manifest=manifest)
+        self.assertIn("| 2 | `count_rows` | `measure: measures/count.sql` |", block)
+        self.assertIn("| 3 | `non_empty` | `check: checks/non_empty.sql` |", block)
+        self.assertIn("This Protocol runs no opaque `command:`/shell step.", block)
 
 
 class EveryManifestIsExamined(ScratchTree):

@@ -1,4 +1,4 @@
--- Set up what contracts/check_titles.sql reads besides the code list, which
+-- Set up what contracts/titles/*.sql reads besides the code list, which
 -- check_inputs_code_list.sql sets up. Run by the `check_inputs_titles` step, after the
 -- export step has written build/stage/soc_2020_titles.parquet. ONS codes its titles to
 -- unit groups.

@@ -1,0 +1,177 @@
+# Shared contract verification Protocol.
+# Runs every single-rule SQL check in code_list/, titles/ and crosswalk/ over the
+# fixture views in models/load.sql so `arc test` exercises each rule against passing
+# tables and one deliberate break per rule.
+name: contracts
+engine: duckdb
+engine_version: ">=2.0"
+db: build/contracts.db
+
+steps:
+  - name: seed_code_list
+    sql: models/seed_code_list.sql
+  - name: seed_code_list_levels
+    sql: models/seed_code_list_levels.sql
+  - name: seed_titles
+    sql: models/seed_titles.sql
+  - name: seed_title_level
+    sql: models/seed_title_level.sql
+  - name: seed_crosswalk
+    sql: models/seed_crosswalk.sql
+  - name: seed_crosswalk_shape
+    sql: models/seed_crosswalk_shape.sql
+
+  - name: load
+    sql: models/load.sql
+    depends_on:
+      - build/code_list.csv
+      - build/code_list_levels.csv
+      - build/titles.csv
+      - build/title_level.csv
+      - build/crosswalk.csv
+      - build/crosswalk_shape.csv
+    produces:
+      - contract_code_list
+      - contract_code_list_levels
+      - contract_titles
+      - contract_title_level
+      - contract_crosswalk
+      - contract_crosswalk_shape
+
+  # ── Code-list contract checks ───────────────────────────────────────────────────
+  - name: check_code_list_core_columns
+    check: code_list/core_columns.sql
+    depends_on: [contract_code_list]
+    risk: code-list core columns are missing or out of order
+
+  - name: check_code_list_non_empty
+    check: code_list/non_empty.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes with no rows
+
+  - name: check_code_list_code_unique
+    check: code_list/code_unique.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes duplicate codes
+
+  - name: check_code_list_required_not_null
+    check: code_list/required_not_null.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes rows missing code, description or release
+
+  - name: check_code_list_parent_present
+    check: code_list/parent_present.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a parent_code that is not in the list
+
+  - name: check_code_list_parent_null_below_top
+    check: code_list/parent_null_below_top.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row below the top level with no parent_code
+
+  - name: check_code_list_depth_step
+    check: code_list/depth_step.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a row whose depth is not its parent's depth plus one
+
+  - name: check_code_list_level_set
+    check: code_list/level_set.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row with an undeclared level
+
+  - name: check_code_list_level_depth
+    check: code_list/level_depth.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row whose depth disagrees with its level's position
+
+  - name: check_code_list_single_release
+    check: code_list/single_release.sql
+    depends_on: [contract_code_list]
+    risk: code list mixes rows from more than one release
+
+  # ── Title-index contract checks ─────────────────────────────────────────────────
+  - name: check_titles_core_columns
+    check: titles/core_columns.sql
+    depends_on: [contract_titles]
+    risk: title-index core columns are missing or out of order
+
+  - name: check_titles_non_empty
+    check: titles/non_empty.sql
+    depends_on: [contract_titles]
+    risk: title index publishes with no rows
+
+  - name: check_titles_level_config
+    check: titles/level_config.sql
+    depends_on: [contract_title_level]
+    risk: title-index level configuration does not name exactly one non-NULL level
+
+  - name: check_titles_entry_id_unique
+    check: titles/entry_id_unique.sql
+    depends_on: [contract_titles]
+    risk: title index publishes duplicate entry_id values
+
+  - name: check_titles_required_not_null
+    check: titles/required_not_null.sql
+    depends_on: [contract_titles]
+    risk: title index publishes rows missing entry_id, title, code or release
+
+  - name: check_titles_code_in_list
+    check: titles/code_in_list.sql
+    depends_on: [contract_titles, contract_code_list]
+    risk: title index references a code not present in the code list
+
+  - name: check_titles_code_level
+    check: titles/code_level.sql
+    depends_on: [contract_titles, contract_code_list, contract_title_level]
+    risk: title index references a code at the wrong level
+
+  - name: check_titles_single_release
+    check: titles/single_release.sql
+    depends_on: [contract_titles]
+    risk: title index mixes rows from more than one release
+
+  # ── Edition crosswalk contract checks ───────────────────────────────────────────
+  - name: check_crosswalk_core_columns
+    check: crosswalk/core_columns.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk core columns are missing or out of order
+
+  - name: check_crosswalk_non_empty
+    check: crosswalk/non_empty.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes with no rows
+
+  - name: check_crosswalk_shape_config
+    check: crosswalk/shape_config.sql
+    depends_on: [contract_crosswalk_shape]
+    risk: crosswalk shape configuration does not name exactly one non-NULL from_pattern and level
+
+  - name: check_crosswalk_pair_unique
+    check: crosswalk/pair_unique.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes duplicate (from_code, to_code) pairings
+
+  - name: check_crosswalk_required_not_null
+    check: crosswalk/required_not_null.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes rows missing from_code, to_code, editions or release
+
+  - name: check_crosswalk_to_code_in_list
+    check: crosswalk/to_code_in_list.sql
+    depends_on: [contract_crosswalk, contract_code_list]
+    risk: crosswalk points to a to_code not present in the code list
+
+  - name: check_crosswalk_to_code_level
+    check: crosswalk/to_code_level.sql
+    depends_on: [contract_crosswalk, contract_code_list, contract_crosswalk_shape]
+    risk: crosswalk points to a to_code at the wrong level
+
+  - name: check_crosswalk_from_code_shape
+    check: crosswalk/from_code_shape.sql
+    depends_on: [contract_crosswalk, contract_crosswalk_shape]
+    risk: crosswalk carries a from_code that does not match the earlier edition's pattern
+
+  - name: check_crosswalk_single_release
+    check: crosswalk/single_release.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk mixes rows from more than one release

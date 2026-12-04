@@ -1,4 +1,4 @@
--- Set up what contracts/check_crosswalk.sql reads. Run by the `check_inputs` step, after
+-- Set up what contracts/crosswalk/*.sql reads. Run by the `check_inputs` step, after
 -- the export step has written build/stage/naics_2017_to_2022.parquet.
 --
 -- The code list is `naics`, built in this Run from Census's descriptions workbook by

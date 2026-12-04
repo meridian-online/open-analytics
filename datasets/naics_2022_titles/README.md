@@ -20,7 +20,7 @@ The U.S. Census Bureau's 2022 NAICS index file as a title index: one row per ind
 4. **titles** (`models/titles.sql`) — build the index in the title-index contract's columns, with each code's title from the code list.
 5. **export** — write the zstd Parquet to `build/stage/`, ordered by `entry_id`.
 6. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-7. **check_inputs**, **check_titles** — hold the index to the shared job-title index contract (`../../contracts/check_titles.sql`, see `docs/code-lists.md`): every code a national industry of the code list, every key present and unique, one release.
+7. **check_inputs**, **check_titles_*** — hold the index to the shared job-title index contract (`../../contracts/titles/*.sql`, see `docs/code-lists.md`): every code a national industry of the code list, every key present and unique, one release.
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the published `build/naics_2022_titles.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
 10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
@@ -30,7 +30,7 @@ Produces `build/naics_2022_titles.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 14 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 21 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -42,12 +42,19 @@ All 14 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 6 | `export_naics_2022_titles` | `op: parquet_export@1` |
 | 7 | `describe` | `op: datapackage_describe@1` |
 | 8 | `check_inputs` | `sql: models/check_inputs.sql` |
-| 9 | `check_titles` | `sql: ../../contracts/check_titles.sql` |
-| 10 | `validate` | `op: finetype_validate@1` |
-| 11 | `emit_descriptors` | `op: uv@1` |
-| 12 | `stamp_descriptor` | `op: uv@1` |
-| 13 | `check_before_publish` | `op: uv@1` |
-| 14 | `publish` | `op: ducklake_write@1` |
+| 9 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
+| 10 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
+| 11 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
+| 12 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
+| 13 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
+| 14 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
+| 15 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
+| 16 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
+| 17 | `validate` | `op: finetype_validate@1` |
+| 18 | `emit_descriptors` | `op: uv@1` |
+| 19 | `stamp_descriptor` | `op: uv@1` |
+| 20 | `check_before_publish` | `op: uv@1` |
+| 21 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 

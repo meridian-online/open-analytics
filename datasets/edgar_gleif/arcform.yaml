@@ -2,20 +2,18 @@
 # `library.edgar_lei` Dataset is made. `arc run` executes this manifest; one Run
 # → one Dataset version (the freshness lever). See ./README.md (the Protocol primitive).
 #
-# ALL-CONFIG. Every step is a first-class `sql:` model or a typed `op:` operator from
-# the arcform catalog — there is no `command:` step in this file, and README.md's step
-# table is generated from the list below by scripts/check_protocol_readme.py, which
-# reddens when the two disagree. The last two shells, `derive_join_coverage` and
-# `stamp_descriptor`, are now `op: uv@1`: a Python step that names what it reads and
-# what it produces, pins its script by content digest, and refuses a dependency that is
-# not `package==version` — wherever that dependency is declared, including the script's
-# own PEP 723 block. That is not a nicer `command:`; the refusals are the point, and the
-# `reads:`/`produces:` on derive_join_coverage are what put the coverage measurement
-# into the asset graph it was silently outside of. The retired
-# scripts/*.sh + scripts/describe.py did fetch/unzip/paginate/describe as bash; those
-# are now the http_fetch / archive_extract / dlt / datapackage_describe /
-# parquet_export operators. This manifest REFERENCES them by name@version; their code
-# lives in the arcform repo (the engine + operator catalog), not here.
+# ALL-CONFIG. Every step is a first-class `sql:`, `check:`, `measure:`, or typed `op:`
+# step from the arcform catalog — there is no `command:` step in this file, and README.md's
+# step table is generated from the list below by scripts/check_protocol_readme.py, which
+# reddens when the two disagree. The Python steps (`emit_descriptors`, `stamp_descriptor`,
+# `check_before_publish`) are `op: uv@1`: each names what it reads and produces, pins its
+# script by content digest, and refuses any dependency that is not `package==version` —
+# wherever that dependency is declared, including the script's own PEP 723 block. Join
+# coverage is measured and checked in-engine by `measure_joins`, `check_join_edgar` and
+# `check_join_gleif`. The retired scripts/*.sh + scripts/describe.py did fetch/unzip/
+# paginate/describe as bash; those are now the http_fetch / archive_extract / dlt /
+# datapackage_describe / parquet_export operators. This manifest REFERENCES them by
+# name@version; their code lives in the arcform repo (the engine + operator catalog), not here.
 #
 # PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
 # open lake as one snapshot: the catalog, the data file and the table's readable Parquet
@@ -249,6 +247,12 @@ steps:
     depends_on: [crosswalk_edges]
     produces: [edgar_gleif_out]
 
+  # ── Check: every edge carries a valid or GLEIF-published LEI ───────────────────
+  - name: check_lei_mod97
+    check: checks/lei_mod97.sql
+    depends_on: [edgar_gleif_out, gleif]
+    risk: an edge carries an LEI that fails ISO 7064 MOD 97-10 and is not published by GLEIF
+
   # ── Export: write the terminal Parquet the publish seam consumes ───────────────
   # parquet_export replaces package.sql's old `COPY … (COMPRESSION zstd)` — the COPY the
   # engine can't parse, which was a graph ISLAND that could silently ship a stale
@@ -260,8 +264,8 @@ steps:
   # beside it. When both steps wrote the same path, the stamp rewrote this step's output,
   # arcform correctly saw that output no longer match what this step wrote, and the run
   # re-ran this step and every step downstream of it on every invocation — a publish
-  # could never be a no-op. The same holds for the three descriptors below
-  # (build/stage/described.json → build/stage/measured.json → build/datapackage.json).
+  # could never be a no-op. The same holds for the descriptor files below
+  # (build/stage/described.json → build/datapackage.json).
   - name: export_edgar_gleif
     op: parquet_export@1
     with:
@@ -324,8 +328,7 @@ steps:
   # hold the one stored copy, and emit_descriptor.py joins the two back into each
   # table's full descriptor and writes them all to one bundle, table name to descriptor.
   # It runs before the stamp, which keeps the lake's `created` when it writes the object
-  # the lake already serves, and before derive_join_coverage, which resolves the tables
-  # this one joins to from it; the check before publish compares this build against it.
+  # the lake already serves; the check before publish compares this build against it.
   # It reads the public catalogue and manifest, with no credential, and declares both as
   # remote reads, so arc runs it on every run. One file, so `arc test` can fixture this
   # step by name.
@@ -350,88 +353,22 @@ steps:
       produces:
         - build/lake_descriptors.json
 
-  # ── Derive: measure x-joins coverage from THIS build, not a checked-in literal ──
-  # descriptor.overrides.json declares WHAT each join is (columns, filter,
-  # comparison) but carries no `coverage` — a hand-typed row count decays as soon
-  # as an upstream source grows, which is exactly what happened here (four weeks
-  # stale on 2026-08-13: the descriptor still said 207,099 rows over a build
-  # already holding 208,246). crosswalk_join.py --write measures `rows`/`matched`
-  # for each declared join and writes the result into build/stage/measured.json, a copy
-  # of the staged descriptor; the stamp step writes it as build/datapackage.json.
-  #
-  # Run with no `--write`/`--local`, the same script is the CHECK: it re-measures
-  # against the published objects instead and fails if the published `coverage`
-  # disagrees.
-  #
-  # INTERPRETER: this step needs the duckdb Python package, and `arc run` used to
-  # invoke whatever `python3` was on PATH. It was verified in a venv and in CI —
-  # which pip-installs duckdb per job — and both hid that. On a machine whose
-  # `python3` had no duckdb it failed three retries with "the duckdb Python package
-  # is required", mid-republish, at step 21 of 23. `op: uv@1` resolves the
-  # interpreter and the package itself, so this needs no venv to exist and no global
-  # install — and unlike the `uv run …` shell line it replaced, an unpinned version
-  # is refused at manifest load rather than resolved on the day it runs.
-  - name: derive_join_coverage
-    op: uv@1
-    with:
-      script: scripts/crosswalk_join.py
-      # The script is addressed by its bytes, so editing it is a manifest edit as well.
-      # `shasum -a 256 datasets/edgar_gleif/scripts/crosswalk_join.py` prints this.
-      sha256: 135973944fd6a7459bfd51f9cc86ad4beb22e2f21d1daef322387fc1315d4e05
-      # Pinned to DUCKDB_VERSION in .github/workflows/descriptors.yml — keep the two in
-      # step, or this step measures with a different engine than the check that verifies
-      # it. The interpreter is pinned in the script's own PEP 723 block (3.12), which is
-      # where `uv run --script` reads it; `op: uv@1` carries no `python:` field.
-      deps:
-        - duckdb==2.0.0
-      args:
-        - --write
-        - --package
-        - edgar_gleif
-        # Every other dataset's descriptor, as the lake holds it: the repository commits
-        # none. emit_descriptors, above, wrote the bundle.
-        - --lake-bundle
-        - build/lake_descriptors.json
-        # Reads the descriptor `describe` staged and writes the measured one beside it.
-        # Writing back into describe's own file would make `describe` stale on every
-        # run, by the rule in the note above export_edgar_gleif.
-        - --descriptor
-        - edgar_gleif=build/stage/described.json
-        - --out
-        - build/stage/measured.json
-        # `--local` is load-bearing, not cosmetic: right after `describe`, the resource
-        # this descriptor names for ITSELF still declares the URL the PREVIOUS publish
-        # produced — this build has not been uploaded yet — so without an override the
-        # measurement would silently score the join against last publish's bytes. These
-        # three are this Protocol's own build outputs, so the step reads nothing over
-        # the network.
-        - --local
-        - edgar_gleif=build/stage/edgar_gleif.parquet
-        - --local
-        - edgar=build/edgar.parquet
-        - --local
-        - gleif=build/gleif.parquet
-      # WHAT THIS STEP TOUCHES, AND WHY THE LIST IS LONGER THAN THE `--local` FLAGS.
-      # The script measures each declared join against the three Parquets above, and it
-      # reads its own staged descriptor for the `x-joins` declaration. It ALSO reads
-      # every sibling descriptor: each one in the lake bundle is indexed by resource
-      # name, so which object `edgar` and `gleif` resolve to is a function of the whole
-      # bundle, not of the two descriptors this crosswalk references. A sibling that
-      # renamed a resource would change this measurement, so the bundle is declared
-      # here rather than left invisible.
-      reads:
-        - build/stage/edgar_gleif.parquet
-        - build/edgar.parquet
-        - build/gleif.parquet
-        - build/stage/described.json
-        - build/lake_descriptors.json
-      # The measurement is written to its own file, read from the descriptor `describe`
-      # emitted. Declaring the read is what makes this step re-run when `describe`
-      # re-runs — the absence of that edge is why the published coverage figures went
-      # four weeks stale while this step reported nothing wrong — and writing a file of
-      # its own is what lets `describe` stay fresh after this step has run.
-      produces:
-        - build/stage/measured.json
+  # ── Measure & Check: x-joins coverage against EDGAR and GLEIF snapshots ─────────
+  # Measures how many CIK edges match build/edgar.parquet and how many edges match
+  # build/gleif.parquet in the run record, and refuses a build whose joins match nothing.
+  - name: measure_joins
+    measure: measures/joins.sql
+    depends_on: [build/stage/edgar_gleif.parquet, build/edgar.parquet, build/gleif.parquet]
+
+  - name: check_join_edgar
+    check: checks/join_edgar.sql
+    depends_on: [build/stage/edgar_gleif.parquet, build/edgar.parquet]
+    risk: no CIK edge in the crosswalk matches SEC EDGAR's company-ticker table
+
+  - name: check_join_gleif
+    check: checks/join_gleif.sql
+    depends_on: [build/stage/edgar_gleif.parquet, build/gleif.parquet]
+    risk: no edge in the crosswalk matches GLEIF's LEI register
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   # finetype_validate makes finetype LOAD-BEARING, not just post-hoc descriptive:
@@ -493,11 +430,8 @@ steps:
       # `shasum -a 256 scripts/stamp_descriptor.py` prints this. Every manifest that
       # stamps pins the same script by these bytes, so editing it is an edit to each.
       sha256: c36284fd200d76a6e5f3da9e3051a9dd8fe057df99603ed80e79043ef6dbb5a1
-      # This step imports duckdb, and until now ran under whatever bare `python3` was on
-      # PATH — the same exposure `derive_join_coverage` was already carrying when it
-      # failed three retries mid-republish on a machine whose `python3` had no duckdb.
-      # uv resolves the interpreter and the package itself, so this needs no venv and no
-      # global install.
+      # This step imports duckdb, so uv resolves the interpreter and the pinned package
+      # itself without relying on whatever bare `python3` happens to be on PATH.
       deps:
         - duckdb==2.0.0
       args:
@@ -507,7 +441,7 @@ steps:
         - --table
         - library.edgar_lei
         - --descriptor
-        - build/stage/measured.json
+        - build/stage/described.json
         - --parquet
         - build/stage/edgar_gleif.parquet
         - --out
@@ -527,7 +461,7 @@ steps:
       # wrote. The embedded footer never carries it.
       reads:
         - build/lake_descriptors.json
-        - build/stage/measured.json
+        - build/stage/described.json
         - build/stage/edgar_gleif.parquet
       produces:
         - build/edgar_gleif.parquet

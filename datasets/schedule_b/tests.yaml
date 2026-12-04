@@ -1,0 +1,274 @@
+# The census/schedule_b Protocol's tests, run by `arc test` from this folder.
+#
+# Fixtures in testdata/ (see testdata/README.md): sbsdf.zip carries padded econcord.txt
+# (member date 2026-07-28, CRLF fixed width), hts.json carries the matching padded USITC
+# rows, index.html is Census's 2026 index, and naics_2022.parquet carries the NAICS codes
+# referenced by the fixture's commodities.
+
+- name: the fixture builds the Schedule B ladder and agrees on its year
+  risk: Schedule B publishes with wrong USITC/Census text precedence, broken ladder or counts, stale NAICS join or mismatched year URLs
+  fixtures: &fixtures
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_schedule_b: testdata/sbsdf.zip
+    fetch_index: testdata/index.html
+    fetch_release_before: testdata/release_before.json
+    fetch_hts: testdata/hts.json
+    fetch_release_after: testdata/release_after.json
+    fetch_naics: testdata/naics_2022.parquet
+  checks:
+    # Headings and subheadings outside chapter 98 take USITC text.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out
+        WHERE code = '0101' AND level = 'heading' AND parent_code = '01'
+          AND code_display = '0101' AND text_source = 'usitc'
+          AND description = 'Live horses, asses, mules and hinnies:')
+    - >-
+      SELECT 1 FROM schedule_b_out s JOIN hts_levels l ON l.prefix = '010121'
+      WHERE s.code = '010121'
+        AND (s.parent_code IS DISTINCT FROM '0101' OR s.code_display IS DISTINCT FROM '0101.21'
+             OR s.text_source IS DISTINCT FROM 'usitc' OR s.description IS DISTINCT FROM l.text)
+    # Chapter 98 refuses USITC text (even though hts_levels has 9801) and uses Census text or labels.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hts_levels WHERE prefix = '9801' AND text = 'Made-up import provision 9801.00.10')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out s JOIN schedule_b_out c ON c.code = '9801100000'
+        WHERE s.code = '9801' AND s.text_source = 'census_derived' AND s.description = c.description)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_out WHERE code = '980110' AND text_source = 'census_derived')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out s JOIN schedule_b_out c ON c.code = '9802200000'
+        WHERE s.code = '980220' AND s.description = c.description)
+    # Multi-line Census-only levels take Meridian labels; single-line levels take census_derived.
+    - >-
+      SELECT * FROM (VALUES
+        ('9802', 'Heading 9802'), ('9803', 'Heading 9803'), ('980310', 'Subheading 9803.10')) v(code, label)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out s
+        WHERE s.code = v.code AND s.text_source = 'meridian_label' AND s.description = v.label)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_out WHERE code = '980210' AND text_source = 'census_derived')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out WHERE code = '9803100010'
+          AND description_full = 'Special Classification Provisions › Heading 9803 › Subheading 9803.10 › ' || description)
+    # Export-only prefixes take their single Census line's text.
+    - >-
+      SELECT * FROM (VALUES ('8800', '8800000000'), ('880000', '8800000000'), ('010129', '0101290000')) v(code, leaf)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out s JOIN schedule_b_out c ON c.code = v.leaf
+        WHERE s.code = v.code AND s.text_source = 'census_derived' AND s.description = c.description)
+    # USITC meridian_label prefixes are never adopted as text_source = 'usitc'.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hts_levels WHERE prefix = '842489' AND text_source = 'meridian_label')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out s JOIN schedule_b_out c ON c.code = '8424890000'
+        WHERE s.code = '842489' AND s.text_source = 'census_derived' AND s.description = c.description)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_out WHERE code = '8424' AND text_source = 'usitc')
+    - >-
+      SELECT s.code FROM schedule_b_out s JOIN hts_levels l ON l.prefix = s.code
+      WHERE l.text_source = 'meridian_label' AND s.text_source = 'usitc'
+    # Chapters and sections from Census index page.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out
+        WHERE code = '01' AND description = 'Live Animals' AND text_source = 'census'
+          AND section = 'I' AND section_title = 'Live Animals; Animal Products'
+          AND depth = 0 AND parent_code IS NULL)
+    - >-
+      SELECT * FROM (VALUES
+        ('70', 'XIII'), ('71', 'XIV'), ('84', 'XVI'), ('88', 'XVII'), ('98', 'XXII')) v(code, sec)
+      WHERE NOT EXISTS (SELECT 1 FROM schedule_b_out s WHERE s.code = v.code AND s.section = v.sec)
+    - SELECT code FROM schedule_b_out WHERE section IS NULL OR section_title IS NULL
+    # Commodity line fields, agricultural flag and collapsed whitespace.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out
+        WHERE code = '0101210000' AND level = 'commodity' AND depth = 3 AND parent_code = '010121'
+          AND code_display = '0101.21.0000' AND text_source = 'census'
+          AND description = 'HORSES, PUREBRED BREEDING, LIVE'
+          AND description_short = 'HORSES, PUREBRED BREEDING, LIVE'
+          AND hts_release = '2026HTSRev22' AND unit_1 = 'NO' AND unit_2 IS NULL
+          AND sitc = '00150' AND end_use = '10140' AND agricultural IS true
+          AND naics = '112920' AND hitech = '00'
+          AND corpus = lower(description_full))
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_out WHERE code = '9801100000' AND agricultural IS false)
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out WHERE code = '9801100000'
+          AND description_short = 'VALUE OF REPAIR/ALTER ARTICLES PREVIOUS IMPORTED'
+          AND description NOT LIKE '%  %')
+    # Upper rows carry no commodity-only fields.
+    - >-
+      SELECT code FROM schedule_b_out
+      WHERE level <> 'commodity'
+        AND (description_short IS NOT NULL OR unit_1 IS NOT NULL OR unit_2 IS NOT NULL
+             OR sitc IS NOT NULL OR end_use IS NOT NULL OR agricultural IS NOT NULL
+             OR naics IS NOT NULL OR hitech IS NOT NULL)
+    # description_full deduplicates repeated ancestor text (including non-adjacent 7199 -> 7199100000).
+    - >-
+      SELECT code FROM schedule_b_out
+      WHERE description_full <> description AND NOT ends_with(description_full, ' › ' || description)
+    - >-
+      SELECT code FROM schedule_b_out
+      WHERE len(string_split(description_full, ' › ')) <> len(list_distinct(string_split(description_full, ' › ')))
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM schedule_b_out WHERE code = '0409000025'
+          AND (len(string_split(description_full, 'Natural honey')) - 1) = 1)
+    # Release from year param + econcord.txt zip member date.
+    - SELECT DISTINCT release FROM schedule_b_out WHERE release IS DISTINCT FROM '2026/2026-07-28'
+    # Level row counts.
+    - >-
+      SELECT level, count(*) AS n FROM schedule_b_out GROUP BY ALL
+      EXCEPT
+      SELECT * FROM (VALUES ('chapter', 7), ('heading', 205), ('subheading', 404), ('commodity', 405))
+    # Exact 21-column order.
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'schedule_b_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'code', 'code_display', 'level', 'depth', 'parent_code', 'description',
+        'description_full', 'release', 'text_source', 'corpus', 'description_short',
+        'unit_1', 'unit_2', 'sitc', 'end_use', 'agricultural', 'naics', 'hitech',
+        'section', 'section_title', 'hts_release')
+    # NAICS join measure recorded on the run.
+    - SELECT * FROM measures WHERE name = 'measure_naics_join.commodity_rows' AND value <> 405
+    - SELECT * FROM measures WHERE name = 'measure_naics_join.naics_matched' AND (value IS NULL OR value <= 0)
+    # Manifest params.year.default, Census URLs and descriptor.overrides.json all agree on the year
+    # (replaces datasets/schedule_b/scripts/test_protocol_year.py).
+    - >-
+      WITH mf AS (SELECT content FROM read_text('../schedule_b/arcform.yaml')),
+           ov AS (SELECT content FROM read_text('../schedule_b/descriptor.overrides.json')),
+           yr AS (SELECT regexp_extract(content, '(?s)params:.*?year:.*?default:\s*"?([0-9]{4})"?', 1) AS y FROM mf),
+           mf_urls AS (SELECT unnest(regexp_extract_all(content, 'https://www\.census\.gov/foreign-trade/schedules/b/([^/\s"]+)/', 1)) AS folder FROM mf),
+           ov_urls AS (SELECT unnest(regexp_extract_all(content, 'https://www\.census\.gov/foreign-trade/schedules/b/([^/\s"]+)/', 1)) AS folder FROM ov),
+           ov_src AS (
+             SELECT s->>'title' AS title, s->>'path' AS path
+             FROM (SELECT unnest(sources) AS s FROM read_json('../schedule_b/descriptor.overrides.json'))
+             WHERE regexp_matches(s->>'path', 'https://www\.census\.gov/foreign-trade/schedules/b/[^/]+/')
+           )
+      SELECT 'bad_param_year' AS err FROM yr WHERE NOT regexp_full_match(y, '[0-9]{4}')
+      UNION ALL
+      SELECT 'bad_manifest_url_count' FROM (SELECT count(*) AS n FROM mf_urls) WHERE n < 2
+      UNION ALL
+      SELECT 'manifest_url_year_mismatch:' || folder FROM mf_urls, yr WHERE folder IS DISTINCT FROM y
+      UNION ALL
+      SELECT 'bad_overrides_source_count' FROM (SELECT count(*) AS n FROM ov_src) WHERE n <> 1
+      UNION ALL
+      SELECT 'overrides_url_year_mismatch:' || folder FROM ov_urls, yr WHERE folder IS DISTINCT FROM y
+      UNION ALL
+      SELECT 'overrides_title_year_mismatch:' || title FROM ov_src, yr
+      WHERE regexp_extract_all(title, '\b(?:19|20)[0-9]{2}\b') IS DISTINCT FROM list_value(y)
+
+- name: dropping one padding subheading stays at 99 percent and passes
+  risk: the 99 percent USITC edition guard rejects a valid 99.0 percent match (396 of 400 subheadings)
+  fixtures: *fixtures
+  break:
+    fetch_hts: DELETE FROM fixture WHERE htsno = '7001.10'
+  checks:
+    - SELECT * FROM (SELECT count(*) AS n FROM schedule_b_out WHERE level = 'commodity') WHERE n <> 405
+
+- name: a release response naming no revision is refused
+  risk: USITC changes currentRelease and Schedule B publishes with a NULL hts_release
+  fixtures: *fixtures
+  break:
+    fetch_release_after: UPDATE fixture SET name = NULL
+  expect:
+    fails_with: "USITC currentRelease names no revision: 2026HTSRev22 / null"
+
+- name: an HS edition mismatch between Schedule B and USITC is refused
+  risk: Schedule B for a new year runs against last year's USITC revision and carries stale heading text
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_schedule_b: testdata/sbsdf.zip
+    fetch_index: testdata/index_2027.html
+    fetch_release_before: testdata/release_before.json
+    fetch_hts: testdata/hts.json
+    fetch_release_after: testdata/release_after.json
+    fetch_naics: testdata/naics_2022.parquet
+  params:
+    year: "2027"
+  expect:
+    fails_with: "HS edition mismatch: Schedule B 2027, USITC 2026HTSRev22"
+
+- name: a year param the index page does not name is refused
+  risk: the year param moves without updating fetch_index and Schedule B stamps the wrong year
+  fixtures: *fixtures
+  params:
+    year: "2028"
+  expect:
+    fails_with: "Schedule B index is for 2026, not the year param 2028"
+
+- name: an index page naming no year is refused
+  risk: Census drops the year from its index title and the year guard passes unseen
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_schedule_b: testdata/sbsdf.zip
+    fetch_index: testdata/index_no_year.html
+    fetch_release_before: testdata/release_before.json
+    fetch_hts: testdata/hts.json
+    fetch_release_after: testdata/release_after.json
+    fetch_naics: testdata/naics_2022.parquet
+  expect:
+    fails_with: "Schedule B index is for no year, not the year param 2026"
+
+- name: headings below 99 percent named by USITC are refused
+  risk: USITC drops heading rows and Schedule B silently falls back to Census text across the schedule
+  fixtures: *fixtures
+  break:
+    fetch_hts: DELETE FROM fixture WHERE length(replace(htsno, '.', '')) = 4
+  expect:
+    fails_with: "headings outside chapter 98; 99% required"
+
+- name: headings just under 99 percent (199 of 202) are refused
+  risk: the 99 percent heading threshold lets 98.5 percent slip through
+  fixtures: *fixtures
+  break:
+    fetch_hts: DELETE FROM fixture WHERE htsno = '7001'
+  expect:
+    fails_with: "USITC names 199 of 202 headings outside chapter 98; 99% required"
+
+- name: subheadings just under 99 percent (395 of 400) are refused
+  risk: the 99 percent subheading threshold lets 98.75 percent slip through
+  fixtures: *fixtures
+  break:
+    fetch_hts: DELETE FROM fixture WHERE htsno IN ('7001.10', '7001.20')
+  expect:
+    fails_with: "USITC names 395 of 400 subheadings outside chapter 98; 99% required"
+
+- name: subheadings below 99 percent named by USITC are refused
+  risk: USITC drops subheading rows and Schedule B silently falls back to Census text
+  fixtures: *fixtures
+  break:
+    fetch_hts: DELETE FROM fixture WHERE length(replace(htsno, '.', '')) = 6
+  expect:
+    fails_with: "subheadings outside chapter 98; 99% required"
+
+- name: an empty NAICS snapshot fails the NAICS join check
+  risk: check_naics_join stops catching a broken NAICS join where no commodity line matches
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_schedule_b: testdata/sbsdf.zip
+    fetch_index: testdata/index.html
+    fetch_release_before: testdata/release_before.json
+    fetch_hts: testdata/hts.json
+    fetch_release_after: testdata/release_after.json
+    fetch_naics: testdata/naics_2022_empty.parquet
+  expect:
+    fails_with: "check 'check_naics_join' failed"
+
+- name: a build carrying the lake's descriptor passes the check before publish
+  risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    fetch_schedule_b: testdata/sbsdf.zip
+    fetch_index: testdata/index.html
+    fetch_release_before: testdata/release_before.json
+    fetch_hts: testdata/hts.json
+    fetch_release_after: testdata/release_after.json
+    fetch_naics: testdata/naics_2022.parquet

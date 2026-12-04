@@ -7,10 +7,11 @@
 # arcform catalog). The fetch is http_fetch and the unzip archive_extract; date_hcpcs
 # (uv) reads the codes file's date from the zip's directory; the SQL reads CMS's
 # fixed-width file into one row per code and adds the search corpus; the
-# COPY is parquet_export; check_licence proves the file carries no dental (CDT) code
-# and no CPT content; datapackage_describe emits the descriptor; check_code_list holds
-# the Parquet to the shared code-list contract; finetype_validate gates it; and
-# stamp_descriptor writes the published Parquet with its descriptor in the footer.
+# COPY is parquet_export; measure_licence_counts and check_licence_* prove the file
+# carries no dental (CDT) code and no CPT content; datapackage_describe emits the
+# descriptor; the shared check_code_list_* checks hold the Parquet to the code-list
+# contract; finetype_validate gates it; and stamp_descriptor writes the published Parquet
+# with its descriptor in the footer.
 # Operator code lives in the arcform repo, not here.
 #
 # ONE WRITER PER FILE. The export, the licence check and describe work on
@@ -24,7 +25,7 @@
 # from the zip's own directory, as Schedule B's does. arc does not substitute a param
 # into an operator's `with:`, so a new quarter changes the URL in fetch_hcpcs and the
 # member in extract_hcpcs, date_hcpcs and load's depends_on, and the quarter's source
-# in descriptor.overrides.json; scripts/test_hcpcs_models.py fails when they disagree.
+# in descriptor.overrides.json; tests.yaml fails when they disagree.
 # `release` is read in load.sql from the member's name and its recorded date, so it
 # cannot disagree with the file it was built from.
 #
@@ -116,10 +117,39 @@ steps:
       order_by: "code"
 
   # ── Licence: no dental (CDT) code and no CPT content in the exported file ───────
-  - name: check_licence
-    sql: models/check_licence.sql
+  - name: measure_licence_counts
+    measure: measures/licence_counts.sql
     depends_on: [build/stage/hcpcs.parquet]
-    produces: [licence_check]
+
+  - name: check_licence_non_empty
+    check: checks/non_empty.sql
+    depends_on: [build/stage/hcpcs.parquet]
+    risk: HCPCS publishes with no rows
+
+  - name: check_licence_code_shape
+    check: checks/code_shape.sql
+    depends_on: [build/stage/hcpcs.parquet]
+    risk: HCPCS publishes a code that is not a letter and four digits
+
+  - name: check_licence_no_dental_codes
+    check: checks/no_dental_codes.sql
+    depends_on: [build/stage/hcpcs.parquet]
+    risk: HCPCS publishes an ADA dental (CDT) D-series code
+
+  - name: check_licence_cross_reference_shape
+    check: checks/cross_reference_shape.sql
+    depends_on: [build/stage/hcpcs.parquet]
+    risk: HCPCS publishes a CPT or dental code inside cross_reference_codes
+
+  - name: check_licence_no_cpt_text
+    check: checks/no_cpt_text.sql
+    depends_on: [build/stage/hcpcs.parquet]
+    risk: HCPCS publishes CPT-shaped code numbers in description or search text
+
+  - name: check_licence_no_dental_text
+    check: checks/no_dental_text.sql
+    depends_on: [build/stage/hcpcs.parquet]
+    risk: HCPCS publishes a D-series dental code reference in description or search text
 
   # ── Describe: EMIT the descriptor from the built Parquet ────────────────────────
   # finetype types every column nominations.finetype.json does not declare;
@@ -133,28 +163,64 @@ steps:
       nominations: nominations.finetype.json
       out: build/stage/described.json
 
-  # ── Contract: hold the Parquet to the shared code-list columns ──────────────────
-  # The script is addressed by its bytes, so editing it is a manifest edit as well:
-  # `shasum -a 256 scripts/check_code_list.py` prints the digest. duckdb is pinned to
-  # the same version as the stamp step below, which engine_version above names.
-  - name: check_code_list
-    op: uv@1
-    with:
-      script: ../../scripts/check_code_list.py
-      sha256: a6d4fd3c42aca53591f7f94bfef625f9c4f503b2d4331b64bea8103db88f7102
-      deps:
-        - duckdb==2.0.0
-      args:
-        - --parquet
-        - build/stage/hcpcs.parquet
-        - --levels
-        - code
-        - --json
-        - build/code_list_check.json
-      reads:
-        - build/stage/hcpcs.parquet
-      produces:
-        - build/code_list_check.json
+  # ── Contract: hold the Parquet to the shared code-list contract ────────────────
+  # check_inputs_code_list points the shared checks in ../../contracts/code_list/ at the
+  # exported Parquet and declares this list's level ladder; each check fails the run on
+  # any row breaking its rule (see contracts/README.md).
+  - name: check_inputs_code_list
+    sql: models/check_inputs_code_list.sql
+    depends_on: [build/stage/hcpcs.parquet]
+    produces: [contract_code_list, contract_code_list_levels]
+
+  - name: check_code_list_core_columns
+    check: ../../contracts/code_list/core_columns.sql
+    depends_on: [contract_code_list]
+    risk: code-list core columns are missing or out of order
+
+  - name: check_code_list_non_empty
+    check: ../../contracts/code_list/non_empty.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes with no rows
+
+  - name: check_code_list_code_unique
+    check: ../../contracts/code_list/code_unique.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes duplicate codes
+
+  - name: check_code_list_required_not_null
+    check: ../../contracts/code_list/required_not_null.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes rows missing code, description or release
+
+  - name: check_code_list_parent_present
+    check: ../../contracts/code_list/parent_present.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a parent_code that is not in the list
+
+  - name: check_code_list_parent_null_below_top
+    check: ../../contracts/code_list/parent_null_below_top.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row below the top level with no parent_code
+
+  - name: check_code_list_depth_step
+    check: ../../contracts/code_list/depth_step.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a row whose depth is not its parent's depth plus one
+
+  - name: check_code_list_level_set
+    check: ../../contracts/code_list/level_set.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row with an undeclared level
+
+  - name: check_code_list_level_depth
+    check: ../../contracts/code_list/level_depth.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row whose depth disagrees with its level's position
+
+  - name: check_code_list_single_release
+    check: ../../contracts/code_list/single_release.sql
+    depends_on: [contract_code_list]
+    risk: code list mixes rows from more than one release
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate

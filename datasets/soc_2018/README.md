@@ -25,8 +25,8 @@ All three are registered in `../registry.json`. This directory holds their facet
 3. **code_list**, **titles**, **crosswalk** (`models/`) — build each table: the code list with each row's parent and ancestors, the title index with each title's code description, the crosswalk as BLS prints it.
 4. **export** — write each table's zstd Parquet to `build/stage/`, ordered by its primary key.
 5. **describe** — emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
-6. **check_code_list** — hold the code list to the shared code-list contract (`scripts/check_code_list.py`, see `docs/code-lists.md`).
-7. **check_titles**, **check_crosswalk** — hold the title index and the crosswalk to their contracts (`contracts/check_titles.sql`, `contracts/check_crosswalk.sql`), each after `check_inputs_code_list` points both at the code list exported in the same Run and a `check_inputs_*` model points it at its exported table and the level BLS codes to: every title and every 2018 code must be a detailed occupation in that code list.
+6. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the code list to the shared code-list contract (see `docs/code-lists.md`).
+7. **check_titles_***, **check_crosswalk_*** — hold the title index and the crosswalk to their contracts (`../../contracts/titles/*.sql`, `../../contracts/crosswalk/*.sql`), each after `check_inputs_code_list` points both at the code list exported in the same Run and a `check_inputs_*` model points it at its exported table and the level BLS codes to: every title and every 2018 code must be a detailed occupation in that code list.
 8. **validate** — gate each Parquet against its `<table>.schema.finetype.json`.
 9. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
 10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds each built descriptor to the frictionless reference implementation and to `scripts/check_descriptors.py`'s rules read against the local Parquet, and runs label agreement across the bundle; label agreement does not yet compare a per-table descriptor such as these. A failing check stops the run before publish.
@@ -56,17 +56,17 @@ finetype has no type for hyphenated SOC codes, and infers them as Australian ban
 
 ## Publish
 
-The last step publishes the three tables into the open lake (<https://openlake.meridian.online/>), a DuckLake catalog on R2 that readers attach over https without a credential. With all three of `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` set, from a `.env` here (`cp .env.example .env`, fill it in; `.env` and its variants are gitignored) or from the environment, every `arc run` publishes into the live lake. `arc run --publish` only makes a missing credential fail the run instead of falling back. With any of the three unset, a plain `arc run` still succeeds: the step says it published locally, names the missing variables, and writes a lake into `build/lake/open.ducklake` that attaches and reads back offline. For local work, keep `.env` absent and the variables unset. Better still, keep the credential in a file outside the Protocol folder and export it only for the publishing command, in a subshell: `(set -a; . /path/outside/repo/openlake.env; set +a; arc run --publish)`. Readers need DuckDB 2.0 or later. An unchanged rebuild commits nothing. [`docs/publishing.md`](../../docs/publishing.md) says what a publisher needs first (finetype's DuckDB 2.0 extension in `FINETYPE_DUCKDB_EXT`, and a forced local rebuild after an engine move) and how the open lake was cut over to this step. The Run's own steps hold each table to its contract, and `scripts/test_soc_2018_models.py` holds each committed descriptor to the table the models build.
+The last step publishes the three tables into the open lake (<https://openlake.meridian.online/>), a DuckLake catalog on R2 that readers attach over https without a credential. With all three of `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` set, from a `.env` here (`cp .env.example .env`, fill it in; `.env` and its variants are gitignored) or from the environment, every `arc run` publishes into the live lake. `arc run --publish` only makes a missing credential fail the run instead of falling back. With any of the three unset, a plain `arc run` still succeeds: the step says it published locally, names the missing variables, and writes a lake into `build/lake/open.ducklake` that attaches and reads back offline. For local work, keep `.env` absent and the variables unset. Better still, keep the credential in a file outside the Protocol folder and export it only for the publishing command, in a subshell: `(set -a; . /path/outside/repo/openlake.env; set +a; arc run --publish)`. Readers need DuckDB 2.0 or later. An unchanged rebuild commits nothing. [`docs/publishing.md`](../../docs/publishing.md) says what a publisher needs first (finetype's DuckDB 2.0 extension in `FINETYPE_DUCKDB_EXT`, and a forced local rebuild after an engine move) and how the open lake was cut over to this step. The Run's own steps hold each table to its contract, and `tests.yaml` (`arc test`) holds each table's overrides to the table the models build.
 
 ## Run
 
-Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `check_code_list` and the stamps), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The three workbooks are under half a megabyte together, and the full run takes under a minute.
+Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `emit_descriptors`, the stamps and `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The three workbooks are under half a megabyte together, and the full run takes under a minute.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 28 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 52 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -83,20 +83,44 @@ All 28 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 11 | `describe_soc_2018` | `op: datapackage_describe@1` |
 | 12 | `describe_soc_2018_titles` | `op: datapackage_describe@1` |
 | 13 | `describe_soc_2010_to_2018` | `op: datapackage_describe@1` |
-| 14 | `check_code_list` | `op: uv@1` |
-| 15 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 16 | `check_inputs_titles` | `sql: models/check_inputs_titles.sql` |
-| 17 | `check_titles` | `sql: ../../contracts/check_titles.sql` |
-| 18 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
-| 19 | `check_crosswalk` | `sql: ../../contracts/check_crosswalk.sql` |
-| 20 | `validate_soc_2018` | `op: finetype_validate@1` |
-| 21 | `validate_soc_2018_titles` | `op: finetype_validate@1` |
-| 22 | `validate_soc_2010_to_2018` | `op: finetype_validate@1` |
-| 23 | `emit_descriptors` | `op: uv@1` |
-| 24 | `stamp_soc_2018` | `op: uv@1` |
-| 25 | `stamp_soc_2018_titles` | `op: uv@1` |
-| 26 | `stamp_soc_2010_to_2018` | `op: uv@1` |
-| 27 | `check_before_publish` | `op: uv@1` |
-| 28 | `publish` | `op: ducklake_write@1` |
+| 14 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 15 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 16 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 17 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 18 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 19 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 20 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 21 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 22 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 23 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 24 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 25 | `check_inputs_titles` | `sql: models/check_inputs_titles.sql` |
+| 26 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
+| 27 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
+| 28 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
+| 29 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
+| 30 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
+| 31 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
+| 32 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
+| 33 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
+| 34 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
+| 35 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
+| 36 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
+| 37 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
+| 38 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
+| 39 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
+| 40 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
+| 41 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
+| 42 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
+| 43 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
+| 44 | `validate_soc_2018` | `op: finetype_validate@1` |
+| 45 | `validate_soc_2018_titles` | `op: finetype_validate@1` |
+| 46 | `validate_soc_2010_to_2018` | `op: finetype_validate@1` |
+| 47 | `emit_descriptors` | `op: uv@1` |
+| 48 | `stamp_soc_2018` | `op: uv@1` |
+| 49 | `stamp_soc_2018_titles` | `op: uv@1` |
+| 50 | `stamp_soc_2010_to_2018` | `op: uv@1` |
+| 51 | `check_before_publish` | `op: uv@1` |
+| 52 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

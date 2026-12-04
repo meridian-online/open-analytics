@@ -61,10 +61,10 @@
     ]
   },
   "x-joins": {
-    "$comment": "How to join Schedule B's NAICS codes to census/naics_2022, and how far the join reaches. It is NOT a `schema.foreignKeys` entry: a foreign key asserts that every value on the left exists on the right, and some of Census's NAICS codes on Schedule B lines are not codes of the 2022 edition. `coverage` does not live in this file: `crosswalk_join.py --write` measures it from the build and writes it into the built descriptor, which publish stores in the lake.",
+    "$comment": "How to join Schedule B's NAICS codes to census/naics_2022, and how far the join reaches. It is NOT a `schema.foreignKeys` entry: a foreign key asserts that every value on the left exists on the right, and some of Census's NAICS codes on Schedule B lines are not codes of the 2022 edition. Coverage is measured in every Run by the Protocol's `measure_naics_join` step (recorded in the run record alongside the input asset hashes) and guarded by `check_naics_join`.",
     "joins": [
       {
-        "cardinality": "partial — measured at build. The unmatched lines carry a code that is not a 2022 NAICS code: an industry code ending in X (33641X, 1121XX), which Census's layout does not define and which reads, from the codes' shape, as digits left unspecified, or one of the codes 910000, 930000 and 990000, which Census gives to lines such as waste and scrap, used goods and chapter 98's special provisions.",
+        "cardinality": "Not a foreign key: unmatched commodity lines carry a code that is not a 2022 NAICS code (an industry code ending in X such as 33641X or 1121XX, which Census's layout does not define and which reads as digits left unspecified, or 910000, 930000 and 990000, which Census gives to lines such as waste and scrap, used goods and chapter 98's special provisions). Coverage is recorded in the Run record by `measure_naics_join`.",
         "compareAs": "exact",
         "description": "The NAICS industry Census assigns to each ten-digit commodity. Join `naics` to `naics.code` on commodity rows; both sides are text. Chapter, heading and subheading rows carry no NAICS code.",
         "evidence": "Census's Schedule B export file (econcord.txt) prints a six-character NAICS code on every ten-digit line, at characters 266 to 271 of the layout Census publishes with it (exp-stru.txt, `NAICS classification`). Where the code is a 2022 national industry, it names that industry in census/naics_2022.",
@@ -85,7 +85,7 @@
         }
       }
     ],
-    "verifiedBy": "datasets/edgar_gleif/scripts/crosswalk_join.py — the same script both writes and checks `coverage`. Run with `--write`, right after `describe`, it measures the join above against this build's own Parquet and writes `coverage` into the built descriptor (arcform.yaml step `derive_join_coverage`). Run with no flags, it re-measures against the published objects instead and fails if the published `coverage` disagrees."
+    "verifiedBy": "Protocol steps `measure_naics_join` and `check_naics_join` measure and check the NAICS join against the build's staged Parquet and fetched `census/naics_2022` snapshot on every Run."
   },
   "fields": {
     "code": {
@@ -167,7 +167,7 @@
       "description": "Whether the commodity is an agricultural product, read from Census's one-character flag, which its layout calls 'Agriculture or non-agriculture product code' and prints as '0' or '1'. true is '0'. Census's layout does not say which value is which; the reading is from the data: every line of chapters 1, 2 and 4 is '0', and every line of chapter 3, fish, which USDA's definition of agricultural products leaves out, is '1'. NULL on chapter, heading and subheading rows."
     },
     "naics": {
-      "description": "The NAICS industry Census assigns to the commodity, six characters, as printed. Joins to census/naics_2022's code; the descriptor's x-joins states how many commodity lines match. Some codes are not 2022 NAICS codes: some end in X (33641X, 1121XX), which Census's layout does not define and which reads, from the codes' shape, as digits left unspecified; and 910000, 930000 and 990000 are Census's own. NULL on chapter, heading and subheading rows.",
+      "description": "The NAICS industry Census assigns to the commodity, six characters, as printed. Joins to census/naics_2022's code; the Protocol's `measure_naics_join` step records how many commodity lines match on each run. Some codes are not 2022 NAICS codes: some end in X (33641X, 1121XX), which Census's layout does not define and which reads, from the codes' shape, as digits left unspecified; and 910000, 930000 and 990000 are Census's own. NULL on chapter, heading and subheading rows.",
       "constraints": {
         "minLength": 6,
         "maxLength": 6,

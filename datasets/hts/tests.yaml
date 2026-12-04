@@ -1,0 +1,243 @@
+# The usitc/hts Protocol's tests, run by `arc test` from this folder.
+#
+# Fixtures in testdata/ (see testdata/README.md): reduced USITC 2026HTSRev22 export
+# covering chapters 01, 02, 03, 04, 08, 28, 34, 84, 98 and 99, plus matching
+# release_before/release_after responses.
+
+- name: the fixture builds the HTS ladder
+  risk: HTS publishes with broken parent links, wrong level text, missing rates, wrong subchapter context or broken outline interface
+  fixtures: &fixtures
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_release_before: testdata/release_before.json
+    fetch_hts: testdata/hts.json
+    fetch_release_after: testdata/release_after.json
+  checks:
+    # Single-line heading (0409) is derived with its defining row's text.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out
+        WHERE code = '0409' AND level = 'heading' AND text_source = 'usitc_derived'
+          AND description = 'Natural honey' AND parent_code = '04' AND code_display = '0409')
+    # Derived subheading (010511) carries its unnumbered heading.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out
+        WHERE code = '010511' AND level = 'subheading' AND code_display = '0105.11'
+          AND description = 'Weighing not more than 185 g: Chickens')
+    # Statistical line reads in context with chapter title, heading text and Horses: once.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out h
+        JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = '01'
+        JOIN hts_out p ON p.code = '0101'
+        WHERE h.code = '0101210010' AND h.parent_code = '01012100'
+          AND h.code_display = '0101.21.00.10' AND h.text_source = 'usitc'
+          AND starts_with(h.description_full, c.chapter_title || ' › ' || p.description || ' › ')
+          AND (len(string_split(h.description_full, 'Horses:')) - 1) = 1)
+    # Every printed outline row appears once in description_full, with exact segment count.
+    - SELECT 1 WHERE (SELECT count(*) FROM hts_out h JOIN hts_outline o ON o.code = h.code WHERE h.text_source = 'usitc') <= 30
+    - >-
+      SELECT h.code, h.description_full, o.context
+      FROM hts_out h JOIN hts_outline o ON o.code = h.code
+      WHERE h.text_source = 'usitc'
+        AND len(string_split(h.description_full, ' › '))
+            IS DISTINCT FROM (1 + CASE WHEN h.code LIKE '28%' THEN 1 ELSE 0 END + len(o.context) + 1)
+    # description_full ends with the defining row's text.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out h JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = '04'
+        WHERE h.code = '0409000035'
+          AND h.description_full = c.chapter_title || ' › Natural honey › Other: › Other: › White or lighter')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '0201205091'
+          AND ends_with(description_full, ' › Other › Other: › Other'))
+    - >-
+      SELECT code FROM hts_out
+      WHERE text_source = 'usitc' AND NOT ends_with(description_full, ' › ' || description)
+    # Unprinted tariff line (01041000) is derived between 010410 and 0104100000.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '0104100000' AND parent_code = '01041000')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '01041000' AND level = 'tariff_line'
+          AND text_source = 'usitc_derived' AND parent_code = '010410' AND code_display = '0104.10.00')
+    # Unnumbered row under a chapter ("Of fish:" above 0301).
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out h JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = '03'
+        WHERE h.code = '0301' AND h.parent_code = '03'
+          AND h.description_full = c.chapter_title || ' › Of fish: › Live fish:')
+    # Rates inherit from the printed tariff line above; derived/labelled rows carry no rates.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '04090000' AND general_rate = '1.9¢/kg' AND rate_from_code = '04090000')
+    - >-
+      SELECT c.code FROM hts_out c JOIN hts_out p ON p.code = '04090000'
+      WHERE c.code IN ('0409000005', '0409000010', '0409000065')
+        AND (c.general_rate IS DISTINCT FROM p.general_rate
+             OR c.special_rate IS DISTINCT FROM p.special_rate
+             OR c.column2_rate IS DISTINCT FROM p.column2_rate
+             OR c.rate_from_code IS DISTINCT FROM '04090000')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '0104100000' AND general_rate = 'Free' AND rate_from_code = '0104100000')
+    - >-
+      SELECT code FROM hts_out
+      WHERE text_source <> 'usitc'
+        AND (general_rate IS NOT NULL OR special_rate IS NOT NULL OR column2_rate IS NOT NULL OR rate_from_code IS NOT NULL)
+    - >-
+      SELECT code FROM hts_out WHERE code = '0101' AND (general_rate IS NOT NULL OR rate_from_code IS NOT NULL)
+    # Chapters come from chapters.csv (10 chapters in fixture).
+    - >-
+      SELECT code FROM hts_out WHERE level = 'chapter'
+      EXCEPT
+      SELECT * FROM (VALUES ('01'), ('02'), ('03'), ('04'), ('08'), ('28'), ('34'), ('84'), ('98'), ('99'))
+    - >-
+      SELECT * FROM (VALUES ('01'), ('02'), ('03'), ('04'), ('08'), ('28'), ('34'), ('84'), ('98'), ('99')) v(code)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out h JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = h.code
+        WHERE h.code = v.code AND h.level = 'chapter' AND h.text_source = 'usitc_toc'
+          AND h.depth = 0 AND h.parent_code IS NULL
+          AND h.description = c.chapter_title AND h.description_full = c.chapter_title)
+    # Every row carries a section and section_title.
+    - SELECT code FROM hts_out WHERE section IS NULL OR section_title IS NULL
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hts_out WHERE code = '0409000010' AND section = 'I')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hts_out WHERE code = '99010050' AND section = 'XXII')
+    # Indent parses as integer ("03" -> 3).
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hts_out WHERE code = '98235207' AND indent = 3)
+    # Release and search corpus.
+    - SELECT DISTINCT release FROM hts_out WHERE release IS DISTINCT FROM '2026HTSRev22'
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '0409000010' AND corpus = lower(description_full))
+    # Shared outline.sql interface contract (hts_outline and hts_levels columns and text).
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'hts_outline'
+      HAVING cols IS DISTINCT FROM list_value('seq', 'code', 'code_display', 'indent', 'description', 'context')
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'hts_levels'
+      HAVING cols IS DISTINCT FROM list_value('prefix', 'def_seq', 'def_code', 'text', 'text_source')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_levels WHERE prefix = '010511'
+          AND def_code = '01051100' AND text = 'Weighing not more than 185 g: Chickens')
+    - >-
+      SELECT * FROM (VALUES
+        ('010121', 'Horses: Purebred breeding animals'),
+        ('01012100', 'Purebred breeding animals'),
+        ('0101210010', 'Males')) v(prefix, text)
+      WHERE NOT EXISTS (SELECT 1 FROM hts_levels l WHERE l.prefix = v.prefix AND l.text IS NOT DISTINCT FROM v.text)
+    # Meridian labels, shared-outline levels, unnumbered nodes, single-subheading headings,
+    # cross-prefix lines and post-label context.
+    - >-
+      SELECT * FROM (VALUES
+        ('9901', '99', 'Heading 9901'),
+        ('990100', '99', 'Subheading 9901.00'),
+        ('9823', '98', 'Heading 9823')) v(code, ch, label)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out h JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = v.ch
+        WHERE h.code = v.code AND h.text_source = 'meridian_label'
+          AND h.description = v.label AND h.description_full = c.chapter_title || ' › ' || v.label)
+    - >-
+      SELECT * FROM (VALUES
+        ('9901', 'meridian_label'), ('990100', 'meridian_label'), ('9823', 'meridian_label'),
+        ('010511', 'usitc_derived'), ('0101', 'usitc')) v(prefix, ts)
+      WHERE NOT EXISTS (SELECT 1 FROM hts_levels l WHERE l.prefix = v.prefix AND l.text_source IS NOT DISTINCT FROM v.ts)
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '982352' AND text_source = 'usitc_derived'
+          AND starts_with(description, 'Goods entered under the provisions')
+          AND ends_with(description, 'Non-originating cotton or man-made fiber spun yard goods as provided for in note 11(a)((iii):'))
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out h
+        JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = '08'
+        JOIN hts_out p ON p.code = '0802'
+        WHERE h.code = '080270' AND h.text_source = 'usitc_derived'
+          AND h.description = 'Kola nuts (Cola spp.):'
+          AND h.description_full = c.chapter_title || ' › ' || p.description || ' › Kola nuts (Cola spp.):')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hts_out WHERE code = '08027010' AND description = 'In shell')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out h JOIN hts_out p ON p.code = '3407' JOIN hts_levels l ON l.prefix = '340700'
+        WHERE h.code = '340700' AND h.text_source = 'usitc_derived'
+          AND h.description = p.description AND h.description = l.text)
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '982402' AND text_source = 'meridian_label'
+          AND description = 'Subheading 9824.02')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM hts_out WHERE code = '9824' AND description = 'Made-up provision A')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '842489' AND text_source = 'meridian_label'
+          AND description = 'Subheading 8424.89')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out WHERE code = '84248990' AND text_source = 'usitc_derived'
+          AND description = 'Other appliances: Other')
+    # Chapter 28 subchapter rows follow the chapter title once.
+    - >-
+      SELECT h.code FROM hts_out h JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = '28'
+      WHERE h.code IN ('2801', '280110', '2801100000')
+        AND (NOT starts_with(h.description_full, c.chapter_title || ' › I. CHEMICAL ELEMENTS › ')
+             OR (len(string_split(h.description_full, ' › I')) - 1) <> 1)
+    - >-
+      SELECT h.code FROM hts_out h JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = '28'
+      WHERE h.code IN ('2806', '2806100000')
+        AND (NOT starts_with(h.description_full, c.chapter_title || ' › II. INORGANIC ACIDS AND INORGANIC OXYGEN COMPOUNDS OF NONMETALS › ')
+             OR (len(string_split(h.description_full, ' › I')) - 1) <> 1)
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM hts_out h JOIN read_csv('chapters.csv', all_varchar = true) c ON c.chapter = '28'
+        WHERE h.code = '28' AND h.description_full = c.chapter_title)
+    # Exact 21-column order.
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'hts_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'code', 'code_display', 'level', 'depth', 'parent_code', 'description',
+        'description_full', 'release', 'text_source', 'corpus', 'indent', 'section',
+        'section_title', 'units', 'general_rate', 'special_rate', 'column2_rate',
+        'rate_from_code', 'footnotes', 'quota_quantity', 'additional_duties')
+
+- name: a release that changed mid-fetch is refused
+  risk: USITC publishes a new revision mid-download and rows from two revisions publish under one release name
+  fixtures: *fixtures
+  break:
+    fetch_release_after: UPDATE fixture SET name = '2026HTSRev23'
+  expect:
+    fails_with: "2026HTSRev22 then 2026HTSRev23"
+
+- name: a release response naming no revision is refused
+  risk: USITC changes the currentRelease schema and HTS publishes with a NULL release
+  fixtures: *fixtures
+  break:
+    fetch_release_after: UPDATE fixture SET name = NULL
+  expect:
+    fails_with: "USITC currentRelease names no revision: 2026HTSRev22 / null"
+
+- name: a chapter missing from chapters.csv is refused
+  risk: USITC introduces a chapter whose title is absent from chapters.csv and it publishes with no chapter row
+  fixtures: *fixtures
+  break:
+    fetch_hts: >-
+      INSERT INTO fixture
+      SELECT '0001' AS htsno, '0' AS indent, 'Made-up chapter 00 heading' AS description,
+             * EXCLUDE (htsno, indent, description)
+      FROM fixture LIMIT 1
+  expect:
+    fails_with: "chapter 00 has no title in chapters.csv"
+
+- name: a build carrying the lake's descriptor passes the check before publish
+  risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
+  fixtures:
+    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    fetch_release_before: testdata/release_before.json
+    fetch_hts: testdata/hts.json
+    fetch_release_after: testdata/release_after.json

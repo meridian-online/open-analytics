@@ -69,8 +69,6 @@
       SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM naics_2017_to_2022_out
         WHERE from_code = '531120'
           AND from_description IS NOT DISTINCT FROM 'Lessors of Nonresidential Buildings (excpet Miniwarehouses)')
-    # The contract check ran over every row.
-    - SELECT * FROM contract_crosswalk_result WHERE rows_checked <> 10
 
 - name: a changed title is refused
   risk: Census replaces the sheet with another concordance and its pairings publish under this one's editions
@@ -191,7 +189,7 @@
   break:
     fetch_naics: DELETE FROM fixture WHERE A = '212114'
   expect:
-    fails_with: "crosswalk: to_code not in code list: 212114"
+    fails_with: "check 'check_crosswalk_to_code_in_list' failed"
 
 - name: a repeated pairing is refused
   risk: Census repeats a pairing and the published key is not unique
@@ -202,4 +200,4 @@
   break:
     fetch_concordance: INSERT INTO fixture (row, A, B, C, D) VALUES (14, '111110', 'Soybean Farming', '111110', 'Soybean Farming')
   expect:
-    fails_with: "crosswalk: repeated pair: 111110 -> 111110"
+    fails_with: "check 'check_crosswalk_pair_unique' failed"

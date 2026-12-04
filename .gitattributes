@@ -1,2 +1,1 @@
-scripts/testdata/schedule_b/econcord.txt -text
-scripts/testdata/hcpcs/*.txt -text
+datasets/hcpcs/testdata/*.txt -text

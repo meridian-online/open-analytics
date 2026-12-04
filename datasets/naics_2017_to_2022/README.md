@@ -20,7 +20,7 @@ The U.S. Census Bureau's own concordance from the 2017 North American Industry C
 4. **crosswalk** (`models/crosswalk.sql`) — build the crosswalk in the edition crosswalk contract's columns.
 5. **export** — write the zstd Parquet to `build/stage/`, ordered by `from_code, to_code`.
 6. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-7. **check_inputs**, **check_crosswalk** — hold the crosswalk to the shared edition crosswalk contract (`../../contracts/check_crosswalk.sql`, see `docs/code-lists.md`): every 2022 code a national industry of the code list, every 2017 code six digits, every pair present once, one release.
+7. **check_inputs**, **check_crosswalk_*** — hold the crosswalk to the shared edition crosswalk contract (`../../contracts/crosswalk/*.sql`, see `docs/code-lists.md`): every 2022 code a national industry of the code list, every 2017 code six digits, every pair present once, one release.
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the published `build/naics_2017_to_2022.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
 10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
@@ -30,7 +30,7 @@ Produces `build/naics_2017_to_2022.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 14 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 22 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -42,12 +42,20 @@ All 14 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 6 | `export_naics_2017_to_2022` | `op: parquet_export@1` |
 | 7 | `describe` | `op: datapackage_describe@1` |
 | 8 | `check_inputs` | `sql: models/check_inputs.sql` |
-| 9 | `check_crosswalk` | `sql: ../../contracts/check_crosswalk.sql` |
-| 10 | `validate` | `op: finetype_validate@1` |
-| 11 | `emit_descriptors` | `op: uv@1` |
-| 12 | `stamp_descriptor` | `op: uv@1` |
-| 13 | `check_before_publish` | `op: uv@1` |
-| 14 | `publish` | `op: ducklake_write@1` |
+| 9 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
+| 10 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
+| 11 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
+| 12 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
+| 13 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
+| 14 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
+| 15 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
+| 16 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
+| 17 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
+| 18 | `validate` | `op: finetype_validate@1` |
+| 19 | `emit_descriptors` | `op: uv@1` |
+| 20 | `stamp_descriptor` | `op: uv@1` |
+| 21 | `check_before_publish` | `op: uv@1` |
+| 22 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 

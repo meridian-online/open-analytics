@@ -1,0 +1,302 @@
+# The bls/soc_2018 Protocol's tests, run by `arc test` from this folder.
+#
+# Fixtures in testdata/ (see testdata/README.md): cut-down copies of BLS's three
+# single-sheet workbooks (definitions, direct match title file and 2010 to 2018
+# crosswalk). Every refusal and mutated passing case rewrites its workbook with SQL.
+
+- name: the fixture builds the SOC 2018 code list, title index and crosswalk
+  risk: BLS SOC 2018 publishes with wrong parents, broken sheet-order check, missing definitions, wrong illustrative flags, mismatched releases or drifted overrides
+  fixtures: &fixtures
+    emit_descriptors: testdata/lake_descriptors.json
+    check_before_publish: testdata/check_before_publish.json
+    fetch_definitions: testdata/soc_2018_definitions.xlsx
+    fetch_titles: testdata/soc_2018_direct_match_title_file.xlsx
+    fetch_crosswalk: testdata/soc_2010_to_2018_crosswalk.xlsx
+  checks:
+    # Exact column orders for all three tables.
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'soc_2018_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'code', 'code_display', 'level', 'depth', 'parent_code', 'description',
+        'description_full', 'release', 'text_source', 'corpus', 'definition',
+        'major_code', 'minor_code', 'broad_code')
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'soc_2018_titles_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'entry_id', 'title', 'code', 'code_description', 'release', 'text_source', 'corpus', 'illustrative')
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'soc_2010_to_2018_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'from_code', 'from_description', 'to_code', 'to_description', 'from_edition', 'to_edition', 'release')
+    # Parents, levels, depths and ancestor columns.
+    - >-
+      SELECT * FROM (VALUES
+        ('11-0000', 'major', 0, NULL, NULL, NULL, NULL),
+        ('11-3000', 'minor', 1, '11-0000', '11-0000', NULL, NULL),
+        ('11-3010', 'broad', 2, '11-3000', '11-0000', '11-3000', NULL),
+        ('11-3012', 'detailed', 3, '11-3010', '11-0000', '11-3000', '11-3010'),
+        ('15-1200', 'minor', 1, '15-0000', '15-0000', NULL, NULL),
+        ('15-1210', 'broad', 2, '15-1200', '15-0000', '15-1200', NULL),
+        ('15-1211', 'detailed', 3, '15-1210', '15-0000', '15-1200', '15-1210'))
+        v(code, lvl, d, par, maj, mn, brd)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM soc_2018_out o
+        WHERE o.code = v.code AND o.level = v.lvl AND o.depth = v.d
+          AND o.parent_code IS NOT DISTINCT FROM v.par
+          AND o.major_code IS NOT DISTINCT FROM v.maj
+          AND o.minor_code IS NOT DISTINCT FROM v.mn
+          AND o.broad_code IS NOT DISTINCT FROM v.brd)
+    # Releases, text_source, code_display and definitions.
+    - SELECT DISTINCT release FROM soc_2018_out WHERE release IS DISTINCT FROM '2018/2020-04-15'
+    - SELECT * FROM bls_release WHERE release IS DISTINCT FROM '2018/2020-04-15' OR crosswalk_release IS DISTINCT FROM '2017-11'
+    - SELECT code FROM soc_2018_out WHERE code_display IS DISTINCT FROM code OR text_source IS DISTINCT FROM 'bls'
+    - SELECT code FROM soc_2018_out WHERE (level = 'detailed') <> (definition IS NOT NULL)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2018_out WHERE code = '11-3012' AND starts_with(definition, 'Plan, direct, or coordinate'))
+    # Repeated titles are kept across levels in description_full (15-1211 has 4 segments).
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM soc_2018_out d JOIN soc_2018_out b ON b.code = '15-1210'
+        WHERE d.code = '15-1211'
+          AND len(string_split(d.description_full, ' › ')) = 4
+          AND ends_with(d.description_full, ' › ' || b.description || ' › ' || d.description))
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2018_out WHERE code = '11-0000' AND description_full = description AND corpus = lower(description_full))
+    # Sheet row numbers and staging counts.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM bls_definitions WHERE code = '15-1210' AND sheet_row = 68)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM bls_definitions WHERE code = '11-0000' AND sheet_row = 9)
+    - SELECT * FROM (SELECT count(*) AS n FROM bls_definitions) WHERE n <> 80
+    - SELECT * FROM (SELECT count(*) AS n FROM bls_titles) WHERE n <> 308
+    - SELECT * FROM (SELECT count(*) AS n FROM bls_crosswalk) WHERE n <> 51
+    # Title index: entry_id, illustrative counts, code_description, corpus.
+    - SELECT * FROM (SELECT count(*) AS n FROM soc_2018_titles_out) WHERE n <> 308
+    - SELECT entry_id FROM soc_2018_titles_out WHERE entry_id IS DISTINCT FROM code || '|' || title
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2018_titles_out WHERE entry_id = '11-3012|Business Office Manager' AND illustrative IS false)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2018_titles_out WHERE entry_id = '11-3012|Records Management Director' AND illustrative IS true)
+    - >-
+      SELECT count(*) FILTER (WHERE illustrative IS true) AS t,
+             count(*) FILTER (WHERE illustrative IS false) AS f,
+             count(*) FILTER (WHERE illustrative IS NULL) AS n
+      FROM soc_2018_titles_out
+      HAVING t <> 145 OR f <> 163 OR n <> 0
+    - >-
+      SELECT t.entry_id FROM soc_2018_titles_out t LEFT JOIN soc_2018_out c ON c.code = t.code
+      WHERE t.code_description IS DISTINCT FROM c.description
+         OR t.release IS DISTINCT FROM '2018/2020-04-15'
+         OR t.text_source IS DISTINCT FROM 'bls'
+         OR t.corpus IS DISTINCT FROM lower(strip_accents(regexp_replace(t.title, '\s+', ' ', 'g')))
+    # Crosswalk: pairs, editions, release and descriptions match bls_crosswalk.
+    - SELECT * FROM (SELECT count(*) AS n FROM soc_2010_to_2018_out) WHERE n <> 51
+    - SELECT from_code FROM soc_2010_to_2018_out WHERE from_edition IS DISTINCT FROM '2010' OR to_edition IS DISTINCT FROM '2018' OR release IS DISTINCT FROM '2017-11'
+    - >-
+      SELECT x.from_code, x.to_code FROM soc_2010_to_2018_out x
+      LEFT JOIN bls_crosswalk b ON b.code_2010 = x.from_code AND b.code_2018 = x.to_code
+      WHERE x.from_description IS DISTINCT FROM b.title_2010 OR x.to_description IS DISTINCT FROM b.title_2018
+    # Overrides files hold every table to its columns, primaryKey, contract key, licence,
+    # non-empty field descriptions, built release, and per-table fetch URLs.
+    - >-
+      WITH spec(tbl, doc, pk, contract_key, forbidden1, forbidden2, rel) AS (
+        SELECT 'soc_2018_out', (SELECT content FROM read_text('../soc_2018/soc_2018.overrides.json')), ['code'],
+               'x-meridian-code-list', 'x-meridian-title-index', 'x-meridian-crosswalk', release FROM bls_release
+        UNION ALL
+        SELECT 'soc_2018_titles_out', (SELECT content FROM read_text('../soc_2018/soc_2018_titles.overrides.json')), ['entry_id'],
+               'x-meridian-title-index', 'x-meridian-code-list', 'x-meridian-crosswalk', release FROM bls_release
+        UNION ALL
+        SELECT 'soc_2010_to_2018_out', (SELECT content FROM read_text('../soc_2018/soc_2010_to_2018.overrides.json')), ['from_code', 'to_code'],
+               'x-meridian-crosswalk', 'x-meridian-code-list', 'x-meridian-title-index', crosswalk_release FROM bls_release
+      ),
+      loaded AS (
+        SELECT s.*,
+               (SELECT list(column_name ORDER BY ordinal_position)
+                FROM information_schema.columns
+                WHERE table_name = s.tbl) AS cols
+        FROM spec s
+      )
+      SELECT tbl, 'mismatch' AS why
+      FROM loaded
+      WHERE json_keys(doc, '$.fields') IS DISTINCT FROM cols
+         OR json_extract(doc, '$.primaryKey')::VARCHAR[] IS DISTINCT FROM pk
+         OR NOT json_exists(doc, '$."' || contract_key || '"')
+         OR json_exists(doc, '$."' || forbidden1 || '"')
+         OR json_exists(doc, '$."' || forbidden2 || '"')
+         OR json_extract_string(doc, '$.licenses[0].name') IS DISTINCT FROM 'other-pd'
+         OR NOT contains(coalesce(json_extract_string(doc, '$.fields.release.description'), ''), rel)
+      UNION ALL
+      SELECT l.tbl, 'empty description on ' || k AS why
+      FROM loaded l, UNNEST(json_keys(l.doc, '$.fields')) t(k)
+      WHERE trim(coalesce(json_extract_string(l.doc, '$.fields."' || k || '".description'), '')) = ''
+    - >-
+      WITH mf AS (SELECT content FROM read_text('../soc_2018/arcform.yaml')),
+           def_url AS (SELECT regexp_extract(content, 'name:\s*fetch_definitions[\s\S]*?url:\s*(https://www\.bls\.gov/[^\s]+)', 1) AS u FROM mf),
+           tit_url AS (SELECT regexp_extract(content, 'name:\s*fetch_titles[\s\S]*?url:\s*(https://www\.bls\.gov/[^\s]+)', 1) AS u FROM mf),
+           xwk_url AS (SELECT regexp_extract(content, 'name:\s*fetch_crosswalk[\s\S]*?url:\s*(https://www\.bls\.gov/[^\s]+)', 1) AS u FROM mf),
+           ov_sources(tbl, path) AS (
+             SELECT 'soc_2018', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2018.overrides.json'))
+             UNION ALL
+             SELECT 'soc_2018_titles', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2018_titles.overrides.json'))
+             UNION ALL
+             SELECT 'soc_2010_to_2018', s->>'path' FROM (SELECT unnest(sources) AS s FROM read_json('../soc_2018/soc_2010_to_2018.overrides.json'))
+           ),
+           req(tbl, u) AS (
+             SELECT 'soc_2018', u FROM def_url
+             UNION ALL SELECT 'soc_2018_titles', u FROM def_url
+             UNION ALL SELECT 'soc_2018_titles', u FROM tit_url
+             UNION ALL SELECT 'soc_2010_to_2018', u FROM xwk_url
+           )
+      SELECT r.tbl, r.u
+      FROM req r
+      WHERE r.u = '' OR NOT EXISTS (
+        SELECT 1 FROM ov_sources s WHERE s.tbl = r.tbl AND s.path = r.u
+      )
+
+- name: a detailed code under a broad group with a different last digit finds its parent
+  risk: BLS broad-group prefix rule fails on codes like 29-1221 under 29-1210
+  fixtures: *fixtures
+  break:
+    fetch_definitions: >-
+      INSERT INTO fixture (row, A, B, C, D) VALUES
+        (90, 'Major', '29-0000', 'Healthcare Practitioners and Technical Occupations', NULL),
+        (91, 'Minor', '29-1000', 'Healthcare Diagnosing or Treating Practitioners', NULL),
+        (92, 'Broad', '29-1210', 'Physicians', NULL),
+        (93, 'Detailed', '29-1211', 'Anesthesiologists', 'Administer anesthetics.'),
+        (94, 'Detailed', '29-1221', 'Pediatricians, General', 'Diagnose, treat, and help prevent.'),
+        (95, 'Broad', '29-1240', 'Surgeons', NULL),
+        (96, 'Detailed', '29-1241', 'Ophthalmologists, Except Pediatric', 'Diagnose and perform surgery.')
+  checks:
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2018_out WHERE code = '29-1221' AND parent_code = '29-1210')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2018_out WHERE code = '29-1241' AND parent_code = '29-1240')
+
+- name: an upper-case X illustrative mark is accepted as true
+  risk: BLS writes an uppercase X and the title index drops or refuses it
+  fixtures: *fixtures
+  break:
+    fetch_titles: UPDATE fixture SET D = 'X' WHERE C = 'Business Office Manager'
+  checks:
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM soc_2018_titles_out WHERE entry_id = '11-3012|Business Office Manager' AND illustrative IS true)
+    - SELECT count(*) AS n FROM soc_2018_titles_out WHERE illustrative IS true HAVING n <> 146
+
+- name: corpus collapses inner whitespace while title keeps it
+  risk: double spaces in BLS titles leak into corpus or are altered in title
+  fixtures: *fixtures
+  break:
+    fetch_titles: UPDATE fixture SET C = 'Business  Office Manager' WHERE C = 'Business Office Manager'
+  checks:
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM soc_2018_titles_out
+        WHERE entry_id = '11-3012|Business  Office Manager'
+          AND title = 'Business  Office Manager'
+          AND corpus = 'business office manager')
+
+- name: an unparseable definitions release line is refused
+  risk: BLS changes its release text and SOC 2018 publishes with a NULL release
+  fixtures: *fixtures
+  break:
+    fetch_definitions: UPDATE fixture SET A = 'Some day' WHERE row = 4
+  expect:
+    fails_with: "release"
+
+- name: a definitions release without an update date is refused
+  risk: BLS drops the update date and SOC 2018 publishes an incomplete release
+  fixtures: *fixtures
+  break:
+    fetch_definitions: UPDATE fixture SET A = 'November 2017 (for reference year January 2018)' WHERE row = 4
+  expect:
+    fails_with: "release"
+
+- name: a moved definitions header is refused
+  risk: BLS shifts the definitions sheet header and columns load misaligned
+  fixtures: *fixtures
+  break:
+    fetch_definitions: UPDATE fixture SET B = 'Code' WHERE row = 8
+  expect:
+    fails_with: "header"
+
+- name: a mismatched titles update date is refused
+  risk: BLS updates definitions without updating the title file and the two tables disagree on release
+  fixtures: *fixtures
+  break:
+    fetch_titles: UPDATE fixture SET A = 'November 2017 (Updated April 16, 2020)' WHERE row = 4
+  expect:
+    fails_with: "update date"
+
+- name: an unparseable titles release line is refused
+  risk: BLS changes the title workbook's release line and the guard misses it
+  fixtures: *fixtures
+  break:
+    fetch_titles: UPDATE fixture SET A = 'Some day' WHERE row = 4
+  expect:
+    fails_with: "update date"
+
+- name: an unparseable crosswalk release line is refused
+  risk: BLS changes the crosswalk's release line and it publishes with a NULL release
+  fixtures: *fixtures
+  break:
+    fetch_crosswalk: UPDATE fixture SET A = 'Autumn 2017' WHERE row = 4
+  expect:
+    fails_with: "crosswalk release"
+
+- name: a moved titles header is refused
+  risk: BLS shifts the direct match title header and titles load into the wrong column
+  fixtures: *fixtures
+  break:
+    fetch_titles: UPDATE fixture SET C = 'Title' WHERE row = 8
+  expect:
+    fails_with: "direct match title header"
+
+- name: a shifted crosswalk header is refused
+  risk: BLS inserts a row above the crosswalk header and pairings load misaligned
+  fixtures: *fixtures
+  break:
+    fetch_crosswalk: UPDATE fixture SET row = row + 1 WHERE row >= 5; INSERT INTO fixture (row, A) VALUES (5, 'Inserted note')
+  expect:
+    fails_with: "crosswalk header"
+
+- name: an unknown illustrative mark is refused
+  risk: BLS introduces a new marker character and it is silently coerced to false
+  fixtures: *fixtures
+  break:
+    fetch_titles: UPDATE fixture SET D = 'y' WHERE C = 'Business Office Manager'
+  expect:
+    fails_with: "Illustrative Example mark other than x: y"
+
+- name: a miscoded broad group is refused by the sheet-order check
+  risk: a broad group whose code points at another minor group than the one above it publishes under the wrong parent
+  fixtures: *fixtures
+  break:
+    fetch_definitions: UPDATE fixture SET B = '15-1330' WHERE B = '15-1220'
+  expect:
+    fails_with: "not under it in BLS's sheet order"
+
+- name: a broad group placed out of sheet order is refused
+  risk: a misplaced block of rows publishes under a minor group it does not sit under in the sheet
+  fixtures: *fixtures
+  break:
+    fetch_definitions: UPDATE fixture SET row = row + 1000 WHERE B LIKE '11-301%'
+  expect:
+    fails_with: "broad 11-3010 has parent 11-3000 by code, but is not under it"
+
+- name: a dropped non-first minor group is refused
+  risk: a missing minor group leaves broad groups under it without a parent
+  fixtures: *fixtures
+  break:
+    fetch_definitions: DELETE FROM fixture WHERE B = '11-9000'
+  expect:
+    fails_with: "no parent"
+
+- name: a broad group without its minor group is refused
+  risk: a missing minor group leaves its broad groups orphaned
+  fixtures: *fixtures
+  break:
+    fetch_definitions: DELETE FROM fixture WHERE B = '11-3000'
+  expect:
+    fails_with: "no parent"
+
+- name: a detailed occupation without its broad group is refused
+  risk: a missing broad group leaves its detailed occupations orphaned
+  fixtures: *fixtures
+  break:
+    fetch_definitions: DELETE FROM fixture WHERE B = '15-1210'
+  expect:
+    fails_with: "no parent"

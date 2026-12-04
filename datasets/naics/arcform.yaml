@@ -20,7 +20,7 @@
 #
 # CODE LIST. The table is a code list under the contract in docs/code-lists.md: five
 # levels, sector to national industry, each row pointing at its parent, and
-# `check_code_list` holds the built file to it. load.sql is also run, by relative path,
+# `check_code_list_*` checks hold the built file to it. load.sql is also run, by relative path,
 # by the NAICS index (../naics_2022_titles) and concordance (../naics_2017_to_2022), so
 # a change to how this Protocol reads Census's workbook reaches both.
 #
@@ -97,28 +97,64 @@ steps:
       nominations: nominations.finetype.json
       out: build/stage/described.json
 
-  # ── Check: the code-list contract ───────────────────────────────────────────────
-  # scripts/check_code_list.py holds the built file to the contract's core columns and
-  # its ladder (docs/code-lists.md). `shasum -a 256 scripts/check_code_list.py` prints
-  # the digest.
-  - name: check_code_list
-    op: uv@1
-    with:
-      script: ../../scripts/check_code_list.py
-      sha256: a6d4fd3c42aca53591f7f94bfef625f9c4f503b2d4331b64bea8103db88f7102
-      deps:
-        - duckdb==2.0.0
-      args:
-        - --parquet
-        - build/stage/naics.parquet
-        - --levels
-        - sector,subsector,industry_group,naics_industry,national_industry
-        - --json
-        - build/code_list_check.json
-      reads:
-        - build/stage/naics.parquet
-      produces:
-        - build/code_list_check.json
+  # ── Contract: hold the Parquet to the shared code-list contract ────────────────
+  # check_inputs_code_list points the shared checks in ../../contracts/code_list/ at the
+  # exported Parquet and declares this list's level ladder; each check fails the run on
+  # any row breaking its rule (see contracts/README.md).
+  - name: check_inputs_code_list
+    sql: models/check_inputs_code_list.sql
+    depends_on: [build/stage/naics.parquet]
+    produces: [contract_code_list, contract_code_list_levels]
+
+  - name: check_code_list_core_columns
+    check: ../../contracts/code_list/core_columns.sql
+    depends_on: [contract_code_list]
+    risk: code-list core columns are missing or out of order
+
+  - name: check_code_list_non_empty
+    check: ../../contracts/code_list/non_empty.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes with no rows
+
+  - name: check_code_list_code_unique
+    check: ../../contracts/code_list/code_unique.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes duplicate codes
+
+  - name: check_code_list_required_not_null
+    check: ../../contracts/code_list/required_not_null.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes rows missing code, description or release
+
+  - name: check_code_list_parent_present
+    check: ../../contracts/code_list/parent_present.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a parent_code that is not in the list
+
+  - name: check_code_list_parent_null_below_top
+    check: ../../contracts/code_list/parent_null_below_top.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row below the top level with no parent_code
+
+  - name: check_code_list_depth_step
+    check: ../../contracts/code_list/depth_step.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a row whose depth is not its parent's depth plus one
+
+  - name: check_code_list_level_set
+    check: ../../contracts/code_list/level_set.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row with an undeclared level
+
+  - name: check_code_list_level_depth
+    check: ../../contracts/code_list/level_depth.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row whose depth disagrees with its level's position
+
+  - name: check_code_list_single_release
+    check: ../../contracts/code_list/single_release.sql
+    depends_on: [contract_code_list]
+    risk: code list mixes rows from more than one release
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ──
   # finetype_validate (CHECK-ONLY) checks the terminal Parquet against schema.finetype.json
