@@ -2,13 +2,15 @@
 # none reads the open lake. Descriptors are not committed: the lake stores each table's
 # descriptor, and the checks that read it run in two other places.
 #
-#   Before a publish, in the Protocol's own Run. `check_before_publish.py` holds the
-#   built descriptor to the built Parquet (fields, types, constraints, key, bytes,
-#   self-description, licence, licence notice), puts it through Frictionless, holds its
-#   labels to every other table's in the lake with label agreement `--strict`, and runs
-#   the constraint ratchet on it against the overrides sidecar (see below). A
-#   refusal stops the Run before anything is written. A code-list Protocol also runs
-#   `check_code_list.py` on its built file.
+#   Before a publish, in the Protocol's own Run. Each code-list, title-index and
+#   crosswalk Protocol runs shared `check:` SQL steps under `contracts/`, and
+#   `edgar_gleif` and `schedule_b` measure and check their declared joins with
+#   `measure:` and `check:` steps. `check_before_publish.py` holds the built descriptor
+#   to the built Parquet (fields, types, constraints, key, bytes, self-description,
+#   licence, licence notice), puts it through Frictionless, holds its labels to every
+#   other table's in the lake with label agreement `--strict`, and runs the constraint
+#   ratchet on it against the overrides sidecar (see below). A refusal stops the Run
+#   before anything is written.
 #
 #   After a publish, in `lake.yml` (weekly and on demand, never on a push). It emits every
 #   stored descriptor and runs over them the descriptor check with the README catalogue,
@@ -50,10 +52,6 @@
 #
 # The shipped `examples/` keep their descriptors, and the licence rule is the only rule
 # that reads them; `self-test` holds every shipped example to it.
-#
-# `ingest-self-test` runs the crosswalk's SQL models against scratch sources and asserts
-# that an identifier failing ISO 7064 MOD 97-10 stops the run; one case deletes the
-# filter from the shipped model and asserts the gate reddens.
 #
 # `stamp-self-test` and `description-needs-no-repository` cover the surface a consumer
 # reads. A published Parquet carries its own descriptor in its footer, so someone
@@ -114,8 +112,6 @@ env:
   # same reason every other version on this page is: a resolver picking the version of
   # the day makes what ran a property of the day rather than of this file.
   PYYAML_VERSION: "6.0.3"
-  # The SOC 2018 models' self-test edits its BLS fixture workbooks with openpyxl.
-  OPENPYXL_VERSION: "3.1.5"
   # The reference Frictionless implementation, which `before-publish-self-test` and
   # `frictionless-self-test` load; lake.yml carries the same literal. This literal is NOT reconciled against
   # `datasets/frictionless-rejections.json`'s `frictionless_version` by comparing the
@@ -249,19 +245,6 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: a local edge and origin, exit status and message
         run: python scripts/test_check_edge.py
-
-  ingest-self-test:
-    name: the ingest refuses an identifier that names nothing
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: the shipped models, against scratch sources
-        run: python datasets/edgar_gleif/scripts/test_ingest_lei.py
 
   join-self-test:
     name: the join runner can fail
@@ -451,19 +434,33 @@ jobs:
       - name: scratch packages, exit status and message
         run: python scripts/test_check_label_agreement.py
 
-  # Each Protocol with a tests.yaml, run by `arc test` at ARC_REV: its real steps against
-  # the fixture files committed beside it, with no network for data and no publish. A
-  # test asserts the run succeeds with its inline checks returning no rows, or fails with
-  # the loader's own message, and arc reruns every break without its change to show the
-  # failure comes from it. This replaces a Python self-test of the models for the
-  # Protocols that have one. The JUnit file is uploaded, and the summary lists each test.
+  # Each Protocol with a tests.yaml (and the shared contracts harness), run by `arc test`
+  # at ARC_REV: its real steps against the fixture files committed beside it, with no
+  # network for data and no publish. A test asserts the run succeeds with its inline checks
+  # returning no rows, or fails with the loader's or check's own message, and arc reruns
+  # every break without its change to show the failure comes from it. The JUnit file is
+  # uploaded, and the summary lists each test.
   protocol-tests:
     name: each Protocol's tests.yaml passes under arc test
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        protocol: [fips, ourairports, naics, naics_2022_titles, naics_2017_to_2022, edgar_gleif]
+        include:
+          - { name: contracts, dir: contracts }
+          - { name: edgar_gleif, dir: datasets/edgar_gleif }
+          - { name: fips, dir: datasets/fips }
+          - { name: hcpcs, dir: datasets/hcpcs }
+          - { name: hts, dir: datasets/hts }
+          - { name: naics, dir: datasets/naics }
+          - { name: naics_2017_to_2022, dir: datasets/naics_2017_to_2022 }
+          - { name: naics_2022_titles, dir: datasets/naics_2022_titles }
+          - { name: naturalearth, dir: datasets/naturalearth }
+          - { name: ndc, dir: datasets/ndc }
+          - { name: ourairports, dir: datasets/ourairports }
+          - { name: schedule_b, dir: datasets/schedule_b }
+          - { name: soc_2018, dir: datasets/soc_2018 }
+          - { name: soc_2020, dir: datasets/soc_2020 }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -527,7 +524,7 @@ jobs:
       # day takes its UTC date" test fails under this zone if the release date is read
       # in local time, and only then.
       - name: arc test
-        working-directory: datasets/${{ matrix.protocol }}
+        working-directory: ${{ matrix.dir }}
         shell: bash
         env:
           TZ: Pacific/Auckland
@@ -536,12 +533,12 @@ jobs:
           arc --version
           finetype --version
           duckdb --version
-          arc test --junit "$RUNNER_TEMP/${{ matrix.protocol }}-junit.xml" > "$RUNNER_TEMP/arc-test.log" 2>&1
+          arc test --junit "$RUNNER_TEMP/${{ matrix.name }}-junit.xml" > "$RUNNER_TEMP/arc-test.log" 2>&1
           status=$?
           set -e
           cat "$RUNNER_TEMP/arc-test.log"
           {
-            echo "### \`arc test\` in datasets/${{ matrix.protocol }} at \`${ARC_REV}\`"
+            echo "### \`arc test\` in ${{ matrix.dir }} at \`${ARC_REV}\`"
             echo
             echo '```'
             cat "$RUNNER_TEMP/arc-test.log"
@@ -552,8 +549,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: arc-test-${{ matrix.protocol }}
-          path: ${{ runner.temp }}/${{ matrix.protocol }}-junit.xml
+          name: arc-test-${{ matrix.name }}
+          path: ${{ runner.temp }}/${{ matrix.name }}-junit.xml
           if-no-files-found: ignore
 
   code-list-self-test:
@@ -569,152 +566,16 @@ jobs:
       - name: scratch Parquet files, exit status and rule
         run: python scripts/test_check_code_list.py
 
-  # The HTS Protocol's SQL models, run over a reduced USITC export: the ladder they
-  # build, its text and rates, the two refusals, and the code-list check on the result.
-  hts-models:
-    name: the HTS models build the ladder
+  member-date-self-test:
+    name: the zip member-date reader can fail
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: the shipped models, against a scratch build directory
-        run: python scripts/test_hts_models.py
-
-  # The Schedule B Protocol's SQL models, with the shared HTS outline, run over reduced
-  # Census and USITC files: the ladder, whose text it takes, the edition guard's three
-  # refusals, and the code-list check on the result.
-  schedule-b-models:
-    name: the Schedule B models build the ladder
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: the shipped models, against a scratch build directory
-        run: python scripts/test_schedule_b_models.py
-
-  # The HCPCS Protocol's SQL models, run over a reduced CMS file: one row per code, the
-  # joined descriptions, the dental and CPT removals, the licence check and its three
-  # refusals, the load's refusals, the code-list check on the result, and the quarter
-  # written the same in the manifest's URL and member and the overrides' source.
-  hcpcs-models:
-    name: the HCPCS models keep dental and CPT content out
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb and pyyaml
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}"
-      - name: the shipped models, against a scratch build directory
-        run: python scripts/test_hcpcs_models.py
-
-  # The NDC Protocol's SQL models, run over a reduced openFDA file: the labeler, product
-  # and package ladder with eleven-digit codes, the listing and name choices, the
-  # finished-drugs filter, the load's refusals, and the code-list check on the result.
-  ndc-models:
-    name: the NDC models build the labeler, product and package ladder
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: the shipped models, against a scratch build directory
-        run: python scripts/test_ndc_models.py
-
-  # The SOC 2018 Protocol's BLS SQL models, run over reduced BLS workbooks: the code
-  # list's parents by BLS's rule and sheet order, the job-title index, the 2010 crosswalk,
-  # the load's refusals, the code-list check, and the title-index and crosswalk contracts
-  # on the result. openpyxl edits the fixture workbooks for the refusal cases.
-  soc-2018-models:
-    name: the SOC 2018 models build the code list, title index and crosswalk
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb and openpyxl
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "openpyxl==${OPENPYXL_VERSION}"
-      - name: the shipped models, against a scratch build directory
-        run: python scripts/test_soc_2018_models.py
-
-  # The SOC 2020 Protocol's ONS SQL models, run over reduced ONS workbooks: the code list's
-  # parents by prefix, the coding index's coded entries, the 2010 relationship table with
-  # its shares and base counts, the releases read from the fetch sidecars, the load's
-  # refusals, the code-list check, the title-index and crosswalk contracts on the result,
-  # and the committed descriptors against the built tables. openpyxl edits the fixture
-  # workbooks for the refusal cases.
-  soc-2020-models:
-    name: the SOC 2020 models build the code list, coding index and relationship table
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb and openpyxl
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "openpyxl==${OPENPYXL_VERSION}"
-      - name: the shipped models, against a scratch build directory
-        run: python scripts/test_soc_2020_models.py
-
-  # The Natural Earth Protocol's SQL models, run over a small shapefile the test writes
-  # with DuckDB's spatial extension: each country's key (ISO_A3_EH, or ADM0_A3 where ISO
-  # gives none), the outlines as GeoJSON text, each name key resolved at its strongest
-  # source, a key two countries tie on dropped, and the load's and aliases' refusals.
-  naturalearth-models:
-    name: the Natural Earth models key every country and resolve every name
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: the shipped models, against a scratch build directory
-        run: python scripts/test_naturalearth_models.py
-
-  # The title-index and crosswalk contracts the SOC Protocols run as SQL steps, each rule
-  # tried against small in-memory tables: the passing case and one failing case per rule.
-  contracts-sql:
-    name: the title-index and crosswalk contracts refuse each broken rule
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: the contract checks, against in-memory tables
-        run: python scripts/test_contracts.py
-
-  schedule-b-protocol-scripts:
-    name: the Schedule B release date and year folder hold
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install pyyaml
-        run: python -m pip install --disable-pip-version-check "pyyaml==${PYYAML_VERSION}"
       - name: scratch archives, exit status and the date written
         run: python scripts/test_member_date.py
-      - name: the year in the param, both Census URLs and the descriptor's source
-        run: python datasets/schedule_b/scripts/test_protocol_year.py
 
   constraint-ratchet-self-test:
     name: the constraint ratchet can fail
