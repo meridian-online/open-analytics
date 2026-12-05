@@ -7,7 +7,8 @@
 - name: the fixture builds the HTS ladder
   risk: HTS publishes with broken parent links, wrong level text, missing rates, wrong subchapter context or broken outline interface
   fixtures: &fixtures
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/usitc.hts.datapackage.json: testdata/published/usitc.hts.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_release_before: testdata/release_before.json
     fetch_hts: testdata/hts.json
@@ -236,7 +237,8 @@
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/usitc.hts.datapackage.json: testdata/published/usitc.hts.datapackage.json
     describe: testdata/described.json
     fetch_release_before: testdata/release_before.json
     fetch_hts: testdata/hts.json

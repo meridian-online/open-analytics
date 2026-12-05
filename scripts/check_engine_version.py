@@ -9,10 +9,12 @@ the writer sets itself — for DuckDB it reads
 when nothing else is. This script reads that field back out of every published
 resource with `parquet_file_metadata()` (a footer read, not a download) and holds it
 to the DuckDB its own Protocol pins: the `duckdb==X.Y.Z` in the `stamp_descriptor.py`
-steps of `datasets/<slug>/arcform.yaml`, which are the steps that write the published
+steps of `datasets/<slug>/arcform.yaml`, which were the steps that wrote the published
 Parquet. All such pins in one Protocol must agree, else the check exits 2 naming them.
 A Protocol that pins none falls back to `DUCKDB_VERSION`, the version this very check
-just had installed. The pin stands in for the writer's version, which is only sound
+just had installed. The Protocols now write the published Parquet with arc's own
+`parquet_export@1`, so they pin none, and the fallback holds each footer to the DuckDB
+arc links, which `DUCKDB_VERSION` is kept equal to. The pin stands in for the writer's version, which is only sound
 while a Protocol that has moved to a new DuckDB pins the same DuckDB that arc links;
 each Protocol's pin therefore moves when it moves onto the publish step, and the
 footers it wrote move with it.

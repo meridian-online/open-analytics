@@ -16,6 +16,7 @@ The lake fixtures:
 | Fixture | Stands in for | Kept |
 |---|---|---|
 | `lake_descriptors.json` | `emit_descriptors`, the bundle of every published table's descriptor | The same bundle as `../../naics/testdata/lake_descriptors.json`, as `python scripts/emit_descriptor.py --all --bundle <file>` emitted it. It needs regenerating when a table it holds is republished with different declarations |
+| `published/<schema.table>.datapackage.json` | `emit_descriptors`' `out`, the table's finished descriptor as the lake holds it, which the stamp step carries `created` from | That table's entry in `lake_descriptors.json`, copied out. Its `hash` is the published file's, which a build of the fixture's rows never matches, so the stamp keeps the `created` that `describe` wrote |
 | `described.json` | `describe`, in the test that runs the check before publish for real | The descriptor of `library.edgar_lei`, as it is in `lake_descriptors.json` |
 | `check_before_publish.json` | `check_before_publish`, in the tests that run `describe` on the fixture | A stand-in report, which no step left in a test reads |
 

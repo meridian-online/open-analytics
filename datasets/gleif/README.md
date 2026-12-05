@@ -28,7 +28,7 @@ freshness lever. The step DAG:
 3. **package** (`models/package.sql`) — add the search `corpus`, sort by
    `country, legal_name` for row-group pruning, write the terminal zstd Parquet.
 4. **search** (`models/search.sql`) and **export_search** — build the search index the website's typeahead reads: one row per word token of each entity's legal name and city, with the entity's identity columns, written sorted by token in 20,000-row groups so a prefix scan reads about one group.
-5. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+5. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 6. **publish** — upsert `gleif.lei` into the open lake on `lei`, with its descriptor in the lake's `meta` schema, the readable copy at `gleif/lei.parquet` and the search index at `gleif/lei/search.parquet` (see *Publish*).
 
 Produces `build/gleif.parquet` and its search index, `build/gleif_search.parquet`.
@@ -43,7 +43,7 @@ With all three of `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID`
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for the stamp and the checks) and `finetype` (for `describe`, which also records the finetype release it ran): `arc run`.
+Needs the `arc` binary, `duckdb`, `uv` (for the checks) and `finetype` (for `describe`, which also records the finetype release it ran): `arc run`.
 
 ## The step list
 
@@ -59,8 +59,8 @@ All 12 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 4 | `package` | `sql: models/package.sql` |
 | 5 | `export_gleif` | `op: parquet_export@1` |
 | 6 | `describe` | `op: datapackage_describe@1` |
-| 7 | `emit_descriptors` | `op: uv@1` |
-| 8 | `stamp_descriptor` | `op: uv@1` |
+| 7 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 8 | `stamp_descriptor` | `op: parquet_export@1` |
 | 9 | `search` | `sql: models/search.sql` |
 | 10 | `export_search` | `op: parquet_export@1` |
 | 11 | `check_before_publish` | `op: uv@1` |

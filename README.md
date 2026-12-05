@@ -213,16 +213,19 @@ the entry names no record; the record cannot be fetched or read; the record is
 another run than the one the entry names; or the record's hash for the artefact
 differs from the bytes served.
 
-`scripts/stamp_descriptor.py` writes the third direction — from the descriptor
-into the object. `stamp` puts the finished descriptor in the Parquet's footer and
-re-measures the resource's `bytes` and `hash` from the stamped file, because
-stamping lengthens it past the figures the describe step took off the unstamped
-build. Everything before the footer is compared byte for byte, so the `order_by`
-clause that makes each export reproducible still decides the data bytes and a
-stamp that moved one is refused with the original left in place. `read` is the
-consumer's half.
+Each Protocol's stamp step writes the third direction — from the descriptor into
+the object. It is arc's `parquet_export@1` run a second time over the built table,
+with `descriptor:` set: DuckDB writes the finished descriptor into the footer in the
+same `COPY` that writes the rows, less the resource's `bytes` and `hash` and the
+package's `created`, so the same rows give the same file on every run.
+`descriptor_out` is the finished descriptor beside it, with `bytes` and `hash`
+measured off the written file. The `order_by` clause that makes each export
+reproducible decides the data bytes, and the footer's `created_by` names the DuckDB
+arc links, the one engine that wrote both the staged and the published file.
 
-The stamp does not re-encode the file. It copies everything before the footer and rewrites only the footer's key/value map, keeping the writer's other entries and its `created_by`, and DuckDB reads the result back before it replaces anything. An earlier stamp rewrote the file through DuckDB's `COPY`, which kept the data pages only when the stamp's DuckDB was the version that wrote them: arc 0.2.2 writes with DuckDB 2.0 while the stamp step pins duckdb 1.5.5, and the publish build writes with DuckDB 1.5.6, so no single pin served both. That rewrite also replaced `created_by` with the stamp's own version, so a published footer named the stamp's DuckDB rather than the writer's; it now names the writer.
+`scripts/stamp_descriptor.py read` is the consumer's half, and the checks import its
+footer reader. Its `stamp` command, which rewrote only the footer of a file another
+engine had written, is no longer run by any Protocol.
 
 `scripts/check_protocol_readme.py` reads a fourth direction — from the manifest
 into the README beside it. Each `datasets/*/README.md` carries its step list in a
@@ -298,7 +301,7 @@ python scripts/emit_descriptor.py --all --tree /tmp/oa-tree --bypass-edge   # ev
 python scripts/lake_check.py --tree /tmp/oa-tree --repo .   # every check above over it, verify included (--check NAME for one)
 python scripts/check_descriptors.py --datasets-dir /tmp/oa-tree/datasets --readme README.md --write-catalogue   # rewrite the Rows column from the counted rows
 python scripts/test_check_descriptors.py       # the self-test: the check on deliberately broken fixtures
-python scripts/test_stamp_descriptor.py        # the self-test: the stamp lands, the data does not move
+python scripts/test_stamp_descriptor.py        # the self-test: the footer reader, and the script's own stamp
 python scripts/test_publish_dataset.py         # the self-test: publish against a scratch object store
 python scripts/check_protocol_readme.py        # every README's step list against its manifest
 python scripts/check_protocol_readme.py --write  # regenerate each README's step block

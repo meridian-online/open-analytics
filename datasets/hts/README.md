@@ -21,7 +21,7 @@ The Harmonized Tariff Schedule of the United States, issued by the U.S. Internat
 7. **check_code_list_*** — hold the Parquet to the shared code-list contract (`../../contracts/code_list/*.sql`): the core columns, a parent one level up for every row, `depth` as the level's position.
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the finished descriptor into the Parquet's own footer.
-10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 11. **publish** — upsert `usitc.hts` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `usitc/hts.parquet` (see *Publish*).
 
 Produces `build/hts.parquet`.
@@ -46,7 +46,7 @@ The last step publishes `usitc.hts` into the open lake (<https://openlake.meridi
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for `check_code_list` and the stamp), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The full run over USITC's 12.6 MB export takes about 30 seconds in DuckDB.
+Needs the `arc` binary, `duckdb`, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The full run over USITC's 12.6 MB export takes about 30 seconds in DuckDB.
 
 ## The step list
 
@@ -76,8 +76,8 @@ All 24 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 18 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
 | 19 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
 | 20 | `validate` | `op: finetype_validate@1` |
-| 21 | `emit_descriptors` | `op: uv@1` |
-| 22 | `stamp_descriptor` | `op: uv@1` |
+| 21 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 22 | `stamp_descriptor` | `op: parquet_export@1` |
 | 23 | `check_before_publish` | `op: uv@1` |
 | 24 | `publish` | `op: ducklake_write@1` |
 

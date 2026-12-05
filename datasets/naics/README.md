@@ -36,7 +36,7 @@ The last step publishes `census.naics_2022` into the open lake (<https://openlak
 
 ## Run
 
-Needs the `arc` binary, `duckdb` (with the `excel` extension), `uv` (for the stamp and the checks), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`), plus `curl` for the fetch: `arc run`.
+Needs the `arc` binary, `duckdb` (with the `excel` extension), `uv` (for the checks), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`), plus `curl` for the fetch: `arc run`.
 
 ## The step list
 
@@ -63,8 +63,8 @@ All 21 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 15 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
 | 16 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
 | 17 | `validate` | `op: finetype_validate@1` |
-| 18 | `emit_descriptors` | `op: uv@1` |
-| 19 | `stamp_descriptor` | `op: uv@1` |
+| 18 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 19 | `stamp_descriptor` | `op: parquet_export@1` |
 | 20 | `check_before_publish` | `op: uv@1` |
 | 21 | `publish` | `op: ducklake_write@1` |
 

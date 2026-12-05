@@ -52,12 +52,12 @@ All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 21 | `check_lei_mod97` | `check: checks/lei_mod97.sql` |
 | 22 | `export_edgar_gleif` | `op: parquet_export@1` |
 | 23 | `describe` | `op: datapackage_describe@1` |
-| 24 | `emit_descriptors` | `op: uv@1` |
+| 24 | `emit_descriptors` | `op: lake_descriptor@1` |
 | 25 | `measure_joins` | `measure: measures/joins.sql` |
 | 26 | `check_join_edgar` | `check: checks/join_edgar.sql` |
 | 27 | `check_join_gleif` | `check: checks/join_gleif.sql` |
 | 28 | `validate` | `op: finetype_validate@1` |
-| 29 | `stamp_descriptor` | `op: uv@1` |
+| 29 | `stamp_descriptor` | `op: parquet_export@1` |
 | 30 | `check_before_publish` | `op: uv@1` |
 | 31 | `publish` | `op: ducklake_write@1` |
 
@@ -123,18 +123,20 @@ What those steps do, in phases:
    either join stops matching rows.
 9. **validate** — gate the built Parquet against `schema.finetype.json` (check-only; it
    writes nothing and moves no row).
-10. **stamp the descriptor into the Parquet** — write the finished descriptor into
-    the footer of a copy of the staged Parquet, so the object answers for itself from
-    its URL alone, and publish both: `build/edgar_gleif.parquet` and `build/datapackage.json`,
-    the latter carrying the stamped file's `bytes`/`hash`. `op: uv@1` running
-    `../../scripts/stamp_descriptor.py`. It is the last step that shapes the descriptor,
-    because it embeds the FINISHED one, and everything before the footer is compared byte for byte — a stamp
-    that moved one data byte is refused with the original left in place.
+10. **stamp the descriptor into the Parquet** — export the table a second time, with
+    the finished descriptor in the footer, so the object answers for itself from its URL
+    alone, and write both published files: `build/edgar_gleif.parquet` and
+    `build/datapackage.json`, the latter carrying the written file's `bytes`/`hash`.
+    `op: parquet_export@1` with `descriptor`, `descriptor_out` and `carry_created_from`.
+    It is the last step that shapes the descriptor, because it embeds the FINISHED one.
+    The footer copy leaves out `bytes`, `hash` and `created`, so the same rows give the
+    same file on every run.
 
     **Each file has one writer, so a warm `arc run` with nothing changed rebuilds
     nothing before `emit_descriptors`.** `emit_descriptors` reads the live lake, so it
-    runs every time, and the steps that read its bundle (the stamp and the check before
-    publish) run after it and write the same bytes again; publish then commits nothing.
+    runs every time, and the steps that read what it writes (the stamp, which reads
+    `build/published/library.edgar_lei.datapackage.json`, and the check before publish,
+    which reads the bundle) run after it and write the same bytes again; publish then commits nothing.
     The stamp is the only step that writes the two published files; the export and
     `describe` write into `build/stage/`. When two steps declared
     the same file, the later one rewrote the earlier one's output, arcform saw that
@@ -145,7 +147,7 @@ What those steps do, in phases:
     means *when the published file was created*: a stamp that writes the object the lake
     already serves keeps the lake's `created`, and one that rewrites the file, even for a
     descriptor-only change, takes a new one. `scripts/test_manifest_one_writer.py` holds the manifest to one writer per file.
-11. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+11. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 12. **publish** — upsert `library.edgar_lei` into the open lake on (`key_type`, `key`, `lei`), with its descriptor in the lake's `meta` schema and the readable copy at `library/edgar_lei.parquet` (see *Publish*).
 
 ## The identifier
@@ -258,7 +260,7 @@ The last step publishes `library.edgar_lei` into the open lake (<https://openlak
     from its taxonomy — the *machine-decidable* half: per-field `type` / `format`,
     the `x-finetype-*` semantic labels + observed constraints, and the resource
     `bytes` / `hash` / `format` (computed straight from the staged Parquet; the stamp
-    step re-measures `bytes` and `hash` against the published file).
+    step measures `bytes` and `hash` off the published file).
   - the `datapackage_describe` operator (which embeds the former `describe.py`) overlays
     **`descriptor.overrides.json`** — the *curated* half finetype cannot infer — and
     writes `build/stage/described.json`. Overrides win; finetype fills the rest.
@@ -331,10 +333,10 @@ against scratch packages.
   construction** (no PII published).
 - **Run**: needs the `arc` binary, `uv` on `PATH` (the `splink`,
   `dlt` and `datapackage_describe` operators run their frozen scripts via
-  `uv run`, and `emit_descriptors`, `stamp_descriptor` and `check_before_publish` are
-  `op: uv@1` steps running this repo's own Python — each
+  `uv run`, and `check_before_publish` is an
+  `op: uv@1` step running this repo's own Python —
   pinned to its script's SHA-256 and to `duckdb==2.0.0`, with the interpreter pinned in the script's PEP 723 header, so
-  neither needs a venv to exist or a global install), and `finetype` on `PATH` (the
+  it needs no venv or global install), and `finetype` on `PATH` (the
   describe operator shells out to it), with `FINETYPE_DUCKDB_EXT` at its DuckDB 2.0 extension; `arc run --param as_of=YYYY-MM-DD`. At full scale the three resolve steps took 26 seconds on an M-series Mac in November 2026.
 - **Tests**: `arc test` from this folder runs `tests.yaml` against the fixtures in
   `testdata/` (see `testdata/README.md`), with Splink scoring them for real: each

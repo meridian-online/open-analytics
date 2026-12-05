@@ -11,9 +11,9 @@
 # score_pairs runs Splink for real on the fixture, except in the orientation test, which
 # gives it the pairs it scored with half of them turned round.
 #
-# The lake: every test gives emit_descriptors testdata/lake_descriptors.json, the open
-# lake's descriptors as `python scripts/emit_descriptor.py --all --bundle` emitted them,
-# so no test reads the network. finetype infers the descriptor from the rows it reads,
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/lake_descriptors.json, the open lake's descriptors as `arc lake
+# descriptor --all` writes them, and testdata/published/, this table's copy from it. finetype infers the descriptor from the rows it reads,
 # and on the fixture's ten rows it labels key_type a date, which the full table never
 # gets, so the label check would fail on the fixture's own descriptor. The tests that run
 # describe on the fixture therefore give check_before_publish its fixture too, a stand-in
@@ -24,7 +24,9 @@
 - name: a company GLEIF names with a leading The is confirmed to its own LEI
   risk: Boeing, Coca-Cola, Disney and every other company GLEIF writes as "The ..." publish with no LEI or a wrong one
   fixtures: &fixtures
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
@@ -101,7 +103,9 @@
 - name: a pair scored with GLEIF on the left resolves as one with EDGAR on the left
   risk: Splink writes a pair the other way round and the crosswalk takes an LEI for a CIK, or drops the pair
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
@@ -216,7 +220,8 @@
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: the check before publish refuses every build of this Protocol, or passes one it should not
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     describe: testdata/described.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
@@ -269,7 +274,9 @@
 - name: N-CEN placeholder and transcription LEIs never become edges
   risk: filer-reported placeholder or mistyped LEIs on Form N-CEN publish as crosswalk edges
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
@@ -287,7 +294,9 @@
 - name: a legacy LEI published by GLEIF survives a failed checksum on N-CEN and RA000665
   risk: a real entity published in the GLEIF register with non-conforming check digits is dropped or halts the run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif_with_legacy.parquet
@@ -305,7 +314,8 @@
 - name: an invented LEI on RA000665 stops the run
   risk: an unissued LEI failing ISO 7064 MOD 97-10 slips past the register route into the published crosswalk
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
@@ -322,7 +332,8 @@
 - name: a malformed LEI stops the run
   risk: a non-alphanumeric LEI where lei_mod97 returns NULL bypasses the gate
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
@@ -339,7 +350,8 @@
 - name: multiple invalid LEIs are all counted by check_lei_mod97
   risk: check_lei_mod97 under-counts invalid edges when more than one fails
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
@@ -356,7 +368,9 @@
 - name: an empty EDGAR snapshot fails check_join_edgar
   risk: check_join_edgar passes silently when no cik edge matches the EDGAR snapshot
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar_empty.parquet
     fetch_gleif: testdata/gleif.parquet
@@ -373,7 +387,9 @@
 - name: a disjoint GLEIF snapshot fails check_join_gleif
   risk: check_join_gleif passes silently when no edge LEI matches the GLEIF snapshot
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif_disjoint.parquet

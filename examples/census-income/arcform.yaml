@@ -13,7 +13,7 @@
 # of which bytes this recipe was written against.
 #
 # Produces: build/census_income.parquet + datapackage.json
-name: census-income
+name: census_income
 engine: duckdb
 engine_version: ">=1.2"
 db: build/census_income.db

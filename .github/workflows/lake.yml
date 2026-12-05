@@ -15,8 +15,8 @@
 #     (`soc_2018/*.datapackage.json`, `soc_2020/*.datapackage.json`) are held to the same
 #     rules, each read as a package of its own;
 #   - the engine pin (`check_engine_version.py`): each footer's `created_by` against the
-#     DuckDB the Run that published it pinned for its stamp steps, read from the lake's
-#     run record;
+#     DuckDB the Run that published it wrote with (its stamp script's pin, or the DuckDB
+#     arc links when arc's `parquet_export` stamped it), read from the lake's run record;
 #   - label agreement (`check_label_agreement.py --strict`), Frictionless
 #     (`check_frictionless.py`) and the code-list contract (`check_code_list.py`; exit 2,
 #     no code list found, is a crash and not a pass). Label agreement reads

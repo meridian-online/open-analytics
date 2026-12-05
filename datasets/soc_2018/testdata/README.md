@@ -13,3 +13,5 @@ Each copy keeps the sheet name and the title block and header rows exactly as BL
 - every broad group and detailed occupation under those three minor groups.
 
 The crosswalk keeps a row when its 2018 code is one of those occupations (its 2010 code may be any, as the earlier edition is not hosted), and the title file keeps every direct-match title of them.
+
+- `published/<schema.table>.datapackage.json`: stand in for the lake steps' `out` files, the finished descriptors the stamp steps carry `created` from. `lake_descriptors.json` predates these tables, so each is a placeholder naming its one resource with no `hash` or `created`: `parquet_export` needs a descriptor with a resource there, and one without either carries nothing, so each stamp keeps the `created` that `describe` wrote.

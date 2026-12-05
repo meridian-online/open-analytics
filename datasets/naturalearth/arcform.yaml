@@ -197,129 +197,80 @@ steps:
       parquet: build/stage/country_names.parquet
       schema: country_names.schema.finetype.json
 
-  # ── Lake: every published table's descriptor, as the open lake holds it ─────────
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors and manifest.json
-  # hold the one stored copy, and emit_descriptor.py joins the two back into each
-  # table's full descriptor and writes them all to one bundle, table name to descriptor.
-  # It runs before the stamp, which keeps the lake's `created` when it writes the object
-  # the lake already serves; the check before publish compares this build against it. It
-  # reads the public catalogue and manifest, with no credential, and declares both as
-  # remote reads, so arc runs it on every run. One file, so `arc test` can fixture this
-  # step by name.
-  # `shasum -a 256 scripts/emit_descriptor.py` prints the digest.
+  # hold the one stored copy, and lake_descriptor joins the two back into a table's full
+  # descriptor. `out` is each table's, which the stamp reads to keep the lake's `created`;
+  # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
+  # `all` is every table's, table name to descriptor, which the check before publish
+  # compares this build against. It reads the public catalogue and manifest with no
+  # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
   - name: emit_descriptors
-    op: uv@1
+    op: lake_descriptor@1
     with:
-      script: ../../scripts/emit_descriptor.py
-      sha256: 897e2c94fc2c51187f852f595d8bd61a04308ecac6a35a2f28e57c1183e2aaec
-      deps:
-        - duckdb==2.0.0
-        - pyyaml==6.0.3
-      args:
-        - --all
-        - --bundle
-        - build/lake_descriptors.json
-      # The tables it emits are the ones every Protocol's publish step names.
-      reads:
-        - https://openlake.meridian.online/catalog/open.ducklake
-        - https://openlake.meridian.online/manifest.json
-        - ../../datasets/*/arcform.yaml
-      produces:
-        - build/lake_descriptors.json
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      manifest: https://openlake.meridian.online/manifest.json
+      table: naturalearth.countries_110m
+      out: build/published/naturalearth.countries_110m.datapackage.json
+      all: build/lake_descriptors.json
+
+  - name: emit_countries_50m
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      manifest: https://openlake.meridian.online/manifest.json
+      table: naturalearth.countries_50m
+      out: build/published/naturalearth.countries_50m.datapackage.json
+
+  - name: emit_country_names
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      manifest: https://openlake.meridian.online/manifest.json
+      table: naturalearth.country_names
+      out: build/published/naturalearth.country_names.datapackage.json
 
   # ── Self-describe: write each published Parquet with its descriptor inside ──────
-  # Each object answers for itself from its URL alone; the embedded copy omits the
-  # resource `bytes` and `hash` and the package's `created`. They run after the steps
-  # that shape a table, because each embeds its FINISHED descriptor.
-  # `--carry-created-from` keeps the `created` the lake's copy states when the stamped
-  # file is the object the lake already serves; anything else, a first publish included,
-  # takes the one `describe` wrote.
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
+  # the finished descriptor, with `bytes` and `hash` measured off the written file.
+  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
+  # object the lake already serves; anything else, a first publish included, takes the
+  # one `describe` wrote. A republish that changes only the descriptor rewrites the
+  # footer, so it takes a new `created` even though no data page moved.
   - name: stamp_countries_110m
-    op: uv@1
+    op: parquet_export@1
     with:
-      script: ../../scripts/stamp_descriptor.py
-      sha256: c36284fd200d76a6e5f3da9e3051a9dd8fe057df99603ed80e79043ef6dbb5a1
-      deps:
-        - duckdb==2.0.0
-      args:
-        - stamp
-        - --carry-created-from
-        - build/lake_descriptors.json
-        - --table
-        - naturalearth.countries_110m
-        - --descriptor
-        - build/stage/countries_110m.described.json
-        - --parquet
-        - build/stage/countries_110m.parquet
-        - --out
-        - build/countries_110m.parquet
-        - --out-descriptor
-        - build/countries_110m.datapackage.json
-      reads:
-        - build/lake_descriptors.json
-        - build/stage/countries_110m.described.json
-        - build/stage/countries_110m.parquet
-      produces:
-        - build/countries_110m.parquet
-        - build/countries_110m.datapackage.json
+      input: countries_110m_out
+      dest: build/countries_110m.parquet
+      compression: zstd
+      order_by: iso_a3
+      descriptor: build/stage/countries_110m.described.json
+      descriptor_out: build/countries_110m.datapackage.json
+      carry_created_from: build/published/naturalearth.countries_110m.datapackage.json
 
   - name: stamp_countries_50m
-    op: uv@1
+    op: parquet_export@1
     with:
-      script: ../../scripts/stamp_descriptor.py
-      sha256: c36284fd200d76a6e5f3da9e3051a9dd8fe057df99603ed80e79043ef6dbb5a1
-      deps:
-        - duckdb==2.0.0
-      args:
-        - stamp
-        - --carry-created-from
-        - build/lake_descriptors.json
-        - --table
-        - naturalearth.countries_50m
-        - --descriptor
-        - build/stage/countries_50m.described.json
-        - --parquet
-        - build/stage/countries_50m.parquet
-        - --out
-        - build/countries_50m.parquet
-        - --out-descriptor
-        - build/countries_50m.datapackage.json
-      reads:
-        - build/lake_descriptors.json
-        - build/stage/countries_50m.described.json
-        - build/stage/countries_50m.parquet
-      produces:
-        - build/countries_50m.parquet
-        - build/countries_50m.datapackage.json
+      input: countries_50m_out
+      dest: build/countries_50m.parquet
+      compression: zstd
+      order_by: iso_a3
+      descriptor: build/stage/countries_50m.described.json
+      descriptor_out: build/countries_50m.datapackage.json
+      carry_created_from: build/published/naturalearth.countries_50m.datapackage.json
 
   - name: stamp_country_names
-    op: uv@1
+    op: parquet_export@1
     with:
-      script: ../../scripts/stamp_descriptor.py
-      sha256: c36284fd200d76a6e5f3da9e3051a9dd8fe057df99603ed80e79043ef6dbb5a1
-      deps:
-        - duckdb==2.0.0
-      args:
-        - stamp
-        - --carry-created-from
-        - build/lake_descriptors.json
-        - --table
-        - naturalearth.country_names
-        - --descriptor
-        - build/stage/country_names.described.json
-        - --parquet
-        - build/stage/country_names.parquet
-        - --out
-        - build/country_names.parquet
-        - --out-descriptor
-        - build/country_names.datapackage.json
-      reads:
-        - build/lake_descriptors.json
-        - build/stage/country_names.described.json
-        - build/stage/country_names.parquet
-      produces:
-        - build/country_names.parquet
-        - build/country_names.datapackage.json
+      input: country_names_out
+      dest: build/country_names.parquet
+      compression: zstd
+      order_by: name_key
+      descriptor: build/stage/country_names.described.json
+      descriptor_out: build/country_names.datapackage.json
+      carry_created_from: build/published/naturalearth.country_names.datapackage.json
 
   # ── Check: the built tables against the lake, before they are published ────────
   # check_before_publish.py runs four checks on this build. Three read the lake too:

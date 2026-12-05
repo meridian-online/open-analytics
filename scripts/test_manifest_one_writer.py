@@ -15,12 +15,11 @@ the Parquet `export_edgar_gleif` wrote, and `describe`, `derive_join_coverage` a
 
 The paths a step writes are read from the manifest as a document: a step's
 `produces:` list, the `produces:` list inside an operator's `with:` block (where `uv@1`
-keeps it), and the `dest:` / `out:` of that block. A manifest that lists a path in a
-comment declares nothing.
+keeps it), and the `dest:`, `out:`, `descriptor_out:` and `all:` of that block. A
+manifest that lists a path in a comment declares nothing.
 
-Only the manifests in `ONE_WRITER` are held to this. `edgar` and `gleif`
-still have their stamp step rewrite the file their export wrote, and fixing that is
-their own change; they join this list when it lands.
+Every dataset Protocol is held to this: since each stamps with a second
+`parquet_export@1` to the published path, none rewrites the file its export wrote.
 
 Nothing here touches the network, and the shipped manifests are only read.
 """
@@ -36,11 +35,11 @@ import yaml
 
 DATASETS = Path(__file__).resolve().parent.parent / "datasets"
 
-# Manifests that have been restructured so each file they write has one writer.
-ONE_WRITER = ("edgar_gleif", "schedule_b", "naics", "hcpcs", "ndc", "soc_2018", "soc_2020", "fips", "ourairports", "naics_2022_titles", "naics_2017_to_2022")
+# Every dataset Protocol: each file it writes has one writer.
+ONE_WRITER = tuple(sorted(p.parent.name for p in DATASETS.glob("*/arcform.yaml")))
 
 # The `with:` keys that name a file an operator writes.
-WRITTEN_BY_OPERATOR = ("dest", "out")
+WRITTEN_BY_OPERATOR = ("dest", "out", "descriptor_out", "all")
 
 
 def declared_writers(manifest: dict[str, Any]) -> dict[str, list[str]]:
@@ -67,6 +66,8 @@ def shared_paths(manifest: dict[str, Any]) -> dict[str, list[str]]:
 
 class OneWriterPerFile(unittest.TestCase):
     def test_the_restructured_manifests_declare_each_file_once(self) -> None:
+        # A glob that found nothing would pass the loop below without reading a manifest.
+        self.assertGreaterEqual(len(ONE_WRITER), 15, "fewer dataset Protocols found than are published")
         for slug in ONE_WRITER:
             manifest = yaml.safe_load((DATASETS / slug / "arcform.yaml").read_text(encoding="utf-8"))
             self.assertEqual(

@@ -23,7 +23,7 @@ HCPCS Level II, the alpha-numeric codes the Centers for Medicare & Medicaid Serv
 9. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the Parquet to the shared code-list contract (see `docs/code-lists.md`).
 10. **validate** — gate the Parquet against `schema.finetype.json`.
 11. **stamp_descriptor** — write the published `build/hcpcs.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
-12. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+12. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 13. **publish** — upsert `cms.hcpcs` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `cms/hcpcs.parquet` (see *Publish*).
 
 Produces `build/hcpcs.parquet`.
@@ -61,7 +61,7 @@ The last step publishes `cms.hcpcs` into the open lake (<https://openlake.meridi
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for `date_hcpcs`, `emit_descriptors`, `stamp_descriptor` and `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The full run over CMS's 3.1 MB file takes a few seconds.
+Needs the `arc` binary, `duckdb`, `uv` (for `date_hcpcs` and `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The full run over CMS's 3.1 MB file takes a few seconds.
 
 ## The step list
 
@@ -97,8 +97,8 @@ All 30 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 24 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
 | 25 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
 | 26 | `validate` | `op: finetype_validate@1` |
-| 27 | `emit_descriptors` | `op: uv@1` |
-| 28 | `stamp_descriptor` | `op: uv@1` |
+| 27 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 28 | `stamp_descriptor` | `op: parquet_export@1` |
 | 29 | `check_before_publish` | `op: uv@1` |
 | 30 | `publish` | `op: ducklake_write@1` |
 

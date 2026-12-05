@@ -392,6 +392,46 @@ class AdapterTest(unittest.TestCase):
         self.assertFalse(found[0].lake_only)
         self.assertEqual(found[0].inputs, ["datasets/widgets/arcform.yaml"])
 
+    def arc_stamped(self, linked: str, *, descriptor: bool = True) -> str:
+        """A manifest whose record shows arc's own stamp: a parquet_export writing a descriptor."""
+        manifest = self.published_by("unused")
+        resolved = {"input": "widgets_out", "dest": "build/widgets.parquet"}
+        if descriptor:
+            resolved["descriptor"] = "build/stage/described.json"
+        record = {
+            "run": {"engine": {"arc": "0.2.0", "duckdb": linked}},
+            "steps": [{"name": "stamp", "op_ref": {"name": "parquet_export"}, "resolved_with": resolved}],
+        }
+        original = lc.read_source
+        lc.read_source = lambda where: record if where == self.RECORD else original(where)
+        return manifest
+
+    def test_an_arc_stamped_footer_is_held_to_the_duckdb_arc_linked(self) -> None:
+        """No stamp script ran, so the record's own engine names the writer: drift, not a note."""
+        self.package("widgets", [{"name": "n", "type": "integer"}], "SELECT 1 AS n")
+        self.head_pin("9.9.9")
+        ran, found, notes = lc.check_engine(self.tree(), self.work, self.arc_stamped("v1.0.0"))
+        self.assertEqual(notes, [], ran.log)
+        self.assertEqual(len(found), 1, ran.log)
+        self.assertIn("pinned 1.0.0", found[0].detail)
+        self.assertEqual(self.sorted_kinds(found), [lc.DRIFT])
+
+    def test_an_arc_stamped_footer_written_by_the_linked_duckdb_passes(self) -> None:
+        import duckdb
+
+        self.package("widgets", [{"name": "n", "type": "integer"}], "SELECT 1 AS n")
+        self.head_pin("9.9.9")
+        ran, found, notes = lc.check_engine(self.tree(), self.work, self.arc_stamped(f"v{duckdb.__version__}"))
+        self.assertEqual((ran.status, found, notes), (0, [], []), ran.log)
+
+    def test_an_export_that_writes_no_descriptor_names_no_pin(self) -> None:
+        """A staging export is not the published file's writer, so it pins nothing."""
+        self.package("widgets", [{"name": "n", "type": "integer"}], "SELECT 1 AS n")
+        self.head_pin("9.9.9")
+        ran, found, notes = lc.check_engine(self.tree(), self.work, self.arc_stamped("v1.0.0", descriptor=False))
+        self.assertEqual(len(notes), 1, ran.log)
+        self.assertIn("names no stamp step's duckdb pin", notes[0])
+
     def test_a_relative_record_resolves_against_the_manifest_url_never_a_local_path(self) -> None:
         self.assertEqual(lc.record_url("runs/a.json", "https://lake.example/manifest.json?v=1"), "https://lake.example/runs/a.json")
         self.assertEqual(lc.record_url("runs/a.json", "/some/local/manifest.json"), "https://openlake.meridian.online/runs/a.json")

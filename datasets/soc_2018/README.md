@@ -29,7 +29,7 @@ All three are registered in `../registry.json`. This directory holds their facet
 7. **check_titles_***, **check_crosswalk_*** — hold the title index and the crosswalk to their contracts (`../../contracts/titles/*.sql`, `../../contracts/crosswalk/*.sql`), each after `check_inputs_code_list` points both at the code list exported in the same Run and a `check_inputs_*` model points it at its exported table and the level BLS codes to: every title and every 2018 code must be a detailed occupation in that code list.
 8. **validate** — gate each Parquet against its `<table>.schema.finetype.json`.
 9. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
-10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds each built descriptor to the frictionless reference implementation and to `scripts/check_descriptors.py`'s rules read against the local Parquet, and runs label agreement across the bundle; label agreement does not yet compare a per-table descriptor such as these. A failing check stops the run before publish.
+10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds each built descriptor to the frictionless reference implementation and to `scripts/check_descriptors.py`'s rules read against the local Parquet, and runs label agreement across the bundle; label agreement does not yet compare a per-table descriptor such as these. A failing check stops the run before publish.
 11. **publish** (`ducklake_write`) — write the three tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `bls/<table>.parquet`.
 
 Produces `build/soc_2018.parquet`, `build/soc_2018_titles.parquet` and `build/soc_2010_to_2018.parquet`.
@@ -60,13 +60,13 @@ The last step publishes the three tables into the open lake (<https://openlake.m
 
 ## Run
 
-Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `emit_descriptors`, the stamps and `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The three workbooks are under half a megabyte together, and the full run takes under a minute.
+Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The three workbooks are under half a megabyte together, and the full run takes under a minute.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 52 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 54 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -116,11 +116,13 @@ All 52 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 44 | `validate_soc_2018` | `op: finetype_validate@1` |
 | 45 | `validate_soc_2018_titles` | `op: finetype_validate@1` |
 | 46 | `validate_soc_2010_to_2018` | `op: finetype_validate@1` |
-| 47 | `emit_descriptors` | `op: uv@1` |
-| 48 | `stamp_soc_2018` | `op: uv@1` |
-| 49 | `stamp_soc_2018_titles` | `op: uv@1` |
-| 50 | `stamp_soc_2010_to_2018` | `op: uv@1` |
-| 51 | `check_before_publish` | `op: uv@1` |
-| 52 | `publish` | `op: ducklake_write@1` |
+| 47 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 48 | `emit_soc_2018_titles` | `op: lake_descriptor@1` |
+| 49 | `emit_soc_2010_to_2018` | `op: lake_descriptor@1` |
+| 50 | `stamp_soc_2018` | `op: parquet_export@1` |
+| 51 | `stamp_soc_2018_titles` | `op: parquet_export@1` |
+| 52 | `stamp_soc_2010_to_2018` | `op: parquet_export@1` |
+| 53 | `check_before_publish` | `op: uv@1` |
+| 54 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

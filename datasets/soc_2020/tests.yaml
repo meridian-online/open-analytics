@@ -9,7 +9,11 @@
 - name: the fixture builds the SOC 2020 code list, coding index and relationship table
   risk: ONS SOC 2020 publishes with wrong prefix parents, broken task lists, missing qualifiers, zero-share drops, wrong releases or drifted OGL overrides
   fixtures: &fixtures
-    emit_descriptors: testdata/lake_descriptors.json
+    describe_soc_2020: testdata/soc_2020.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -195,7 +199,11 @@
 - name: release dates and index revision suffixes are read from the .arcmeta sidecars
   risk: a refreshed ONS workbook URL publishes under a stale hardcoded release or loses its revision suffix
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe_soc_2020: testdata/soc_2020.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1_new_date.arcmeta
@@ -213,7 +221,11 @@
 - name: an index URL without a revision suffix emits no trailing slash
   risk: a first-issue ONS coding index URL formats its release as v14/YYYY-MM-DD/
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe_soc_2020: testdata/soc_2020.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -227,7 +239,11 @@
 - name: an index URL with v2 tells reissues apart from v3
   risk: reissued ONS coding indexes collapse onto the same release string
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe_soc_2020: testdata/soc_2020.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -242,7 +258,10 @@
 - name: a Volume 1 sidecar URL without a date is refused
   risk: ONS renames the Volume 1 file and SOC 2020 publishes with a NULL release
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1_no_date.arcmeta
@@ -256,7 +275,10 @@
 - name: a coding index sidecar URL without a date is refused
   risk: ONS renames the coding index file and titles publish with a NULL release
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -270,7 +292,10 @@
 - name: a relationship sidecar URL without a month is refused
   risk: ONS renames the relationship file and crosswalk publishes with a NULL release
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -284,7 +309,10 @@
 - name: an empty Volume 1 sidecar is refused
   risk: a missing url line in volume1.xlsx.arcmeta goes undetected
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/empty.arcmeta
@@ -298,7 +326,10 @@
 - name: an empty coding index sidecar is refused
   risk: a missing url line in coding_index.xlsx.arcmeta goes undetected
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -312,7 +343,10 @@
 - name: an empty relationship sidecar is refused
   risk: a missing url line in relationship_2010_2020.xlsx.arcmeta goes undetected
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -327,7 +361,10 @@
 - name: an unparseable coding index INFO version line is refused
   risk: ONS changes INFO B2 wording and the coding index publishes without its version number
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -341,7 +378,10 @@
 - name: a blank coding index INFO version line is refused
   risk: a blank INFO B2 cell publishes with a NULL version
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -355,7 +395,10 @@
 - name: a moved coding index header is refused
   risk: ONS shifts columns on the coding index sheet and titles load from the wrong column
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -369,7 +412,10 @@
 - name: an uncoded index entry without SEE is refused
   risk: an ordinary index entry with a missing code is silently dropped as a cross-reference
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
@@ -383,7 +429,10 @@
 - name: an uncoded index entry whose SEE cell only starts with see is refused
   risk: a word like "seeing" in SEE disguises an uncoded row as a cross-reference
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
+    build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
+    build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
