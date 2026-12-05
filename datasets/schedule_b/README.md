@@ -75,7 +75,7 @@ The last step publishes `census.schedule_b` into the open lake (<https://openlak
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for the six Python steps) and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. A cold run, with USITC's 12.6 MB export, takes about a minute.
+Needs the `arc` binary, `duckdb`, `uv` (for its two Python steps, `date_schedule_b` and `check_before_publish`) and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. A cold run, with USITC's 12.6 MB export, takes about a minute.
 
 ## The step list
 

@@ -134,8 +134,9 @@ What those steps do, in phases:
 
     **Each file has one writer, so a warm `arc run` with nothing changed rebuilds
     nothing before `emit_descriptors`.** `emit_descriptors` reads the live lake, so it
-    runs every time, and the steps that read its bundle (the stamp and the check before
-    publish) run after it and write the same bytes again; publish then commits nothing.
+    runs every time, and the steps that read what it writes (the stamp, which reads
+    `build/published/library.edgar_lei.datapackage.json`, and the check before publish,
+    which reads the bundle) run after it and write the same bytes again; publish then commits nothing.
     The stamp is the only step that writes the two published files; the export and
     `describe` write into `build/stage/`. When two steps declared
     the same file, the later one rewrote the earlier one's output, arcform saw that

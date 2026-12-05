@@ -7,3 +7,5 @@ Fixtures for `arc test`:
 - `hcpcs_date.json`, `hcpcs_date_null.json`, `hcpcs_date_bad.json`: member-date fixtures for date refusal tests.
 - `broken_cpt_text.parquet`, `broken_dental_code.parquet`, `broken_cpt_xref.parquet`: mutated exports proving the licence `check:` steps fail when cleared-only content slips into the Parquet.
 - `lake_descriptors.json`, `described.json`, `check_before_publish.json`: lake bundle and pre-publish stand-in fixtures.
+
+- `published/<schema.table>.datapackage.json`: stands in for `emit_descriptors`' `out`, the table's finished descriptor as the lake holds it, which the stamp step carries `created` from. It is that table's entry in `lake_descriptors.json`, copied out. Its `hash` is the published file's, which a build of the fixture's rows never matches, so the stamp keeps the `created` that `describe` wrote.

@@ -60,7 +60,7 @@ The last step publishes the three tables into the open lake (<https://openlake.m
 
 ## Run
 
-Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `emit_descriptors`, the stamps and `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The three workbooks are under half a megabyte together, and the full run takes under a minute.
+Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The three workbooks are under half a megabyte together, and the full run takes under a minute.
 
 ## The step list
 
