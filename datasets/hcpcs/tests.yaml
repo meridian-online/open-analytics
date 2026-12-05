@@ -97,7 +97,6 @@
 - name: a null release date is refused
   risk: archive_extract emits no date and HCPCS publishes with a broken release string
   fixtures:
-    describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     fetch_hcpcs: testdata/hcpcs.zip
@@ -109,7 +108,6 @@
 - name: an invalid release date is refused
   risk: an unparseable date string passes into HCPCS release metadata
   fixtures:
-    describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     fetch_hcpcs: testdata/hcpcs.zip
@@ -121,7 +119,6 @@
 - name: a code missing its first record is refused
   risk: a continuation line without a first record publishes a truncated or missing description
   fixtures:
-    describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     fetch_hcpcs: testdata/hcpcs.zip
@@ -133,7 +130,6 @@
 - name: a duplicate first record is refused
   risk: a code with two first records duplicates rows or drops one silently
   fixtures:
-    describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     fetch_hcpcs: testdata/hcpcs.zip
@@ -145,7 +141,6 @@
 - name: a malformed HCPCS code is refused
   risk: a record whose code is not one letter and four digits publishes as a key nothing joins to
   fixtures:
-    describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     fetch_hcpcs: testdata/hcpcs.zip
@@ -159,7 +154,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    describe: testdata/described.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_cpt_text.parquet
   expect:
@@ -170,7 +164,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    describe: testdata/described.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_dental_code.parquet
   expect:
@@ -181,7 +174,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    describe: testdata/described.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_cpt_xref.parquet
   expect:

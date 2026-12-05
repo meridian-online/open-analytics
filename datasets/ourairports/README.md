@@ -30,7 +30,7 @@ Produces `build/ourairports.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 38 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -66,11 +66,12 @@ All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 30 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
 | 31 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
 | 32 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 33 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 34 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 35 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 36 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 37 | `publish` | `op: ducklake_write@1` |
+| 33 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 34 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 35 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 36 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 37 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 38 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 

@@ -218,6 +218,11 @@ steps:
     risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
 
   # ── Label agreement contract checks ─────────────────────────────────────────────
+  - name: prepare_label_agreement
+    sql: label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
   - name: check_label_agreement_inputs_valid
     check: label_agreement/inputs_valid.sql
     depends_on: [contract_label_packages, contract_label_agreement]
@@ -225,12 +230,12 @@ steps:
 
   - name: check_label_agreement_open_differences
     check: label_agreement/open_differences.sql
-    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
     risk: a field disagrees on concept constraints or label with another package without a pinned reason
 
   - name: check_label_agreement_stale_reasons
     check: label_agreement/stale_reasons.sql
-    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
     risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
 
   - name: check_label_agreement_corrections

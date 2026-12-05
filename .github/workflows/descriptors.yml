@@ -5,10 +5,11 @@
 #   Before a publish, in the Protocol's own Run. Each code-list, title-index and
 #   crosswalk Protocol runs shared `check:` SQL steps under `contracts/`, and
 #   `edgar_gleif` and `schedule_b` measure and check their declared joins with
-#   `measure:` and `check:` steps. `datapackage_describe@1` holds each built descriptor
-#   to its Parquet (fields, types, constraints, keys) and refuses any overrides entry it
-#   did not apply, marking curated constraints with `x-curated-constraints` so
-#   `ducklake_write@1` under `on_descriptor_change: fail` refuses dropping one.
+#   `measure:` and `check:` steps. `datapackage_describe@1` holds each descriptor to its
+#   staged Parquet (fields, types, constraints, keys), refuses any overrides entry it did
+#   not apply, and marks curated constraints with `x-curated-constraints` so
+#   `ducklake_write@1` under `on_descriptor_change: fail` refuses dropping a marked
+#   constraint (activating per table once it is republished with marks).
 #   `frictionless_validate@1` validates each built descriptor through the Frictionless
 #   reference implementation, shared `contracts/licence/` `check:` steps enforce the
 #   licence and licence-notice rules, and shared `contracts/label_agreement/` `check:`

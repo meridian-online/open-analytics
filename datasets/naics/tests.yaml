@@ -26,7 +26,8 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
-    describe: testdata/described.json
+    build/datapackage.json: testdata/described.json
+    build/naics.parquet: testdata/described.json
     fetch_naics: testdata/naics_descriptions.xlsx
   checks:
     # Every row, at its level and depth.

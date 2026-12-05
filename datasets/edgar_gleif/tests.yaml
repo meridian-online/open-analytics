@@ -311,7 +311,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    describe: testdata/described.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -329,7 +328,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    describe: testdata/described.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -347,7 +345,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    describe: testdata/described.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt

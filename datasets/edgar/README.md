@@ -75,7 +75,7 @@ Needs the `arc` binary, `duckdb`, `uv` (for `frictionless_validate@1`), and `fin
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 20 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 21 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -94,10 +94,11 @@ All 20 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 13 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
 | 14 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
 | 15 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 16 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 17 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 18 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 19 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 20 | `publish` | `op: ducklake_write@1` |
+| 16 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 17 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 18 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 19 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 20 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 21 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

@@ -24,7 +24,8 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.naics_2022_titles.datapackage.json: testdata/published/census.naics_2022_titles.datapackage.json
-    describe: testdata/described.json
+    build/datapackage.json: testdata/described.json
+    build/naics_2022_titles.parquet: testdata/described.json
     fetch_index: testdata/naics_index.xlsx
     fetch_naics: testdata/naics_descriptions.xlsx
   checks:

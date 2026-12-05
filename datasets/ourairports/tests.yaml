@@ -31,7 +31,8 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    describe: testdata/described.json
+    build/datapackage.json: testdata/described.json
+    build/ourairports.parquet: testdata/described.json
     fetch_release_before: testdata/commit.json
     fetch_tree: testdata/tree.json
     fetch_airports: testdata/airports.csv
@@ -120,7 +121,8 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    describe: testdata/described.json
+    build/datapackage.json: testdata/described.json
+    build/ourairports.parquet: testdata/described.json
     fetch_release_before: testdata/commit.json
     fetch_tree: testdata/tree.json
     fetch_airports: testdata/airports.csv
@@ -139,7 +141,8 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    describe: testdata/described.json
+    build/datapackage.json: testdata/described.json
+    build/ourairports.parquet: testdata/described.json
     fetch_release_before: testdata/commit_with_folder.json
     fetch_tree: testdata/tree_with_folder.json
     fetch_airports: testdata/airports.csv
