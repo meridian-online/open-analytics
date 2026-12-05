@@ -8,7 +8,8 @@
 - name: the fixture builds the Schedule B ladder and agrees on its year
   risk: Schedule B publishes with wrong USITC/Census text precedence, broken ladder or counts, stale NAICS join or mismatched year URLs
   fixtures: &fixtures
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index.html
@@ -180,7 +181,8 @@
 - name: an HS edition mismatch between Schedule B and USITC is refused
   risk: Schedule B for a new year runs against last year's USITC revision and carries stale heading text
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index_2027.html
@@ -204,7 +206,8 @@
 - name: an index page naming no year is refused
   risk: Census drops the year from its index title and the year guard passes unseen
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index_no_year.html
@@ -250,7 +253,8 @@
 - name: an empty NAICS snapshot fails the NAICS join check
   risk: check_naics_join stops catching a broken NAICS join where no commodity line matches
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index.html
@@ -264,7 +268,8 @@
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     describe: testdata/described.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index.html

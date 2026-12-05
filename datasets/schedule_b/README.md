@@ -25,7 +25,7 @@ Schedule B, the U.S. Census Bureau's classification of exported goods: every ten
 11. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the Parquet to the shared code-list contract: the core columns, a parent one level up for every row, `depth` as the level's position.
 12. **validate** — gate the Parquet against `schema.finetype.json`.
 13. **stamp_descriptor** — write the finished descriptor into the Parquet's footer, and write the published `build/schedule_b.parquet` and `build/datapackage.json`. It is the only writer of both.
-14. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+14. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 15. **publish** — upsert `census.schedule_b` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `census/schedule_b.parquet` (see *Publish*).
 
 Produces `build/schedule_b.parquet`.
@@ -98,7 +98,7 @@ All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 11 | `package` | `sql: models/package.sql` |
 | 12 | `export_schedule_b` | `op: parquet_export@1` |
 | 13 | `describe` | `op: datapackage_describe@1` |
-| 14 | `emit_descriptors` | `op: uv@1` |
+| 14 | `emit_descriptors` | `op: lake_descriptor@1` |
 | 15 | `measure_naics_join` | `measure: measures/naics_join.sql` |
 | 16 | `check_naics_join` | `check: checks/naics_join.sql` |
 | 17 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
@@ -113,7 +113,7 @@ All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 26 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
 | 27 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
 | 28 | `validate` | `op: finetype_validate@1` |
-| 29 | `stamp_descriptor` | `op: uv@1` |
+| 29 | `stamp_descriptor` | `op: parquet_export@1` |
 | 30 | `check_before_publish` | `op: uv@1` |
 | 31 | `publish` | `op: ducklake_write@1` |
 

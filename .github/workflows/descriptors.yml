@@ -124,12 +124,13 @@ env:
   # release channel. brightfield loads these same manifests through its own `arc`, and
   # two pins that drift can give two answers to whether a manifest is valid; this one is
   # ahead of brightfield's because every Protocol here sets `ducklake_write@1`'s
-  # `on_descriptor_change`, which older revisions refuse. It is also the `arc` that
+  # `on_descriptor_change`, and reads the lake with `lake_descriptor@1` and stamps with
+  # `parquet_export@1`'s `descriptor`, which older revisions refuse. It is also the `arc` that
   # `protocol-tests` builds, and a publisher's `arc` must be this revision or later. scripts/arc_manifest_load/Cargo.toml carries the rev once and says how to
   # move all three literals together; `arc-manifest-load` refuses a Cargo.lock whose
   # arcform sources are not all at this rev, and `--locked` refuses a Cargo.toml the lock
   # does not match.
-  ARC_REV: "7032be2f1592c73589a05bccf12f5fb312d731d0"
+  ARC_REV: "f821e51bc8bde008a11f4d1677767e729eed7121"
   # The toolchain and the DuckDB C library arcform's own CI builds `arc` with at
   # `ARC_REV`, and they move with it. The loader calls no DuckDB function; it links the
   # library because `arc` does. This is a separate literal from `DUCKDB_VERSION`, which

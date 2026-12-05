@@ -17,7 +17,7 @@
 # first run when it is not installed, so that run reaches a second host besides UCI.
 #
 # Produces: build/retail_orders.parquet + datapackage.json
-name: online-retail-ii
+name: online_retail_ii
 engine: duckdb
 engine_version: ">=1.2"
 db: build/retail.db

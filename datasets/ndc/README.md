@@ -21,7 +21,7 @@ The FDA's National Drug Code directory, the codes that identify each finished dr
 7. **check_code_list_*** — hold the Parquet to the shared code-list contract (`../../contracts/code_list/*.sql`, see `docs/code-lists.md`).
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the published `build/ndc.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
-10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 11. **publish** — upsert `fda.ndc` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `fda/ndc.parquet` (see *Publish*).
 
 Produces `build/ndc.parquet`.
@@ -58,7 +58,7 @@ The fortnightly refresh is that command after `arc run --force`: openFDA's URL d
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for `check_code_list` and the stamp), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. openFDA's zip is 26 MB and its JSON 243 MB; the full run takes under two minutes, most of it in `describe`.
+Needs the `arc` binary, `duckdb`, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. openFDA's zip is 26 MB and its JSON 243 MB; the full run takes under two minutes, most of it in `describe`.
 
 ## The step list
 
@@ -86,8 +86,8 @@ All 22 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 16 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
 | 17 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
 | 18 | `validate` | `op: finetype_validate@1` |
-| 19 | `emit_descriptors` | `op: uv@1` |
-| 20 | `stamp_descriptor` | `op: uv@1` |
+| 19 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 20 | `stamp_descriptor` | `op: parquet_export@1` |
 | 21 | `check_before_publish` | `op: uv@1` |
 | 22 | `publish` | `op: ducklake_write@1` |
 

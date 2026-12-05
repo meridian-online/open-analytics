@@ -10,8 +10,9 @@
 # sheet row, 1 for the header) and one text column per sheet letter: A is the code, B the
 # title, C the paragraph.
 #
-# The lake: every test gives emit_descriptors testdata/lake_descriptors.json, the open
-# lake's descriptors, so no test reads the network. finetype infers a descriptor from the
+# The lake: every test gives emit_descriptors' two files fixtures, testdata/lake_descriptors.json,
+# the open lake's descriptors, and testdata/published/, this table's copy from it, so no
+# test reads the network. finetype infers a descriptor from the
 # rows it reads, and on the fixture's 37 rows it can label columns differently from the
 # descriptor of the full table, so the tests that run describe on the fixture give
 # check_before_publish a stand-in report, and "a build carrying the lake's descriptor
@@ -24,7 +25,8 @@
 - name: the fixture builds the code list
   risk: a code list published with a subsector under no sector, a broken ladder, or Census's text changed
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_naics: testdata/naics_descriptions.xlsx
   checks:
@@ -84,7 +86,8 @@
 - name: a subsector with no sector above it is refused
   risk: Census drops or renumbers a sector and its subsectors publish with no parent
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
     fetch_naics: testdata/naics_descriptions.xlsx
   break:
     fetch_naics: DELETE FROM fixture WHERE A = '31-33'
@@ -94,7 +97,8 @@
 - name: a subsector two sectors cover is refused
   risk: Census prints a two-digit sector inside a range and a subsector's parent is picked arbitrarily
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
     fetch_naics: testdata/naics_descriptions.xlsx
   break:
     fetch_naics: INSERT INTO fixture (row, A, B, C) VALUES (39, '31', 'ManufacturingT', 'A second sector.')
@@ -104,7 +108,8 @@
 - name: a code whose parent is missing is refused
   risk: Census drops an industry group and the industries under it publish pointing at a code the list lacks
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
     fetch_naics: testdata/naics_descriptions.xlsx
   break:
     fetch_naics: DELETE FROM fixture WHERE A = '3111'
@@ -114,7 +119,8 @@
 - name: a code of another shape is refused
   risk: a code with a letter or a lost digit publishes as a level the list does not have
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
     fetch_naics: testdata/naics_descriptions.xlsx
   break:
     fetch_naics: UPDATE fixture SET A = '31111X' WHERE A = '311111'
@@ -124,7 +130,8 @@
 - name: a repeated code is refused
   risk: Census repeats a code and the published key is not unique
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
     fetch_naics: testdata/naics_descriptions.xlsx
   break:
     fetch_naics: INSERT INTO fixture (row, A, B, C) VALUES (39, '311111', 'Dog and Cat Food Manufacturing', NULL)
@@ -134,7 +141,8 @@
 - name: a code without a title is refused
   risk: a code publishes with no description, which the contract refuses only after the export
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
     fetch_naics: testdata/naics_descriptions.xlsx
   break:
     fetch_naics: UPDATE fixture SET B = NULL WHERE A = '311111'
@@ -144,6 +152,7 @@
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
     describe: testdata/described.json
     fetch_naics: testdata/naics_descriptions.xlsx

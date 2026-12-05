@@ -7,7 +7,9 @@
 - name: the fixture builds the labeler, product and package ladder
   risk: NDC publishes unfinished drugs, wrong 11-digit padding, broken parents, wrong labeler names or dropped fields
   fixtures: &fixtures
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
   checks:
@@ -90,7 +92,9 @@
 - name: generic name appears in brackets only where it differs from brand name
   risk: descriptions repeat identical brand and generic names as "X (X)"
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/same_generic.json
@@ -103,7 +107,9 @@
 - name: a blank brand name falls back to the generic name
   risk: a product with a blank brand name publishes with an empty or malformed description
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/blank_brand.json
@@ -116,7 +122,8 @@
 - name: a record count differing from meta.results.total is refused
   risk: a truncated openFDA dump publishes silently as a complete NDC directory
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/count_mismatch.json
@@ -126,7 +133,8 @@
 - name: an unparseable meta.last_updated is refused
   risk: openFDA changes last_updated format and NDC publishes with a broken release
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/bad_last_updated.json
@@ -136,7 +144,8 @@
 - name: a product NDC of an unknown layout is refused
   risk: a malformed product NDC pads to the wrong 9-digit key
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/bad_product_ndc.json
@@ -146,7 +155,8 @@
 - name: a missing package_ndc is refused
   risk: a packaging entry without a package_ndc is dropped or published with a NULL code
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/missing_pkg_ndc.json
@@ -156,7 +166,8 @@
 - name: a missing product_ndc is refused
   risk: a listing without a product_ndc is dropped or published with a NULL code
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/missing_prod_ndc.json
@@ -166,7 +177,8 @@
 - name: a package outside its product prefix is refused
   risk: a mismatched package NDC publishes under the wrong product parent
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/pkg_wrong_prod.json
@@ -176,7 +188,8 @@
 - name: two labeler codes that pad alike are refused
   risk: two distinct FDA labelers collide onto the same 5-digit padded code
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/twin_labeler.json
@@ -186,7 +199,8 @@
 - name: a labeler with no name on any listing is refused
   risk: a labeler publishes with a blank or NULL description
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/blank_labeler.json
@@ -196,7 +210,8 @@
 - name: an unparseable marketing_start_date is refused
   risk: openFDA changes date formatting and marketing dates silently turn NULL
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/bad_start_date.json
@@ -206,7 +221,8 @@
 - name: an unfinished listing marked finished trips the package date guard
   risk: unfinished drug records are inadvertently admitted to the NDC directory
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/unfinished_true.json
@@ -216,6 +232,7 @@
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
     describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip

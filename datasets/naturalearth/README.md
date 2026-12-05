@@ -66,13 +66,13 @@ The last step publishes the three tables into the open lake (<https://openlake.m
 
 ## Run
 
-Needs the `arc` binary, `duckdb` with its `spatial` extension (the `load` step installs it), `uv` (for the stamps and the checks), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The archives are about 210 KB and 780 KB, and the full run takes under a minute.
+Needs the `arc` binary, `duckdb` with its `spatial` extension (the `load` step installs it), `uv` (for the checks), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The archives are about 210 KB and 780 KB, and the full run takes under a minute.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 22 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 24 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -92,11 +92,13 @@ All 22 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 14 | `validate_countries_110m` | `op: finetype_validate@1` |
 | 15 | `validate_countries_50m` | `op: finetype_validate@1` |
 | 16 | `validate_country_names` | `op: finetype_validate@1` |
-| 17 | `emit_descriptors` | `op: uv@1` |
-| 18 | `stamp_countries_110m` | `op: uv@1` |
-| 19 | `stamp_countries_50m` | `op: uv@1` |
-| 20 | `stamp_country_names` | `op: uv@1` |
-| 21 | `check_before_publish` | `op: uv@1` |
-| 22 | `publish` | `op: ducklake_write@1` |
+| 17 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 18 | `emit_countries_50m` | `op: lake_descriptor@1` |
+| 19 | `emit_country_names` | `op: lake_descriptor@1` |
+| 20 | `stamp_countries_110m` | `op: parquet_export@1` |
+| 21 | `stamp_countries_50m` | `op: parquet_export@1` |
+| 22 | `stamp_country_names` | `op: parquet_export@1` |
+| 23 | `check_before_publish` | `op: uv@1` |
+| 24 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

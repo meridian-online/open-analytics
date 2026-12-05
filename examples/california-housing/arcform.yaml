@@ -16,7 +16,7 @@
 # written against.
 #
 # Produces: build/california_housing.parquet + datapackage.json
-name: california-housing
+name: california_housing
 engine: duckdb
 engine_version: ">=1.2"
 db: build/california_housing.db

@@ -11,7 +11,9 @@
 - name: the fixture builds HCPCS without modifiers, dental codes or CPT text
   risk: HCPCS publishes AMA CPT content, ADA dental codes, broken descriptions, wrong dates or mismatched quarterly URLs
   fixtures: &fixtures
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
   checks:
@@ -96,7 +98,8 @@
 - name: a null release date is refused
   risk: member_date emits no date and HCPCS publishes with a broken release string
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     date_hcpcs: testdata/hcpcs_date_null.json
@@ -106,7 +109,8 @@
 - name: an invalid release date is refused
   risk: an unparseable date string passes into HCPCS release metadata
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     date_hcpcs: testdata/hcpcs_date_bad.json
@@ -116,7 +120,8 @@
 - name: a code missing its first record is refused
   risk: a continuation line without a first record publishes a truncated or missing description
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     extract_hcpcs: testdata/missing_first_record.txt
@@ -126,7 +131,8 @@
 - name: a duplicate first record is refused
   risk: a code with two first records duplicates rows or drops one silently
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     extract_hcpcs: testdata/duplicate_first_record.txt
@@ -136,7 +142,8 @@
 - name: a malformed HCPCS code is refused
   risk: a record whose code is not one letter and four digits publishes as a key nothing joins to
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     extract_hcpcs: testdata/malformed_code.txt
@@ -146,7 +153,8 @@
 - name: the licence check refuses CPT-shaped text in the exported Parquet
   risk: AMA CPT text slips into a published HCPCS file without failing the run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_cpt_text.parquet
@@ -156,7 +164,8 @@
 - name: the licence check refuses a dental D-series code in the exported Parquet
   risk: an ADA CDT dental code slips into a published HCPCS file without failing the run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_dental_code.parquet
@@ -166,7 +175,8 @@
 - name: the licence check refuses a CPT cross-reference in the exported Parquet
   risk: an AMA CPT cross-reference slips into cross_reference_codes without failing the run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_cpt_xref.parquet
@@ -176,6 +186,7 @@
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
     describe: testdata/described.json
     fetch_hcpcs: testdata/hcpcs.zip

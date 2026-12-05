@@ -13,9 +13,9 @@
 # The shared code-list checks in ../../contracts/code_list/ run natively as `check:`
 # steps on every test; each rule's own refusal is proven in contracts/tests.yaml.
 #
-# The lake: every test gives emit_descriptors testdata/lake_descriptors.json, the open
-# lake's descriptors as `python scripts/emit_descriptor.py --all --bundle` emitted them,
-# so no test reads the network. check_before_publish holds the build against that bundle.
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/lake_descriptors.json, the open lake's descriptors as `arc lake
+# descriptor --all` writes them, and testdata/published/, this table's copy from it. check_before_publish holds the build against that bundle.
 # finetype infers a descriptor from the rows it reads, and on the fixture's rows it labels
 # some columns differently from the lake's descriptor of the full table (depth as a
 # boolean, gnis_code as a date), so the label check would fail on the fixture's own
@@ -39,7 +39,9 @@
 - name: the fixture builds the code list
   risk: a FIPS table published with Connecticut's codes, the Island Areas or the current flag wrong
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
@@ -97,7 +99,9 @@
 - name: a county only the Gazetteer lists is added
   risk: Census adds a county-equivalent in a later vintage and the table leaves it out, so current data fails to join
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     check_before_publish: testdata/check_before_publish.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
@@ -115,7 +119,8 @@
 - name: a changed state header is refused
   risk: Census reorders or renames the state file's columns and names or codes load into the wrong fields
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -127,7 +132,8 @@
 - name: a changed Gazetteer header is refused
   risk: Census changes the Gazetteer's columns and its GNIS codes or names are read from the wrong field
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -140,7 +146,8 @@
 - name: a malformed county code is refused
   risk: a county code that lost its leading zeros publishes as a key nothing joins to
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -152,7 +159,8 @@
 - name: a county whose state is missing is refused
   risk: counties publish under a parent code the table does not hold
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -164,7 +172,8 @@
 - name: a county renamed in the Gazetteer is refused
   risk: a county renamed in a later vintage publishes under its old ANSI name without anyone deciding which is right
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -177,7 +186,8 @@
 - name: a GNIS code that differs between the files is refused
   risk: a county publishes with a GNIS code one of Census's own files contradicts
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -190,7 +200,8 @@
 - name: a county abbreviation that differs from its state's is refused
   risk: county rows publish a state abbreviation that contradicts their own state's row
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -202,7 +213,8 @@
 - name: a Gazetteer county whose state is missing is refused
   risk: a county only the Gazetteer lists publishes under a state the table does not hold
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -217,7 +229,8 @@
 - name: a build carrying the lake's descriptor passes the check before publish
   risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
   fixtures:
-    emit_descriptors: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     describe: testdata/described.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
@@ -228,7 +241,8 @@
   fixtures:
     # census/naics_2022's level labelled representation.text.plain_text; fips.level is
     # representation.text.word.
-    emit_descriptors: testdata/lake_descriptors_disagreeing.json
+    build/lake_descriptors.json: testdata/lake_descriptors_disagreeing.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
     describe: testdata/described.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv

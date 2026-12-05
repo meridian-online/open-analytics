@@ -11,7 +11,7 @@
 # this recipe, compared when the recipe was written.
 #
 # Produces: build/penguins.parquet + datapackage.json
-name: palmer-penguins
+name: palmer_penguins
 engine: duckdb
 engine_version: ">=1.2"
 db: build/penguins.db

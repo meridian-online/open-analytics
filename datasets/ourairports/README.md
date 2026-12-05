@@ -23,7 +23,7 @@ OurAirports' airports that carry an ICAO code, the four-letter code air traffic 
 7. **check_code_list_*** — hold the Parquet to the shared code-list contract (`../../contracts/code_list/*.sql`, see `docs/code-lists.md`).
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the published `build/ourairports.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
-10. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 11. **publish** — upsert `library.ourairports` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `library/ourairports.parquet` (see *Publish*).
 
 Produces `build/ourairports.parquet`.
@@ -57,8 +57,8 @@ All 27 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 21 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
 | 22 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
 | 23 | `validate` | `op: finetype_validate@1` |
-| 24 | `emit_descriptors` | `op: uv@1` |
-| 25 | `stamp_descriptor` | `op: uv@1` |
+| 24 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 25 | `stamp_descriptor` | `op: parquet_export@1` |
 | 26 | `check_before_publish` | `op: uv@1` |
 | 27 | `publish` | `op: ducklake_write@1` |
 
@@ -114,4 +114,4 @@ The last step publishes `library.ourairports` into the open lake (<https://openl
 
 ## Run
 
-Needs the `arc` binary at a revision with `arc test` (arcform main from `c57f7bf`, the `ARC_REV` in `.github/workflows/descriptors.yml`, since every Protocol sets `on_descriptor_change`; no tagged release has it yet), `duckdb`, `uv` (for `check_code_list` and the stamp), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over OurAirports' three files takes under a minute; the tests take about five minutes.
+Needs the `arc` binary at a revision with `arc test` (arcform main from `c57f7bf`, the `ARC_REV` in `.github/workflows/descriptors.yml`, since every Protocol sets `on_descriptor_change`; no tagged release has it yet), `duckdb`, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over OurAirports' three files takes under a minute; the tests take about five minutes.

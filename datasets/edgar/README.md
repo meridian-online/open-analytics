@@ -32,7 +32,7 @@ freshness lever. The step DAG:
    than letting it through.
 3. **package** (`models/package.sql`) — add the search `corpus`, sort by
    `company_name`, write the terminal zstd Parquet.
-4. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+4. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 5. **publish** — upsert `sec.company_tickers_exchange` into the open lake on (`cik`, `ticker`), with its descriptor in the lake's `meta` schema and the readable copy at `sec/company_tickers_exchange.parquet` (see *Publish*).
 
 Produces `build/edgar.parquet`.
@@ -69,7 +69,7 @@ The last step publishes `sec.company_tickers_exchange` into the open lake (<http
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for the stamp), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`), plus `curl` for the fetch: `arc run`.
+Needs the `arc` binary, `duckdb`, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`), plus `curl` for the fetch: `arc run`.
 
 ## The step list
 
@@ -85,8 +85,8 @@ All 10 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 4 | `export_edgar` | `op: parquet_export@1` |
 | 5 | `describe` | `op: datapackage_describe@1` |
 | 6 | `validate` | `op: finetype_validate@1` |
-| 7 | `emit_descriptors` | `op: uv@1` |
-| 8 | `stamp_descriptor` | `op: uv@1` |
+| 7 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 8 | `stamp_descriptor` | `op: parquet_export@1` |
 | 9 | `check_before_publish` | `op: uv@1` |
 | 10 | `publish` | `op: ducklake_write@1` |
 

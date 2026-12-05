@@ -1,6 +1,6 @@
 -- Set up what ../../contracts/code_list/*.sql reads for hts.
 CREATE OR REPLACE VIEW contract_code_list AS
-SELECT * FROM read_parquet('build/hts.parquet');
+SELECT * FROM read_parquet('build/stage/hts.parquet');
 
 CREATE OR REPLACE TABLE contract_code_list_levels AS
 SELECT * FROM (VALUES
