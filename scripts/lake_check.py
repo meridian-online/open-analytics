@@ -80,8 +80,10 @@ such edit turn a real mismatch into "awaiting publish":
                     A difference no commit has reasoned about is dated never: main disagrees.
 
 Line dating reads HEAD's lines, so a checkout whose README.md or reasons file differs
-from HEAD, or a range git cannot follow, is dated by the whole file instead. The engine pin a table is held to is the one its stamp steps resolved in the
-Run that published it, read from the lake's run record (`manifest.json`'s `run.record`,
+from HEAD, or a range git cannot follow, is dated by the whole file instead. The engine pin a table is held to is the DuckDB that wrote its published Parquet in the
+Run that published it: the `duckdb==` its `stamp_descriptor.py` steps resolved, or, for
+a Run that stamped with arc's `parquet_export`, the DuckDB the record says arc links. It is
+read from the lake's run record (`manifest.json`'s `run.record`,
 a relative reference resolved against the manifest's URL); a mismatch is drift. A table
 whose record is missing or unreadable is held to its Protocol's `arcform.yaml` at HEAD
 instead, and a mismatch is sorted by when that file changed; the step summary names
@@ -615,10 +617,16 @@ def snapshot_pins(manifest: dict[str, Any], plain_url: str, manifest_source: str
             record = read_source(url)
             steps = record.get("steps") or []
             pins = []
+            linked = ((record.get("run") or {}).get("engine") or {}).get("duckdb")
             for step in steps:
                 resolved = step.get("resolved_with") or {}
                 if "stamp_descriptor" in str(resolved.get("script", "")):
                     pins.extend(dep for dep in resolved.get("deps") or [] if str(dep).startswith("duckdb=="))
+                # arc's own stamp: a parquet_export writing a descriptor into the footer.
+                # The DuckDB that wrote it is the one arc links, which the record states.
+                elif (step.get("op_ref") or {}).get("name") == "parquet_export" and resolved.get("descriptor"):
+                    if isinstance(linked, str) and linked.strip():
+                        pins.append(f"duckdb=={linked.strip().removeprefix('v')}")
         except (OSError, ValueError, AttributeError, TypeError) as exc:
             return Snapshot(None, f"its run record {url} could not be read: {exc}")
         if not pins:
