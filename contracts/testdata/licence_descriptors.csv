@@ -1,0 +1,3 @@
+package,raw
+alpha,"{""name"": ""alpha"", ""description"": ""The alpha code list."", ""licenses"": [{""name"": ""CC0-1.0"", ""path"": ""https://creativecommons.org/publicdomain/zero/1.0/""}]}"
+uk_list,"{""name"": ""uk_list"", ""description"": ""UK list. Source: Office for National Statistics licensed under the Open Government Licence v3.0."", ""licenses"": [{""name"": ""OGL-UK-3.0"", ""path"": ""https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"", ""x-attribution"": ""Source: Office for National Statistics licensed under the Open Government Licence v3.0.""}]}"

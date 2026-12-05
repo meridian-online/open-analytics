@@ -29,7 +29,7 @@ All three are registered in `../registry.json`. This directory holds their facet
 7. **check_titles_***, **check_crosswalk_*** — hold the title index and the crosswalk to their contracts (`../../contracts/titles/*.sql`, `../../contracts/crosswalk/*.sql`), each after `check_inputs_code_list` points both at the code list exported in the same Run and a `check_inputs_*` model points it at its exported table and the level ONS codes to: every title and every 2020 code must be a unit group in that code list.
 8. **validate** — gate each Parquet against its `<table>.schema.finetype.json`.
 9. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
-10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds each built descriptor to the frictionless reference implementation and to `scripts/check_descriptors.py`'s rules read against the local Parquet, and runs label agreement across the bundle; label agreement does not yet compare a per-table descriptor such as these. A failing check stops the run before publish.
+10. **check before publishing** — the `emit_*` steps (arc's `lake_descriptor@1`) read each published table's descriptor from the open lake to `build/published/`, which the stamp steps read to keep the lake's `created` when they write objects the lake already serves. Each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` enforce the licence rules. Data-to-descriptor checks and overrides enforcement already ran in the `describe_*` steps, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. Label agreement does not yet compare per-table descriptors. A failing check stops the run before publish.
 11. **publish** (`ducklake_write`) — write the three tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `ons/<table>.parquet`.
 
 Produces `build/soc_2020.parquet`, `build/soc_2020_titles.parquet` and `build/soc_2010_to_2020.parquet`.
@@ -64,13 +64,13 @@ The last step publishes the three tables into the open lake (<https://openlake.m
 
 ## Run
 
-Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The coding index is 3.5 MB of the 3.9 MB fetched, and the full run takes under a minute.
+Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. The coding index is 3.5 MB of the 3.9 MB fetched, and the full run takes under a minute.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 54 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 61 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -126,7 +126,14 @@ All 54 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 50 | `stamp_soc_2020` | `op: parquet_export@1` |
 | 51 | `stamp_soc_2020_titles` | `op: parquet_export@1` |
 | 52 | `stamp_soc_2010_to_2020` | `op: parquet_export@1` |
-| 53 | `check_before_publish` | `op: uv@1` |
-| 54 | `publish` | `op: ducklake_write@1` |
+| 53 | `validate_descriptor_soc_2020` | `op: frictionless_validate@1` |
+| 54 | `validate_descriptor_soc_2020_titles` | `op: frictionless_validate@1` |
+| 55 | `validate_descriptor_soc_2010_to_2020` | `op: frictionless_validate@1` |
+| 56 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 57 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 58 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 59 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 60 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 61 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

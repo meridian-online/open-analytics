@@ -9,7 +9,7 @@
   fixtures: &fixtures
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/usitc.hts.datapackage.json: testdata/published/usitc.hts.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_release_before: testdata/release_before.json
     fetch_hts: testdata/hts.json
     fetch_release_after: testdata/release_after.json

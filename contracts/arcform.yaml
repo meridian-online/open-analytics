@@ -1,7 +1,7 @@
 # Shared contract verification Protocol.
-# Runs every single-rule SQL check in code_list/, titles/ and crosswalk/ over the
-# fixture views in models/load.sql so `arc test` exercises each rule against passing
-# tables and one deliberate break per rule.
+# Runs every single-rule SQL check in code_list/, titles/, crosswalk/, licence/ and
+# label_agreement/ over the fixture views in models/load.sql so `arc test` exercises each
+# rule against passing inputs and one deliberate break per rule.
 name: contracts
 engine: duckdb
 engine_version: ">=2.0"
@@ -20,6 +20,16 @@ steps:
     sql: models/seed_crosswalk.sql
   - name: seed_crosswalk_shape
     sql: models/seed_crosswalk_shape.sql
+  - name: seed_licence_descriptors
+    sql: models/seed_licence_descriptors.sql
+  - name: seed_licence_notices
+    sql: models/seed_licence_notices.sql
+  - name: seed_label_packages
+    sql: models/seed_label_packages.sql
+  - name: seed_label_agreement
+    sql: models/seed_label_agreement.sql
+  - name: seed_label_involving
+    sql: models/seed_label_involving.sql
 
   - name: load
     sql: models/load.sql
@@ -30,6 +40,11 @@ steps:
       - build/title_level.csv
       - build/crosswalk.csv
       - build/crosswalk_shape.csv
+      - build/licence_descriptors.csv
+      - build/licence_notices.csv
+      - build/label_packages.csv
+      - build/label_agreement.csv
+      - build/label_involving.csv
     produces:
       - contract_code_list
       - contract_code_list_levels
@@ -37,6 +52,11 @@ steps:
       - contract_title_level
       - contract_crosswalk
       - contract_crosswalk_shape
+      - contract_licence_descriptors
+      - contract_licence_notices
+      - contract_label_packages
+      - contract_label_agreement
+      - contract_label_involving
 
   # ── Code-list contract checks ───────────────────────────────────────────────────
   - name: check_code_list_core_columns
@@ -175,3 +195,45 @@ steps:
     check: crosswalk/single_release.sql
     depends_on: [contract_crosswalk]
     risk: crosswalk mixes rows from more than one release
+
+  # ── Licence contract checks (rules 9 and 10) ────────────────────────────────────
+  - name: check_licence_identifier
+    check: licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  # ── Label agreement contract checks ─────────────────────────────────────────────
+  - name: check_label_agreement_inputs_valid
+    check: label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: label_agreement/open_differences.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: label_agreement/stale_reasons.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing

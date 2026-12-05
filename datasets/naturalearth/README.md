@@ -29,7 +29,7 @@ A map draws `countries_110m` or `countries_50m` with no spatial extension and no
 6. **describe** — emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
 7. **validate** — gate each Parquet against its `<table>.schema.finetype.json`.
 8. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
-9. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`, and `check_before_publish` holds each built descriptor to the frictionless reference implementation and to `scripts/check_descriptors.py`'s rules read against the local Parquet, and runs label agreement across the bundle; label agreement does not yet compare a per-table descriptor such as these. A failing check stops the run before publish.
+9. **check before publishing** — the `emit_*` steps read each table's published descriptor from the open lake to `build/published/`, each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` enforce the licence rules. Data-to-descriptor checks and overrides enforcement already ran in `describe_*`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. Label agreement does not yet compare per-table descriptors. A failing check stops the run before publish.
 10. **publish** (`ducklake_write`) — write the three tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `naturalearth/<table>.parquet`.
 
 Produces `build/countries_110m.parquet`, `build/countries_50m.parquet` and `build/country_names.parquet`, about 1.2 MB together, of which `countries_50m` is about 1 MB.
@@ -72,7 +72,7 @@ Needs the `arc` binary, `duckdb` with its `spatial` extension (the `load` step i
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 24 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -98,7 +98,14 @@ All 24 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 20 | `stamp_countries_110m` | `op: parquet_export@1` |
 | 21 | `stamp_countries_50m` | `op: parquet_export@1` |
 | 22 | `stamp_country_names` | `op: parquet_export@1` |
-| 23 | `check_before_publish` | `op: uv@1` |
-| 24 | `publish` | `op: ducklake_write@1` |
+| 23 | `validate_descriptor_countries_110m` | `op: frictionless_validate@1` |
+| 24 | `validate_descriptor_countries_50m` | `op: frictionless_validate@1` |
+| 25 | `validate_descriptor_country_names` | `op: frictionless_validate@1` |
+| 26 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 27 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 28 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 29 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 30 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 31 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

@@ -1,0 +1,44 @@
+-- Set up what ../../contracts/label_agreement/*.sql reads for edgar.
+-- Overlays this build's descriptor onto the open lake bundle (mapped from lake table
+-- names to single-table Protocol slugs through datasets/registry.json).
+CREATE OR REPLACE TABLE contract_label_involving AS
+SELECT 'edgar' AS package;
+
+CREATE OR REPLACE VIEW contract_label_packages AS
+WITH reg AS (
+  SELECT
+    json_extract_string(d, '$.schema') || '.' || json_extract_string(d, '$.name') AS table_name,
+    regexp_extract(json_extract_string(d, '$.protocol'), '^datasets/([^/]+)/arcform\.yaml$', 1) AS package,
+    count(*) OVER (PARTITION BY json_extract_string(d, '$.protocol')) AS tables_in_protocol
+  FROM (
+    SELECT unnest(from_json(json_extract(content::JSON, '$.datasets'), '["JSON"]')) AS d
+    FROM read_text('../../datasets/registry.json')
+  )
+  WHERE json_extract_string(d, '$.protocol') IS NOT NULL
+),
+bundle AS (
+  SELECT
+    CASE
+      WHEN NOT json_valid(content) OR json_type(content::JSON) <> 'OBJECT'
+        THEN error('build/lake_descriptors.json is not a JSON object')
+      ELSE content::JSON
+    END AS doc
+  FROM read_text('build/lake_descriptors.json')
+),
+from_lake AS (
+  SELECT
+    r.package,
+    json_extract(b.doc, '$."' || replace(replace(r.table_name, '\', '\\'), '"', '\"') || '"')::VARCHAR AS raw
+  FROM reg r, bundle b
+  WHERE r.tables_in_protocol = 1
+    AND r.package <> 'edgar'
+    AND list_contains(json_keys(b.doc), r.table_name)
+)
+SELECT 'edgar' AS package, content AS raw
+FROM read_text('build/datapackage.json')
+UNION ALL
+SELECT package, raw FROM from_lake;
+
+CREATE OR REPLACE VIEW contract_label_agreement AS
+SELECT content AS raw
+FROM read_text('../../datasets/label-agreement.json');

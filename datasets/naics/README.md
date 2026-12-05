@@ -19,7 +19,7 @@ freshness lever. The step DAG:
 2. **load** (`models/load.sql`) — read the workbook (DuckDB's `excel` extension) and build the ladder the code-list contract asks for ([`docs/code-lists.md`](../../docs/code-lists.md)): five levels, sector to national industry, read from the code's shape, each row's `parent_code` one level up (a subsector's parent is the sector whose range covers its first two digits, so 311 sits under 31-33), its `depth`, the code of each level above it, and `description_full`. It strips the trilateral-comparable `T` some titles carry and maps the placeholder `'null'` paragraph to a real NULL, and fails the run on a code of another shape, a repeated code, a missing title, or a row with no parent at the level above. The NAICS index and concordance run this model too, by relative path.
 3. **package** (`models/package.sql`) — add the search `corpus` in its place and hand off the terminal table: the contract's ten columns, then `title`, `definition` and the ancestor codes.
 4. **export, describe, check, validate** — the zstd Parquet ordered by `code`, its descriptor, the shared code-list contract checks (`../../contracts/code_list/*.sql`) and finetype's drift contract, all on the staged files under `build/stage/`.
-5. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which alone writes the published Parquet and descriptor and keeps the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+5. **check before publishing** — `emit_descriptors` writes every published table's descriptor, as the open lake holds it, to `build/lake_descriptors.json`. It runs before the stamp, which alone writes the published Parquet and descriptor and keeps the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 6. **publish** — upsert `census.naics_2022` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `census/naics_2022.parquet` (see *Publish*).
 
 Produces `build/naics.parquet`.
@@ -42,7 +42,7 @@ Needs the `arc` binary, `duckdb` (with the `excel` extension), `uv` (for the che
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 21 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -65,7 +65,17 @@ All 21 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 17 | `validate` | `op: finetype_validate@1` |
 | 18 | `emit_descriptors` | `op: lake_descriptor@1` |
 | 19 | `stamp_descriptor` | `op: parquet_export@1` |
-| 20 | `check_before_publish` | `op: uv@1` |
-| 21 | `publish` | `op: ducklake_write@1` |
+| 20 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 21 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 22 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 23 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 24 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 25 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 26 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 27 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 28 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 29 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 30 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 31 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

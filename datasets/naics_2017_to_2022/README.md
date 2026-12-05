@@ -23,14 +23,14 @@ The U.S. Census Bureau's own concordance from the 2017 North American Industry C
 7. **check_inputs**, **check_crosswalk_*** — hold the crosswalk to the shared edition crosswalk contract (`../../contracts/crosswalk/*.sql`, see `docs/code-lists.md`): every 2022 code a national industry of the code list, every 2017 code six digits, every pair present once, one release.
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the published `build/naics_2017_to_2022.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
-10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 11. **publish** — write `census.naics_2017_to_2022` into the open lake, with its descriptor in the lake's `meta` schema and the readable copy at `census/naics_2017_to_2022.parquet` (see *Publish*).
 
 Produces `build/naics_2017_to_2022.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 22 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 32 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -54,8 +54,18 @@ All 22 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 18 | `validate` | `op: finetype_validate@1` |
 | 19 | `emit_descriptors` | `op: lake_descriptor@1` |
 | 20 | `stamp_descriptor` | `op: parquet_export@1` |
-| 21 | `check_before_publish` | `op: uv@1` |
-| 22 | `publish` | `op: ducklake_write@1` |
+| 21 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 22 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 23 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 24 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 25 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 26 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 27 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 28 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 29 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 30 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 31 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 32 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 
@@ -104,4 +114,4 @@ The last step publishes `census.naics_2017_to_2022` into the open lake (<https:/
 
 ## Run
 
-Needs the `arc` binary at a revision with `arc test` (arcform main from `c57f7bf`, the `ARC_REV` in `.github/workflows/descriptors.yml`, since every Protocol sets `on_descriptor_change`; no tagged release has it yet), `duckdb`, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's two workbooks takes under a minute; the tests take under three minutes.
+Needs the `arc` binary at a revision with `arc test` (arcform main from `c57f7bf`, the `ARC_REV` in `.github/workflows/descriptors.yml`, since every Protocol sets `on_descriptor_change`; no tagged release has it yet), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's two workbooks takes under a minute; the tests take under three minutes.

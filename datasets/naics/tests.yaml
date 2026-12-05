@@ -12,12 +12,11 @@
 #
 # The lake: every test gives emit_descriptors' two files fixtures, testdata/lake_descriptors.json,
 # the open lake's descriptors, and testdata/published/, this table's copy from it, so no
-# test reads the network. finetype infers a descriptor from the
-# rows it reads, and on the fixture's 37 rows it can label columns differently from the
-# descriptor of the full table, so the tests that run describe on the fixture give
-# check_before_publish a stand-in report, and "a build carrying the lake's descriptor
-# passes the check before publish" runs the check for real, with describe's fixture the
-# descriptor of the full table, testdata/described.json.
+# test reads the network. finetype infers a descriptor from the rows it reads, and on the
+# fixture's 37 rows it can label columns differently from the descriptor of the full table,
+# so tests fixture `describe: testdata/described.json` (the lake's own descriptor of this
+# table), and `validate_descriptor`, `check_licence_*` and `check_label_agreement_*` run
+# for real on every pass case.
 #
 # The shared code-list checks in ../../contracts/code_list/ run natively as `check:`
 # steps on every test; each rule's own refusal is proven in contracts/tests.yaml.
@@ -27,7 +26,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_naics: testdata/naics_descriptions.xlsx
   checks:
     # Every row, at its level and depth.

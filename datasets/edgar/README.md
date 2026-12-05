@@ -32,7 +32,7 @@ freshness lever. The step DAG:
    than letting it through.
 3. **package** (`models/package.sql`) — add the search `corpus`, sort by
    `company_name`, write the terminal zstd Parquet.
-4. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+4. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 5. **publish** — upsert `sec.company_tickers_exchange` into the open lake on (`cik`, `ticker`), with its descriptor in the lake's `meta` schema and the readable copy at `sec/company_tickers_exchange.parquet` (see *Publish*).
 
 Produces `build/edgar.parquet`.
@@ -69,13 +69,13 @@ The last step publishes `sec.company_tickers_exchange` into the open lake (<http
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`), plus `curl` for the fetch: `arc run`.
+Needs the `arc` binary, `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`), plus `curl` for the fetch: `arc run`.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 10 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 20 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -87,7 +87,17 @@ All 10 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 6 | `validate` | `op: finetype_validate@1` |
 | 7 | `emit_descriptors` | `op: lake_descriptor@1` |
 | 8 | `stamp_descriptor` | `op: parquet_export@1` |
-| 9 | `check_before_publish` | `op: uv@1` |
-| 10 | `publish` | `op: ducklake_write@1` |
+| 9 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 10 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 11 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 12 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 13 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 14 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 15 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 16 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 17 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 18 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 19 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 20 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

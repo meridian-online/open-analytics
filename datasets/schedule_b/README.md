@@ -12,21 +12,20 @@ Schedule B, the U.S. Census Bureau's classification of exported goods: every ten
 
 `arc run` (arcform) executes `arcform.yaml`. One **Run** → one Dataset version. The step DAG:
 
-1. **fetch and extract** — Census's bulk file `sbsdf.zip` for the year, and `econcord.txt`, the export codes, out of it.
-2. **date** (`../../scripts/member_date.py`, shared with `../hcpcs`) — the date the zip records for `econcord.txt`, written to `build/econcord_date.json`. `archive_extract` does not set a member's date on the file it writes, so the date is read from the zip's own directory.
-3. **fetch the index** — the year's `index.html`, which holds the chapter titles and sections.
-4. **fetch USITC** — `currentRelease`, the whole HTS as one JSON export, and `currentRelease` again, as the HTS Protocol does, so `load` can fail a run whose revision changed mid-download.
-5. **outline** (`../hts/models/outline.sql`) — the HTS Protocol's own file: USITC's rows as an outline, with the text for every 2, 4, 6, 8 and 10-digit prefix.
-6. **load** (`models/load.sql`) — read `econcord.txt` by fixed positions, the chapter titles and sections from the index, and build the ladder, its text and `description_full`. It holds the edition guard (below).
-7. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
-8. **export** — write the unstamped zstd Parquet to `build/stage/`, ordered by `code`.
-9. **describe** — emit the staged descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-10. **measure_naics_join** / **check_naics_join** — measure the NAICS join against the fetched `census/naics_2022` snapshot (recorded in the Run record alongside the input asset hashes) and fail the Run if no commodity line matches.
-11. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the Parquet to the shared code-list contract: the core columns, a parent one level up for every row, `depth` as the level's position.
-12. **validate** — gate the Parquet against `schema.finetype.json`.
-13. **stamp_descriptor** — write the finished descriptor into the Parquet's footer, and write the published `build/schedule_b.parquet` and `build/datapackage.json`. It is the only writer of both.
-14. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
-15. **publish** — upsert `census.schedule_b` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `census/schedule_b.parquet` (see *Publish*).
+1. **fetch and extract** — Census's bulk file `sbsdf.zip` for the year, extracting `econcord.txt` and recording its zip-recorded local date (`build/econcord_date.json`) via `archive_extract@1`'s `dates` option.
+2. **fetch the index** — the year's `index.html`, which holds the chapter titles and sections.
+3. **fetch USITC** — `currentRelease`, the whole HTS as one JSON export, and `currentRelease` again, as the HTS Protocol does, so `load` can fail a run whose revision changed mid-download.
+4. **outline** (`../hts/models/outline.sql`) — the HTS Protocol's own file: USITC's rows as an outline, with the text for every 2, 4, 6, 8 and 10-digit prefix.
+5. **load** (`models/load.sql`) — read `econcord.txt` by fixed positions, the chapter titles and sections from the index, and build the ladder, its text and `description_full`. It holds the edition guard (below).
+6. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
+7. **export** — write the unstamped zstd Parquet to `build/stage/`, ordered by `code`.
+8. **describe** — emit the staged descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
+9. **measure_naics_join** / **check_naics_join** — measure the NAICS join against the fetched `census/naics_2022` snapshot (recorded in the Run record alongside the input asset hashes) and fail the Run if no commodity line matches.
+10. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the Parquet to the shared code-list contract: the core columns, a parent one level up for every row, `depth` as the level's position.
+11. **validate** — gate the Parquet against `schema.finetype.json`.
+12. **stamp_descriptor** — write the finished descriptor into the Parquet's footer, and write the published `build/schedule_b.parquet` and `build/datapackage.json`. It is the only writer of both.
+13. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
+14. **publish** — upsert `census.schedule_b` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `census/schedule_b.parquet` (see *Publish*).
 
 Produces `build/schedule_b.parquet`.
 
@@ -75,46 +74,55 @@ The last step publishes `census.schedule_b` into the open lake (<https://openlak
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for its two Python steps, `date_schedule_b` and `check_before_publish`) and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. A cold run, with USITC's 12.6 MB export, takes about a minute.
+Needs the `arc` binary, `duckdb`, `uv` (for `frictionless_validate@1`) and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. A cold run, with USITC's 12.6 MB export, takes about a minute.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 40 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
 | 1 | `fetch_schedule_b` | `op: http_fetch@1` |
 | 2 | `extract_schedule_b` | `op: archive_extract@1` |
-| 3 | `date_schedule_b` | `op: uv@1` |
-| 4 | `fetch_index` | `op: http_fetch@1` |
-| 5 | `fetch_release_before` | `op: http_fetch@1` |
-| 6 | `fetch_hts` | `op: http_fetch@1` |
-| 7 | `fetch_release_after` | `op: http_fetch@1` |
-| 8 | `fetch_naics` | `op: http_fetch@1` |
-| 9 | `outline` | `sql: ../hts/models/outline.sql` |
-| 10 | `load` | `sql: models/load.sql` |
-| 11 | `package` | `sql: models/package.sql` |
-| 12 | `export_schedule_b` | `op: parquet_export@1` |
-| 13 | `describe` | `op: datapackage_describe@1` |
-| 14 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 15 | `measure_naics_join` | `measure: measures/naics_join.sql` |
-| 16 | `check_naics_join` | `check: checks/naics_join.sql` |
-| 17 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 18 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
-| 19 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
-| 20 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
-| 21 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
-| 22 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
-| 23 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
-| 24 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
-| 25 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
-| 26 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
-| 27 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
-| 28 | `validate` | `op: finetype_validate@1` |
-| 29 | `stamp_descriptor` | `op: parquet_export@1` |
-| 30 | `check_before_publish` | `op: uv@1` |
-| 31 | `publish` | `op: ducklake_write@1` |
+| 3 | `fetch_index` | `op: http_fetch@1` |
+| 4 | `fetch_release_before` | `op: http_fetch@1` |
+| 5 | `fetch_hts` | `op: http_fetch@1` |
+| 6 | `fetch_release_after` | `op: http_fetch@1` |
+| 7 | `fetch_naics` | `op: http_fetch@1` |
+| 8 | `outline` | `sql: ../hts/models/outline.sql` |
+| 9 | `load` | `sql: models/load.sql` |
+| 10 | `package` | `sql: models/package.sql` |
+| 11 | `export_schedule_b` | `op: parquet_export@1` |
+| 12 | `describe` | `op: datapackage_describe@1` |
+| 13 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 14 | `measure_naics_join` | `measure: measures/naics_join.sql` |
+| 15 | `check_naics_join` | `check: checks/naics_join.sql` |
+| 16 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 17 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 18 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 19 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 20 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 21 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 22 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 23 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 24 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 25 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 26 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 27 | `validate` | `op: finetype_validate@1` |
+| 28 | `stamp_descriptor` | `op: parquet_export@1` |
+| 29 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 30 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 31 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 32 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 33 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 34 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 35 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 36 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 37 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 38 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 39 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 40 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

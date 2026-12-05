@@ -129,7 +129,7 @@ declared with incompatible types, or a row count in the catalogue above that
 disagrees with the object that row links to. Foreign keys resolve across every package in
 this repository, so the cross-package references described above are checked
 rather than skipped. A constraint keyword the script does not evaluate is an
-error, not a pass. It runs in two places, since no descriptor is committed: before each publish, in the Protocol's own Run (`scripts/check_before_publish.py`), on the built descriptor against the Parquet just built; and in the lake check, on every descriptor emitted from the lake against the object served.
+error, not a pass. Before each publish, `datapackage_describe@1` holds each built descriptor to its Parquet (fields, types, constraints and keys), `frictionless_validate@1` validates it through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and cross-package label agreement; in the weekly lake check, `scripts/check_descriptors.py` checks every descriptor emitted from the lake against the object served.
 
 The self-described half is checked by the same rules: a footer descriptor that
 disagrees with the stored copy, declares a field the file does not have,
@@ -292,7 +292,7 @@ constraint the sidecar held at `--base` (default `origin/main`) that the descrip
 longer carries unless the sidecar was moved to the new value in the same change, and it
 lists every field that changed — columns added or removed, each `constraints` key,
 `x-finetype-confidence` — whether or not it refuses. It reads the predecessor from git
-rather than from the published object's footer because a restamp moves the footer. With no descriptor committed, its refusal runs before each publish, in `scripts/check_before_publish.py`: the built descriptor against the sidecar as it stood at the last commit before the lake table's `created`, which is why that check needs the full git history. The lake check holds each stored descriptor to the constraints `HEAD`'s sidecar declares.
+rather than from the published object's footer because a restamp moves the footer. Before each publish, `datapackage_describe@1` refuses any overrides entry it did not apply and marks curated constraint keys with `x-curated-constraints`, and `ducklake_write@1` under `on_descriptor_change: fail` refuses dropping a marked constraint against the lake's stored descriptor, needing no git history. The lake check still runs `scripts/check_constraint_ratchet.py` to hold each stored descriptor to `HEAD`'s sidecar.
 
 ```sh
 pip install duckdb pyyaml

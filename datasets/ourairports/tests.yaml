@@ -18,22 +18,20 @@
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
 # network: testdata/lake_descriptors.json, the open lake's descriptors as `arc lake
-# descriptor --all` writes them, and testdata/published/, this table's copy from it. check_before_publish holds the build against that bundle.
+# descriptor --all` writes them, and testdata/published/, this table's copy from it.
 # finetype infers a descriptor from the rows it reads, and on the fixture's rows it labels
 # some columns differently from the lake's descriptor of the full table (iso_region as a
-# country, and home_link with a pattern the lake's descriptor does not declare), so the
-# label check would fail on the fixture's own descriptor. The tests that run describe on
-# the fixture therefore give check_before_publish its fixture too, a stand-in report, and
-# "a build carrying the lake's descriptor passes the check before publish" runs the check
-# for real: describe's fixture there is the lake's own descriptor of this table,
-# testdata/described.json, which the stamp writes into the Parquet built from the fixture.
+# country, and home_link with a pattern the lake's descriptor does not declare), so tests
+# fixture `describe: testdata/described.json` (the lake's own descriptor of this table),
+# and `validate_descriptor`, `check_licence_*` and `check_label_agreement_*` run for real
+# on every pass case.
 
 - name: the fixture builds the code list
   risk: an ICAO list published with airports missing, IATA codes republished, or names, countries or regions wrong
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_release_before: testdata/commit.json
     fetch_tree: testdata/tree.json
     fetch_airports: testdata/airports.csv
@@ -122,7 +120,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_release_before: testdata/commit.json
     fetch_tree: testdata/tree.json
     fetch_airports: testdata/airports.csv
@@ -141,7 +139,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_release_before: testdata/commit_with_folder.json
     fetch_tree: testdata/tree_with_folder.json
     fetch_airports: testdata/airports.csv

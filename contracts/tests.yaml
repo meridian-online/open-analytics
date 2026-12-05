@@ -1,9 +1,9 @@
-# Tests for the shared code-list, title-index and edition-crosswalk SQL contracts.
-# Run by `arc test` from this folder. Every contract rule is proven able to pass on valid
-# tables and to fail when broken.
+# Tests for the shared code-list, title-index, edition-crosswalk, licence and
+# label-agreement SQL contracts. Run by `arc test` from this folder. Every contract rule
+# is proven able to pass on valid inputs and to fail when broken.
 
-- name: valid tables pass all three contracts
-  risk: a conforming code list, title index or crosswalk is refused by the shared contracts
+- name: valid tables and descriptors pass all five contracts
+  risk: conforming code lists, title indexes, crosswalks or descriptors are refused by the shared contracts
   fixtures: &fixtures
     seed_code_list: testdata/code_list.csv
     seed_code_list_levels: testdata/code_list_levels.csv
@@ -11,6 +11,11 @@
     seed_title_level: testdata/title_level.csv
     seed_crosswalk: testdata/crosswalk.csv
     seed_crosswalk_shape: testdata/crosswalk_shape.csv
+    seed_licence_descriptors: testdata/licence_descriptors.csv
+    seed_licence_notices: testdata/licence_notices.csv
+    seed_label_packages: testdata/label_packages.csv
+    seed_label_agreement: testdata/label_agreement.csv
+    seed_label_involving: testdata/label_involving.csv
 
 - name: extra columns after the core columns pass
   risk: a title index carrying dataset-specific columns after the seven core columns is refused
@@ -21,6 +26,11 @@
     seed_title_level: testdata/title_level.csv
     seed_crosswalk: testdata/crosswalk.csv
     seed_crosswalk_shape: testdata/crosswalk_shape.csv
+    seed_licence_descriptors: testdata/licence_descriptors.csv
+    seed_licence_notices: testdata/licence_notices.csv
+    seed_label_packages: testdata/label_packages.csv
+    seed_label_agreement: testdata/label_agreement.csv
+    seed_label_involving: testdata/label_involving.csv
 
 # ── Code-list contract refusals ───────────────────────────────────────────────────
 - name: code list core columns out of order is refused
@@ -352,3 +362,282 @@
     seed_crosswalk: UPDATE fixture SET release = '2018-01' WHERE from_code = '11-1021'
   expect:
     fails_with: "check 'check_crosswalk_single_release' failed"
+
+# ── Licence contract refusals and passes ──────────────────────────────────────────
+- name: descriptor with no licenses list is refused
+  risk: a descriptor with no licence identifier publishes
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = '{"name": "alpha", "description": "No licence."}'
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_licence_identifier' failed"
+
+- name: licence entry with blank name is refused
+  risk: a licence entry carrying a blank name passes as an identifier
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = '{"name": "alpha", "description": "Blank.", "licenses": [{"name": "   "}]}'
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_licence_identifier' failed"
+
+- name: noncommercial licence naming only the licence in description is refused
+  risk: a NonCommercial descriptor publishes without stating its commercial-use restriction
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = '{"name": "alpha", "description": "Licensed under CC-BY-NC-SA-4.0 (Attribution-NonCommercial-ShareAlike).", "licenses": [{"name": "CC-BY-NC-SA-4.0"}]}'
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_licence_noncommercial_restriction' failed"
+
+- name: noncommercial licence stating commercial restriction in one sentence passes
+  risk: a valid NonCommercial restriction sentence is wrongly refused
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = '{"name": "alpha", "description": "Licensed under CC-BY-NC-SA-4.0. Commercial use is not permitted.", "licenses": [{"name": "CC-BY-NC-SA-4.0"}]}'
+      WHERE package = 'alpha'
+
+- name: licence notices table with unknown requirement key is refused
+  risk: a typo in licence-notices.json is ignored instead of failing the run
+  fixtures: *fixtures
+  break:
+    seed_licence_notices: >-
+      UPDATE fixture SET raw = '{"CC0-1.0": {"clause": "Public domain.", "typo": true}, "OGL-UK-3.0": {"clause": "OGL", "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/", "attribution": true, "names_licence": "Open Government Licence v3.0"}}'
+  expect:
+    fails_with: "check 'check_licence_notices_table' failed"
+
+- name: licence notices table with non-boolean flag is refused
+  risk: a string flag in licence-notices.json reads as truthy or falsy silently
+  fixtures: *fixtures
+  break:
+    seed_licence_notices: >-
+      UPDATE fixture SET raw = '{"CC0-1.0": {"clause": "Public domain.", "attribution": "yes"}, "OGL-UK-3.0": {"clause": "OGL", "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/", "attribution": true, "names_licence": "Open Government Licence v3.0"}}'
+  expect:
+    fails_with: "check 'check_licence_notices_table' failed"
+
+- name: unknown licence identifier is refused by notice check
+  risk: a descriptor under an unread licence publishes before anyone adds its notice rules
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = '{"name": "alpha", "description": "Unknown.", "licenses": [{"name": "MIT"}]}'
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_licence_notice' failed"
+
+- name: wrong licence path on OGL descriptor is refused
+  risk: an OGL descriptor publishes pointing at the wrong licence URL
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = replace(raw, 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/', 'https://example.invalid/ogl')
+      WHERE package = 'uk_list'
+  expect:
+    fails_with: "check 'check_licence_notice' failed"
+
+- name: OGL descriptor whose description omits x-attribution verbatim is refused
+  risk: attribution appears only in licenses[] and is missing from the table comment
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = replace(raw, 'UK list. Source: Office for National Statistics licensed under the Open Government Licence v3.0.', 'UK list.')
+      WHERE package = 'uk_list'
+  expect:
+    fails_with: "check 'check_licence_notice' failed"
+
+- name: package-level x-attribution does not satisfy entry notice check
+  risk: an attribution key placed at package level passes instead of sitting on its licence entry
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = '{"name": "uk_list", "description": "UK list. Source: Office for National Statistics licensed under the Open Government Licence v3.0.", "x-attribution": "Source: Office for National Statistics licensed under the Open Government Licence v3.0.", "licenses": [{"name": "OGL-UK-3.0", "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"}]}'
+      WHERE package = 'uk_list'
+  expect:
+    fails_with: "check 'check_licence_notice' failed"
+
+- name: CC-BY-4.0 descriptor missing x-changes is refused
+  risk: a CC-BY-4.0 dataset publishes without stating what was changed
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = '{"name": "alpha", "description": "Data © Example, CC BY 4.0.", "licenses": [{"name": "CC-BY-4.0", "path": "https://creativecommons.org/licenses/by/4.0/", "x-attribution": "Data © Example, CC BY 4.0."}]}'
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_licence_notice' failed"
+
+- name: Unicode-3.0 descriptor missing licence text marker is refused
+  risk: a Unicode dataset publishes without carrying the full Unicode License v3 text
+  fixtures: *fixtures
+  break:
+    seed_licence_descriptors: >-
+      UPDATE fixture SET raw = '{"name": "alpha", "description": "CLDR © Unicode, Inc., Unicode License v3.", "licenses": [{"name": "Unicode-3.0", "path": "https://www.unicode.org/license.txt", "x-attribution": "CLDR © Unicode, Inc., Unicode License v3.", "x-licence-text": "short text"}]}'
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_licence_notice' failed"
+
+# ── Label agreement contract refusals and passes ──────────────────────────────────
+- name: empty label-agreement package list is refused
+  risk: an empty package sweep passes silently
+  fixtures: *fixtures
+  break:
+    seed_label_packages: DELETE FROM fixture
+  expect:
+    fails_with: "check 'check_label_agreement_inputs_valid' failed"
+
+- name: duplicate field name across resources in one package is refused
+  risk: an ambiguous <package>.<field> identifier is silently accepted
+  fixtures: *fixtures
+  break:
+    seed_label_packages: >-
+      UPDATE fixture SET raw = '{"name": "alpha", "resources": [{"name": "r1", "schema": {"fields": [{"name": "code", "type": "string"}]}}, {"name": "r2", "schema": {"fields": [{"name": "code", "type": "string"}]}}]}'
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_label_agreement_inputs_valid' failed"
+
+- name: reason naming both concept and field is refused
+  risk: a malformed reason entry is ignored instead of failing
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "a", "field": "b", "property": "type", "values": {"alpha.code": "string", "beta.code": "integer"}, "reason": "bad"}]}'
+  expect:
+    fails_with: "check 'check_label_agreement_inputs_valid' failed"
+
+- name: reason omitting the reason text key is refused
+  risk: an entry without a reason sentence silences a difference
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "a", "property": "type", "values": {"alpha.code": "string", "beta.code": "integer"}}]}'
+  expect:
+    fails_with: "check 'check_label_agreement_inputs_valid' failed"
+
+- name: index-form correction pointer is refused
+  risk: a positional pointer that shifts when fields are inserted is accepted
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Two vs four."}], "corrections": [{"package": "alpha", "pointer": "resources[0].schema", "verdict": "wrong", "declares": "a", "becomes": "b", "blocked_on": "republish", "reason": "bad pointer"}]}'
+  expect:
+    fails_with: "check 'check_label_agreement_inputs_valid' failed"
+
+- name: open concept difference with no reason is refused
+  risk: a constraint disagreement on a shared concept publishes unexamined
+  fixtures: *fixtures
+  break:
+    seed_label_packages: >-
+      UPDATE fixture SET raw = replace(raw, '"pattern": "^[0-9]{2}$"', '"pattern": "^[0-9]{4}$"')
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_label_agreement_open_differences' failed"
+
+- name: open field-name label disagreement is refused
+  risk: relabelling a shared column name silences the concept check
+  fixtures: *fixtures
+  break:
+    seed_label_packages: >-
+      UPDATE fixture SET raw = replace(raw, '"representation.text.plain_text"', '"representation.text.word"')
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_label_agreement_open_differences' failed"
+
+- name: relabelling a shared field to unknown is still refused
+  risk: dropping a shared column to unknown buys silence
+  fixtures: *fixtures
+  break:
+    seed_label_packages: >-
+      UPDATE fixture SET raw = replace(raw, '"representation.text.plain_text"', '"unknown"')
+      WHERE package = 'alpha'
+  expect:
+    fails_with: "check 'check_label_agreement_open_differences' failed"
+
+- name: awaiting reason naming an unpublished sibling closes the difference on present members
+  risk: two lists merged with a shared reason cannot publish one before the other
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4, "gamma.code": 6}, "reason": "Three lengths; gamma not published yet."}], "corrections": []}'
+
+- name: awaiting reason whose present member moved off its pin does not close the difference
+  risk: an awaiting reason hides a live disagreement on a present package
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 9, "beta.code": 4, "gamma.code": 6}, "reason": "Wrong pin for alpha."}], "corrections": []}'
+  expect:
+    fails_with: "check 'check_label_agreement_open_differences' failed"
+
+- name: stale reason involving the built package is refused
+  risk: a pinned reason whose values no longer match stays silent
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Current."}, {"field": "description", "property": "x-finetype-label", "values": {"alpha.description": "representation.text.plain_text", "beta.description": "representation.text.word"}, "reason": "Stale."}], "corrections": []}'
+  expect:
+    fails_with: "check 'check_label_agreement_stale_reasons' failed"
+
+- name: duplicate reason involving the built package is refused as stale
+  risk: a pasted duplicate reason stays unflagged
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "First."}, {"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Duplicate."}], "corrections": []}'
+  expect:
+    fails_with: "check 'check_label_agreement_stale_reasons' failed"
+
+- name: stale reason and open difference not involving the built package are left to the lake check
+  risk: another Protocol's unpublished or drifted difference blocks this Protocol from publishing
+  fixtures: *fixtures
+  break:
+    seed_label_packages: >-
+      INSERT INTO fixture VALUES ('gamma', '{"name": "gamma", "resources": [{"name": "gamma", "schema": {"fields": [{"name": "other", "type": "string", "x-finetype-label": "representation.text.word"}, {"name": "only_beta_gamma", "type": "string", "x-finetype-label": "representation.text.word"}]}}]}')
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Current."}, {"field": "other", "property": "x-finetype-label", "values": {"beta.other": "a", "gamma.other": "b"}, "reason": "Stale but does not involve alpha."}], "corrections": [{"package": "beta", "pointer": "resources[name=beta].schema.fields[name=missing]", "verdict": "wrong", "declares": "a", "becomes": "b", "blocked_on": "republish", "reason": "Lapsed on beta only."}]}'
+
+- name: live correction on the built package passes corrections check
+  risk: a live pinned correction on package description is wrongly refused
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Current."}], "corrections": [{"package": "alpha", "pointer": "description", "verdict": "wrong", "declares_contains": "Alpha package", "blocked_on": "republish", "reason": "Wording fix pending."}]}'
+
+- name: landed correction on the built package is refused
+  risk: a correction whose fix already landed stays in label-agreement.json
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Current."}], "corrections": [{"package": "alpha", "pointer": "resources[name=alpha].schema.fields[name=code].constraints.maxLength", "verdict": "wrong", "declares": 4, "becomes": 2, "blocked_on": "republish", "reason": "Already landed at 2."}]}'
+  expect:
+    fails_with: "check 'check_label_agreement_corrections' failed"
+
+- name: moved correction on the built package is refused
+  risk: a correction pinned to a value the package no longer declares stays silent
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Current."}], "corrections": [{"package": "alpha", "pointer": "resources[name=alpha].schema.fields[name=code].constraints.maxLength", "verdict": "right", "declares": 9, "disagrees": "beta", "blocked_on": "beta republish", "reason": "Moved away from 9."}]}'
+  expect:
+    fails_with: "check 'check_label_agreement_corrections' failed"
+
+- name: landed substring correction on the built package is refused
+  risk: a declares_contains correction stays after the pinned phrase is gone
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Current."}], "corrections": [{"package": "alpha", "pointer": "description", "verdict": "wrong", "declares_contains": "phrase already removed", "blocked_on": "republish", "reason": "Phrase gone."}]}'
+  expect:
+    fails_with: "check 'check_label_agreement_corrections' failed"
+
+- name: unresolved correction pointer on the built package is refused
+  risk: a correction pointing at a renamed or deleted field passes silently
+  fixtures: *fixtures
+  break:
+    seed_label_agreement: >-
+      UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Current."}], "corrections": [{"package": "alpha", "pointer": "resources[name=alpha].schema.fields[name=no_such_field].type", "verdict": "wrong", "declares": "string", "becomes": "integer", "blocked_on": "republish", "reason": "Missing field."}]}'
+  expect:
+    fails_with: "check 'check_label_agreement_corrections' failed"

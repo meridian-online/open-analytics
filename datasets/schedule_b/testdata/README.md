@@ -7,6 +7,6 @@ Fixtures for `arc test`:
 - `release_before.json`, `release_after.json`: matching `currentRelease` responses (`2026HTSRev22`).
 - `index.html`, `index_2027.html`, `index_no_year.html`: reduced Census index pages for 2026, 2027 (edition mismatch) and no-year refusal tests.
 - `naics_2022.parquet`: cut-down `census/naics_2022` codes for the NAICS join measure and check.
-- `lake_descriptors.json`, `described.json`, `check_before_publish.json`: lake bundle and pre-publish stand-in fixtures.
+- `lake_descriptors.json`, `described.json`: lake bundle and described descriptor fixtures.
 
 - `published/<schema.table>.datapackage.json`: stands in for `emit_descriptors`' `out`, the table's finished descriptor as the lake holds it, which the stamp step carries `created` from. It is that table's entry in `lake_descriptors.json`, copied out. Its `hash` is the published file's, which a build of the fixture's rows never matches, so the stamp keeps the `created` that `describe` wrote.

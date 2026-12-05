@@ -10,7 +10,7 @@
   fixtures: &fixtures
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index.html
     fetch_release_before: testdata/release_before.json
@@ -183,7 +183,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index_2027.html
     fetch_release_before: testdata/release_before.json
@@ -208,7 +208,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index_no_year.html
     fetch_release_before: testdata/release_before.json
@@ -255,7 +255,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index.html
     fetch_release_before: testdata/release_before.json

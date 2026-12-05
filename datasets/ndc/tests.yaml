@@ -10,7 +10,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
   checks:
     # Finished drugs only: 5 labelers, 5 products, 12 packages.
@@ -95,7 +94,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/same_generic.json
   checks:
@@ -110,7 +108,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/blank_brand.json
   checks:
@@ -124,7 +121,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/count_mismatch.json
   expect:
@@ -135,7 +132,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/bad_last_updated.json
   expect:
@@ -146,7 +143,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/bad_product_ndc.json
   expect:
@@ -157,7 +154,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/missing_pkg_ndc.json
   expect:
@@ -168,7 +165,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/missing_prod_ndc.json
   expect:
@@ -179,7 +176,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/pkg_wrong_prod.json
   expect:
@@ -190,7 +187,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/twin_labeler.json
   expect:
@@ -201,7 +198,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/blank_labeler.json
   expect:
@@ -212,7 +209,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/bad_start_date.json
   expect:
@@ -223,7 +220,7 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/fda.ndc.datapackage.json: testdata/published/fda.ndc.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    describe: testdata/described.json
     fetch_ndc: testdata/ndc.zip
     extract_ndc: testdata/unfinished_true.json
   expect:

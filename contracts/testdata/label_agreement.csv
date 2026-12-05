@@ -1,0 +1,2 @@
+raw
+"{""reasons"": [{""concept"": ""representation.identifier.numeric_code"", ""property"": ""constraints.maxLength"", ""values"": {""alpha.code"": 2, ""beta.code"": 4}, ""reason"": ""Alpha codes are two digits and beta codes are four.""}], ""corrections"": []}"
