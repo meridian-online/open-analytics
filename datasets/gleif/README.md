@@ -25,8 +25,10 @@ freshness lever. The step DAG:
    `initial_registration`, `next_renewal`); slice the two ISO timestamps to plain
    dates. The register's own values pass through verbatim. Only the newest CSV is
    read, since unzipping a later day's file leaves the earlier one beside it.
-3. **package** (`models/package.sql`) — add the search `corpus`, sort by
-   `country, legal_name` for row-group pruning, write the terminal zstd Parquet.
+3. **package** (`models/package.sql`) — add the search `corpus`; `export_gleif` writes
+   the terminal zstd Parquet sorted by `lei`, so a lookup of one LEI over https reads
+   one row group rather than the whole `lei` column (about 5.6 MB against 55.9 MB, at
+   the cost of a file about 16% larger and no row-group pruning on `country`).
 4. **search** (`models/search.sql`) and **export_search** — build the search index the website's typeahead reads: one row per word token of each entity's legal name and city, with the entity's identity columns, written sorted by token in 20,000-row groups so a prefix scan reads about one group.
 5. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
 6. **publish** — upsert `gleif.lei` into the open lake on `lei`, with its descriptor in the lake's `meta` schema, the readable copy at `gleif/lei.parquet` and the search index at `gleif/lei/search.parquet` (see *Publish*).

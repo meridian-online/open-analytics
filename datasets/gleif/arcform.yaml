@@ -78,14 +78,19 @@ steps:
   # ── Export: write the terminal Parquet the publish seam consumes ─────────────────
   # parquet_export replaces package.sql's old `COPY … (COMPRESSION zstd)` — a first-class
   # produced asset the engine orders + stale-propagates. The TOTAL order_by (lei is
-  # unique) makes the bytes reproducible for a given golden-copy snapshot.
+  # unique) makes the bytes reproducible for a given golden-copy snapshot. Sorting on
+  # lei gives each row group a narrow lei range, so a reader looking up one LEI over
+  # https reads one row group rather than the whole lei column: measured in DuckDB-Wasm
+  # on a rewrite of the published file, 5.6 MB in 6 requests against 55.9 MB in 103
+  # when sorted by country and name. The file grows about 16% (country and name
+  # compress less), and a filter on country no longer skips row groups.
   - name: export_gleif
     op: parquet_export@1
     with:
       input: gleif_out
       dest: build/stage/gleif.parquet
       compression: zstd
-      order_by: "country, legal_name, lei"
+      order_by: "lei"
 
   # ── Describe: EMIT the descriptor from the built Parquet ────────────────────────
   # finetype types every column nominations.finetype.json does not declare;
