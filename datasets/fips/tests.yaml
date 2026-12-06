@@ -15,26 +15,19 @@
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
 # network: testdata/lake_descriptors.json, the open lake's descriptors as `arc lake
-# descriptor --all` writes them, and testdata/published/, this table's copy from it. check_before_publish holds the build against that bundle.
+# descriptor --all` writes them, and testdata/published/, this table's copy from it.
+# Pre-publish validation runs natively in-engine: `validate_descriptor`
+# (`frictionless_validate@1`), the shared licence `check:` steps (`contracts/licence/`),
+# and the shared label-agreement `check:` steps (`contracts/label_agreement/`).
 # finetype infers a descriptor from the rows it reads, and on the fixture's rows it labels
 # some columns differently from the lake's descriptor of the full table (depth as a
-# boolean, gnis_code as a date), so the label check would fail on the fixture's own
-# descriptor. The tests that run describe on the fixture therefore give
-# check_before_publish its fixture too, a stand-in report, and "a build carrying the
-# lake's descriptor passes the check before publish" runs the check for real: describe's
-# fixture there is the lake's own descriptor of this table, testdata/described.json, which
-# the stamp writes into the Parquet built from the fixture.
+# boolean, gnis_code as a date), so tests fixture `describe: testdata/described.json`
+# (the lake's own descriptor of this table), which the stamp writes into the Parquet built
+# from the fixture, and every pre-publish check runs for real.
 #
-# check_before_publish is a uv step that prints its findings on standard output, which arc
-# does not report, so its refusal is matched by "step 'check_before_publish' failed (exit
-# code 1)", exit 1 being a finding rather than a check that could not run. The refusal
-# case differs from the case before it only in the bundle, so that pair shows the bundle
-# is what fails it; it is an end-to-end case and cannot say which finding. Relabelling
-# naics.level also leaves reasons that pin it stale, so scripts/test_check_before_publish.py
-# shows a label disagreement failing on its own, by the report's text, with no reason
-# shipped. The disagreement is a second fixture file, not a break: arc reads a JSON
-# fixture as an array or as one object per line, and the bundle is one object over many
-# lines, which DuckDB refuses as malformed.
+# Each pre-publish refusal case below uses a second fixture file rather than a `break:`:
+# arc reads a JSON break fixture as an array or NDJSON, and a descriptor or bundle is a
+# single pretty-printed JSON object.
 
 - name: the fixture builds the code list
   risk: a FIPS table published with Connecticut's codes, the Island Areas or the current flag wrong
@@ -42,7 +35,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -102,7 +94,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_states: testdata/national_state.csv
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
@@ -248,4 +239,28 @@
     fetch_counties: testdata/national_county.csv
     fetch_gazetteer: testdata/gazetteer.zip
   expect:
-    fails_with: "step 'check_before_publish' failed (exit code 1)"
+    fails_with: "check 'check_label_agreement_open_differences' failed"
+
+- name: a descriptor Frictionless refuses is stopped before publish
+  risk: a descriptor with an invalid Table Schema constraint passes through the Protocol
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
+    describe: testdata/described_bad_frictionless.json
+    fetch_states: testdata/national_state.csv
+    fetch_counties: testdata/national_county.csv
+    fetch_gazetteer: testdata/gazetteer.zip
+  expect:
+    fails_with: 'constraint "pattern" is not supported by type "integer"'
+
+- name: a descriptor under an unknown licence is stopped before publish
+  risk: a descriptor naming a licence not in licence-notices.json publishes unchecked
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.fips.datapackage.json: testdata/published/census.fips.datapackage.json
+    describe: testdata/described_bad_licence.json
+    fetch_states: testdata/national_state.csv
+    fetch_counties: testdata/national_county.csv
+    fetch_gazetteer: testdata/gazetteer.zip
+  expect:
+    fails_with: "check 'check_licence_notice' failed"

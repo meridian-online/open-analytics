@@ -26,7 +26,7 @@
 -- The check_licence step proves both on the exported file.
 --
 -- release is CMS's quarter, from the file's name, and the file's date, as the zip
--- records it (build/hcpcs_date.json, written by the date_hcpcs step):
+-- records it (build/hcpcs_date.json, written by extract_hcpcs's dates option):
 -- HCPC2027_JAN_ANWEB.txt, dated 2026-11-12, is `2027-01/2026-11-12`. CMS's names up to
 -- October 2026 also carried that date (HCPC2026_OCT_ANWEB_09232026.txt); such a name
 -- still parses, and its date is not read, since the zip records the same one. The run
@@ -50,12 +50,16 @@ files AS (
   FROM raw
 ),
 file_date AS (
-  SELECT CASE WHEN regexp_full_match(coalesce(date, ''), '[0-9]{4}-[0-9]{2}-[0-9]{2}')
-                   AND TRY_CAST(date AS DATE) IS NOT NULL
-              THEN date
+  SELECT CASE WHEN count(*) <> 1
+              THEN error('build/hcpcs_date.json holds ' || count(*) || ' date(s) for '
+                         || regexp_extract((SELECT filename FROM files), '[^/]+$') || '; expected 1')
+              WHEN regexp_full_match(coalesce(any_value(date), ''), '[0-9]{4}-[0-9]{2}-[0-9]{2}')
+                   AND TRY_CAST(any_value(date) AS DATE) IS NOT NULL
+              THEN any_value(date)
               ELSE error('build/hcpcs_date.json holds no ISO date: '
-                         || coalesce('"' || date || '"', 'null')) END AS date
-  FROM read_json('build/hcpcs_date.json', columns = {date: 'VARCHAR'}, records = true)
+                         || coalesce('"' || any_value(date) || '"', 'null')) END AS date
+  FROM read_json('build/hcpcs_date.json', columns = {member: 'VARCHAR', date: 'VARCHAR'}, format = 'array')
+  WHERE member = regexp_extract((SELECT filename FROM files), '[^/]+$')
 ),
 release AS (
   -- regexp_extract gives an empty string, not NULL, when the name does not match, so

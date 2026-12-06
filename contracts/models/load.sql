@@ -21,3 +21,23 @@ SELECT * FROM read_csv('build/crosswalk.csv', header = true, all_varchar = true)
 CREATE OR REPLACE TABLE contract_crosswalk_shape AS
 SELECT from_pattern::VARCHAR AS from_pattern, level::VARCHAR AS level
 FROM read_csv('build/crosswalk_shape.csv', header = true, all_varchar = true);
+
+CREATE OR REPLACE VIEW contract_licence_descriptors AS
+SELECT package::VARCHAR AS package, raw::VARCHAR AS raw
+FROM read_csv('build/licence_descriptors.csv', header = true, all_varchar = true);
+
+CREATE OR REPLACE VIEW contract_licence_notices AS
+SELECT raw::VARCHAR AS raw
+FROM read_csv('build/licence_notices.csv', header = true, all_varchar = true);
+
+CREATE OR REPLACE VIEW contract_label_packages AS
+SELECT package::VARCHAR AS package, raw::VARCHAR AS raw
+FROM read_csv('build/label_packages.csv', header = true, all_varchar = true);
+
+CREATE OR REPLACE VIEW contract_label_agreement AS
+SELECT raw::VARCHAR AS raw
+FROM read_csv('build/label_agreement.csv', header = true, all_varchar = true);
+
+CREATE OR REPLACE TABLE contract_label_involving AS
+SELECT package::VARCHAR AS package
+FROM read_csv('build/label_involving.csv', header = true, all_varchar = true);

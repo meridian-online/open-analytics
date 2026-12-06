@@ -3,7 +3,7 @@
 # `arc run` executes this manifest; one Run → one Dataset version. See ./README.md.
 #
 # ALL-CONFIG. Every step is a first-class `sql:` model or a typed `op:` operator (the
-# arcform catalog); `check_before_publish` runs its script through `op: uv@1`. The curl fetch
+# arcform catalog). The curl fetch
 # is http_fetch; the terminal COPY is parquet_export; datapackage_describe emits the
 # descriptor from the built Parquet; finetype_validate gates it. (The Census workbook is
 # an .xlsx — load.sql reads it directly via DuckDB's `excel` extension, so no external
@@ -203,53 +203,78 @@ steps:
       descriptor_out: build/datapackage.json
       carry_created_from: build/published/census.naics_2022.datapackage.json
 
-  # ── Check: the built table against the lake, before it is published ─────────────
-  # check_before_publish.py runs four checks on this build. Three read the lake too:
-  # label agreement (strict, on what involves this table) against every other table's
-  # descriptor in the bundle, the frictionless reference implementation over the built
-  # descriptor, and check_descriptors.py's rules read against the local Parquet. The
-  # fourth holds the build to the committed overrides. A failing check fails
-  # the run, so publish never runs. Each built descriptor keeps the path it is published
-  # at; the script reads the bytes from the local Parquet instead. It imports its
-  # sibling checks in-process and the digest pins only its own bytes, so those scripts
-  # are reads too: editing one makes this step stale.
-  # `shasum -a 256 scripts/check_before_publish.py` prints the digest.
-  - name: check_before_publish
-    op: uv@1
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
+  # Holds the built descriptor to the Frictionless reference implementation, to the
+  # licence and licence-notice rules (with datasets/licence-notices.json), and to strict
+  # label agreement against the open lake bundle (with datasets/label-agreement.json).
+  # Data-to-descriptor checks and overrides enforcement already ran in describe, and
+  # ducklake_write@1 refuses a dropped curated constraint under on_descriptor_change: fail.
+  - name: validate_descriptor
+    op: frictionless_validate@1
     with:
-      script: ../../scripts/check_before_publish.py
-      sha256: 53bd12b2ba03901deea8a9d559764639557ca5b7539567d10abda6b0a62e99a5
-      deps:
-        - duckdb==2.0.0
-        - pyyaml==6.0.3
-        - frictionless==5.19.0
-      args:
-        - --datasets-dir
-        - ../../datasets
-        - --slug
-        - naics
-        - --lake-bundle
-        - build/lake_descriptors.json
-        - --built
-        - build/datapackage.json=build/naics.parquet
-        - --json
-        - build/check_before_publish.json
-      reads:
-        - build/lake_descriptors.json
-        - build/datapackage.json
-        - build/naics.parquet
-        - ../../datasets/*/arcform.yaml
-        - ../../datasets/label-agreement.json
-        - ../../datasets/frictionless-rejections.json
-        - ../../datasets/licence-notices.json
-        - ../../scripts/check_descriptors.py
-        - ../../scripts/check_constraint_ratchet.py
-        - ../../scripts/check_frictionless.py
-        - ../../scripts/check_label_agreement.py
-        - ../../scripts/emit_descriptor.py
-        - ../../scripts/stamp_descriptor.py
-      produces:
-        - build/check_before_publish.json
+      descriptor: build/datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+
+  - name: check_inputs_licence
+    sql: models/check_inputs_licence.sql
+    depends_on:
+      - build/datapackage.json
+      - ../../datasets/licence-notices.json
+    produces: [contract_licence_descriptors, contract_licence_notices]
+
+  - name: check_licence_identifier
+    check: ../../contracts/licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: ../../contracts/licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: ../../contracts/licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: ../../contracts/licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
 
   # ── Publish: the table into the open lake, one snapshot ─────────────────────────
   # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID

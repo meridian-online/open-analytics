@@ -8,10 +8,9 @@
 --   build/schedule_b_index.html  Census's index page for the year's folder
 --   build/release_before.json    USITC's currentRelease, fetched before its export
 --   build/release_after.json     and after it
---   build/econcord_date.json     {"date": "YYYY-MM-DD"}: econcord.txt's date as
---                                sbsdf.zip's directory records it. An earlier step
---                                writes it, so this file does not depend on how the
---                                archive is unpacked.
+--   build/econcord_date.json     [{"member": "econcord.txt", "date": "YYYY-MM-DD"}]:
+--                                econcord.txt's date as sbsdf.zip's directory records it,
+--                                written by extract_schedule_b's dates option.
 --   ARC_PARAM_YEAR               the year folder (`2026`), the Protocol's `year` param,
 --                                which arc passes to SQL as an environment variable and
 --                                the DuckDB CLI reads with getenv.
@@ -77,7 +76,14 @@
 --   - if a line's code is not ten digits, or a chapter has no title in the index.
 
 CREATE OR REPLACE TEMP TABLE sb_run AS
-WITH inputs AS (
+WITH econcord_date AS (
+  SELECT CASE WHEN count(*) <> 1
+              THEN error('build/econcord_date.json holds ' || count(*) || ' date(s) for econcord.txt; expected 1')
+              ELSE any_value(date) END AS date
+  FROM read_json('build/econcord_date.json', columns = {member: 'VARCHAR', date: 'VARCHAR'}, format = 'array')
+  WHERE member = 'econcord.txt'
+),
+inputs AS (
   SELECT
     nullif(getenv('ARC_PARAM_YEAR'), '') AS year,
     b.name AS before_name,
@@ -86,7 +92,7 @@ WITH inputs AS (
     nullif(regexp_extract(i.content, '<title>\s*Schedule B (\d{4})\b', 1), '') AS page_year
   FROM read_json('build/release_before.json', columns = {name: 'VARCHAR'}, records = true) b,
        read_json('build/release_after.json', columns = {name: 'VARCHAR'}, records = true) a,
-       read_json('build/econcord_date.json', columns = {date: 'VARCHAR'}, records = true) d,
+       econcord_date d,
        read_text('build/schedule_b_index.html') i
 ),
 checked AS (

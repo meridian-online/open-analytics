@@ -5,12 +5,16 @@
 #   Before a publish, in the Protocol's own Run. Each code-list, title-index and
 #   crosswalk Protocol runs shared `check:` SQL steps under `contracts/`, and
 #   `edgar_gleif` and `schedule_b` measure and check their declared joins with
-#   `measure:` and `check:` steps. `check_before_publish.py` holds the built descriptor
-#   to the built Parquet (fields, types, constraints, key, bytes, self-description,
-#   licence, licence notice), puts it through Frictionless, holds its labels to every
-#   other table's in the lake with label agreement `--strict`, and runs the constraint
-#   ratchet on it against the overrides sidecar (see below). A refusal stops the Run
-#   before anything is written.
+#   `measure:` and `check:` steps. `datapackage_describe@1` holds each descriptor to its
+#   staged Parquet (fields, types, constraints, keys), refuses any overrides entry it did
+#   not apply, and marks curated constraints with `x-curated-constraints` so
+#   `ducklake_write@1` under `on_descriptor_change: fail` refuses dropping a marked
+#   constraint (activating per table once it is republished with marks).
+#   `frictionless_validate@1` validates each built descriptor through the Frictionless
+#   reference implementation, shared `contracts/licence/` `check:` steps enforce the
+#   licence and licence-notice rules, and shared `contracts/label_agreement/` `check:`
+#   steps enforce strict label agreement against the lake bundle. A refusal stops the
+#   Run before anything is written.
 #
 #   After a publish, in `lake.yml` (weekly and on demand, never on a push). It emits every
 #   stored descriptor and runs over them the descriptor check with the README catalogue,
@@ -21,19 +25,12 @@
 #   issue, as main disagreeing with the lake or as awaiting publish, and fails nothing.
 #   `scripts/lake_check.py` says how each is sorted.
 #
-#   The ratchet's other half is refused in the Run by `check_before_publish.py`, where
-#   a descriptor is regenerated now: a built descriptor that lost a constraint the
-#   sidecar held when the lake's table was published (the sidecar at the last commit
-#   before its `created`), unless HEAD's sidecar declares the new value. A pull request
-#   that only edits overrides is refused by nothing, as before.
-#
 # What stays here is what can be judged without the lake, and it is mostly self-tests.
 # Each builds scratch inputs with a deliberate disagreement and asserts the exit status
 # and the message, so a check that runs elsewhere is known to be able to fail:
 # `self-test` for the descriptor check, `engine-version-self-test` for the engine pin and
 # the lake's shape rule, `join-self-test` for declared joins, `code-list-self-test`,
 # `label-agreement-self-test`, `constraint-ratchet-self-test`, `frictionless-self-test`,
-# `before-publish-self-test` for the check a Run makes before it publishes,
 # `emit-descriptor-self-test` for the emitter, `lake-check-self-test` for how the
 # lake check sorts what it finds, and `edge-check-self-test` for the check a publisher
 # runs straight after a publish, that the edge hands each stable address over to the
@@ -112,8 +109,8 @@ env:
   # same reason every other version on this page is: a resolver picking the version of
   # the day makes what ran a property of the day rather than of this file.
   PYYAML_VERSION: "6.0.3"
-  # The reference Frictionless implementation, which `before-publish-self-test` and
-  # `frictionless-self-test` load; lake.yml carries the same literal. This literal is NOT reconciled against
+  # The reference Frictionless implementation, which `frictionless-self-test` and
+  # `lake-check-self-test` load; lake.yml carries the same literal. This literal is NOT reconciled against
   # `datasets/frictionless-rejections.json`'s `frictionless_version` by comparing the
   # two files: `check_frictionless.py` compares the rejections file against the version
   # that is actually IMPORTED at check time, so a bump here with no re-measurement there
@@ -138,8 +135,9 @@ env:
   ARC_RUST_TOOLCHAIN: "1.94"
   # What `protocol-tests` runs a Protocol's tests.yaml with, beside `arc` at ARC_REV: the
   # finetype release whose binary and DuckDB extension the describe and validate steps
-  # load (0.6.67, the version every published descriptor records), the `uv` that runs the
-  # uv@1 steps, and DuckDB's command line, which `arc test` runs a break's SQL on.
+  # load (0.6.67, the version every published descriptor records), the `uv` that runs
+  # `frictionless_validate@1` and `dlt@1` / `splink@1` operators, and DuckDB's command
+  # line, which `arc test` runs a break's SQL on.
   FINETYPE_VERSION: "0.6.67"
   UV_VERSION: "0.13.8"
   ARC_LIBDUCKDB_VERSION: "v2.0.0"
@@ -183,19 +181,6 @@ jobs:
         run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}"
       - name: the descriptor round-trips, a missing entry is refused, the tree is laid out
         run: python scripts/test_emit_descriptor.py
-
-  before-publish-self-test:
-    name: the check a Protocol runs before it publishes can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb, pyyaml and frictionless
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}" "frictionless==${FRICTIONLESS_VERSION}"
-      - name: built tables against a scratch lake, exit status and message
-        run: python scripts/test_check_before_publish.py
 
   description-needs-no-repository:
     name: the description comes back with the repository blocked
@@ -464,9 +449,6 @@ jobs:
           - { name: soc_2020, dir: datasets/soc_2020 }
     steps:
       - uses: actions/checkout@v4
-        with:
-          # check_before_publish reads the overrides at the last commit before the lake's created, so a shallow clone exits 2.
-          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ env.ARC_RUST_TOOLCHAIN }}
@@ -566,17 +548,6 @@ jobs:
         run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
       - name: scratch Parquet files, exit status and rule
         run: python scripts/test_check_code_list.py
-
-  member-date-self-test:
-    name: the zip member-date reader can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: scratch archives, exit status and the date written
-        run: python scripts/test_member_date.py
 
   constraint-ratchet-self-test:
     name: the constraint ratchet can fail

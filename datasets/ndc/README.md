@@ -21,7 +21,7 @@ The FDA's National Drug Code directory, the codes that identify each finished dr
 7. **check_code_list_*** — hold the Parquet to the shared code-list contract (`../../contracts/code_list/*.sql`, see `docs/code-lists.md`).
 8. **validate** — gate the Parquet against `schema.finetype.json`.
 9. **stamp_descriptor** — write the published `build/ndc.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
-10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 11. **publish** — upsert `fda.ndc` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `fda/ndc.parquet` (see *Publish*).
 
 Produces `build/ndc.parquet`.
@@ -58,13 +58,13 @@ The fortnightly refresh is that command after `arc run --force`: openFDA's URL d
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for `check_before_publish`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. openFDA's zip is 26 MB and its JSON 243 MB; the full run takes under two minutes, most of it in `describe`.
+Needs the `arc` binary, `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`. openFDA's zip is 26 MB and its JSON 243 MB; the full run takes under two minutes, most of it in `describe`.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 22 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 33 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -88,7 +88,18 @@ All 22 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 18 | `validate` | `op: finetype_validate@1` |
 | 19 | `emit_descriptors` | `op: lake_descriptor@1` |
 | 20 | `stamp_descriptor` | `op: parquet_export@1` |
-| 21 | `check_before_publish` | `op: uv@1` |
-| 22 | `publish` | `op: ducklake_write@1` |
+| 21 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 22 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 23 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 24 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 25 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 26 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 27 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 28 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 29 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 30 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 31 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 32 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 33 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

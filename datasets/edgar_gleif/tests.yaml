@@ -13,13 +13,12 @@
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
 # network: testdata/lake_descriptors.json, the open lake's descriptors as `arc lake
-# descriptor --all` writes them, and testdata/published/, this table's copy from it. finetype infers the descriptor from the rows it reads,
-# and on the fixture's ten rows it labels key_type a date, which the full table never
-# gets, so the label check would fail on the fixture's own descriptor. The tests that run
-# describe on the fixture therefore give check_before_publish its fixture too, a stand-in
-# report, and the last test runs the check for real: describe's fixture there is the
-# lake's own descriptor of this table, testdata/described.json, which the stamp writes
-# into the Parquet built from the fixture.
+# descriptor --all` writes them, and testdata/published/, this table's copy from it.
+# finetype infers the descriptor from the rows it reads, and on the fixture's ten rows it
+# labels key_type a date, which the full table never gets, so tests fixture `describe:
+# testdata/described.json` (the lake's own descriptor of this table), and
+# `validate_descriptor`, `check_licence_*` and `check_label_agreement_*` run for real on
+# every pass case.
 
 - name: a company GLEIF names with a leading The is confirmed to its own LEI
   risk: Boeing, Coca-Cola, Disney and every other company GLEIF writes as "The ..." publish with no LEI or a wrong one
@@ -27,7 +26,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -106,7 +104,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -277,7 +274,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -297,7 +293,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif_with_legacy.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -316,7 +311,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -334,7 +328,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -352,7 +345,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -371,7 +363,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar_empty.parquet
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
@@ -390,7 +381,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_edgar: testdata/edgar.parquet
     fetch_gleif: testdata/gleif_disjoint.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt

@@ -25,7 +25,7 @@ happened to the sentence it replaces, and for months.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 42 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -58,8 +58,19 @@ All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 27 | `check_join_gleif` | `check: checks/join_gleif.sql` |
 | 28 | `validate` | `op: finetype_validate@1` |
 | 29 | `stamp_descriptor` | `op: parquet_export@1` |
-| 30 | `check_before_publish` | `op: uv@1` |
-| 31 | `publish` | `op: ducklake_write@1` |
+| 30 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 31 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 32 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 33 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 34 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 35 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 36 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 37 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 38 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 39 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 40 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 41 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 42 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 
@@ -147,7 +158,7 @@ What those steps do, in phases:
     means *when the published file was created*: a stamp that writes the object the lake
     already serves keeps the lake's `created`, and one that rewrites the file, even for a
     descriptor-only change, takes a new one. `scripts/test_manifest_one_writer.py` holds the manifest to one writer per file.
-11. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+11. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 12. **publish** — upsert `library.edgar_lei` into the open lake on (`key_type`, `key`, `lei`), with its descriptor in the lake's `meta` schema and the readable copy at `library/edgar_lei.parquet` (see *Publish*).
 
 ## The identifier
@@ -332,11 +343,8 @@ against scratch packages.
   are left in but carry no LEI, so they never match — the **output is entity-only by
   construction** (no PII published).
 - **Run**: needs the `arc` binary, `uv` on `PATH` (the `splink`,
-  `dlt` and `datapackage_describe` operators run their frozen scripts via
-  `uv run`, and `check_before_publish` is an
-  `op: uv@1` step running this repo's own Python —
-  pinned to its script's SHA-256 and to `duckdb==2.0.0`, with the interpreter pinned in the script's PEP 723 header, so
-  it needs no venv or global install), and `finetype` on `PATH` (the
+  `dlt`, `datapackage_describe` and `frictionless_validate` operators run their frozen
+  scripts via `uv run`, so it needs no venv or global install), and `finetype` on `PATH` (the
   describe operator shells out to it), with `FINETYPE_DUCKDB_EXT` at its DuckDB 2.0 extension; `arc run --param as_of=YYYY-MM-DD`. At full scale the three resolve steps took 26 seconds on an M-series Mac in November 2026.
 - **Tests**: `arc test` from this folder runs `tests.yaml` against the fixtures in
   `testdata/` (see `testdata/README.md`), with Splink scoring them for real: each

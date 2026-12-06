@@ -30,7 +30,7 @@ freshness lever. The step DAG:
    one row group rather than the whole `lei` column (about 5.6 MB against 55.9 MB, at
    the cost of a file about 16% larger and no row-group pruning on `country`).
 4. **search** (`models/search.sql`) and **export_search** — build the search index the website's typeahead reads: one row per word token of each entity's legal name and city, with the entity's identity columns, written sorted by token in 20,000-row groups so a prefix scan reads about one group.
-5. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `check_before_publish` then holds the built descriptor to label agreement with them, to the frictionless reference implementation, and to `scripts/check_descriptors.py`'s rules read against the local Parquet. A failing check stops the run before publish.
+5. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 6. **publish** — upsert `gleif.lei` into the open lake on `lei`, with its descriptor in the lake's `meta` schema, the readable copy at `gleif/lei.parquet` and the search index at `gleif/lei/search.parquet` (see *Publish*).
 
 Produces `build/gleif.parquet` and its search index, `build/gleif_search.parquet`.
@@ -51,7 +51,7 @@ Needs the `arc` binary, `duckdb`, `uv` (for the checks) and `finetype` (for `des
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 12 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 23 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -65,7 +65,18 @@ All 12 steps are `sql:` models or typed `op:` operators from the arcform catalog
 | 8 | `stamp_descriptor` | `op: parquet_export@1` |
 | 9 | `search` | `sql: models/search.sql` |
 | 10 | `export_search` | `op: parquet_export@1` |
-| 11 | `check_before_publish` | `op: uv@1` |
-| 12 | `publish` | `op: ducklake_write@1` |
+| 11 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 12 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 13 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 14 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 15 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 16 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 17 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 18 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 19 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 20 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 21 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 22 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 23 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

@@ -12,22 +12,20 @@
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
 # network: testdata/lake_descriptors.json, the open lake's descriptors as `arc lake
-# descriptor --all` writes them, and testdata/published/, this table's copy from it. check_before_publish holds the build against that bundle.
+# descriptor --all` writes them, and testdata/published/, this table's copy from it.
 # finetype infers a descriptor from the rows it reads, and on the fixture's rows it labels
 # some columns differently from the lake's descriptor of the full table (text_source as a
-# country), so the label check would fail on the fixture's own descriptor. The tests that
-# run describe on the fixture therefore give check_before_publish its fixture too, a
-# stand-in report, and "a build carrying the lake's descriptor passes the check before
-# publish" runs the check for real: describe's fixture there is the lake's own descriptor
-# of this table, testdata/described.json, which the stamp writes into the Parquet built
-# from the fixture.
+# country), so tests fixture `describe: testdata/described.json` (the lake's own descriptor
+# of this table), and `validate_descriptor`, `check_licence_*` and
+# `check_label_agreement_*` run for real on every pass case.
 
 - name: the fixture builds the index
   risk: an index published with cross-references as entries, codes that miss census/naics_2022, or Census's text changed
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.naics_2022_titles.datapackage.json: testdata/published/census.naics_2022_titles.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
+    build/datapackage.json: testdata/described.json
+    build/naics_2022_titles.parquet: testdata/described.json
     fetch_index: testdata/naics_index.xlsx
     fetch_naics: testdata/naics_descriptions.xlsx
   checks:

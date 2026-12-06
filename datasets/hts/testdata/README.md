@@ -6,6 +6,5 @@ Cut-down copies of USITC's `2026HTSRev22` export for `arc test`:
 - `release_before.json`, `release_after.json`: matching `currentRelease` responses (`2026HTSRev22`).
 - `lake_descriptors.json`: copy of `scripts/testdata/lake_descriptors.json`.
 - `described.json`: the open lake's descriptor for `usitc.hts`.
-- `check_before_publish.json`: stand-in report for tests that infer a descriptor from fixture rows.
 
 - `published/<schema.table>.datapackage.json`: stands in for `emit_descriptors`' `out`, the table's finished descriptor as the lake holds it, which the stamp step carries `created` from. It is that table's entry in `lake_descriptors.json`, copied out. Its `hash` is the published file's, which a build of the fixture's rows never matches, so the stamp keeps the `created` that `describe` wrote.

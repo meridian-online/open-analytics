@@ -14,7 +14,6 @@
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
   checks:
     # One row per Level II code; modifier A1 and dental code D9999 are dropped.
@@ -55,7 +54,7 @@
     # Licence counts measure recorded on the run (6 codes, 1 redacted).
     - SELECT * FROM measures WHERE name = 'measure_licence_counts.codes' AND value <> 6
     - SELECT * FROM measures WHERE name = 'measure_licence_counts.redacted' AND value <> 1
-    # Manifest URL, member, date_hcpcs, load.depends_on and descriptor.overrides.json all agree on the quarter.
+    # Manifest URL, member, extract_hcpcs dates, load.depends_on and descriptor.overrides.json all agree on the quarter.
     - >-
       WITH mf AS (SELECT content FROM read_text('../hcpcs/arcform.yaml')),
            parts AS (
@@ -83,8 +82,8 @@
       SELECT 'bad_url' FROM expected
       WHERE url IS DISTINCT FROM ('https://www.cms.gov/files/zip/' || month_name || '-' || yr || '-alpha-numeric-hcpcs-file.zip')
       UNION ALL
-      SELECT 'date_step_missing_member' FROM expected
-      WHERE NOT regexp_matches(content, '--member\s*\n\s*-\s*' || member)
+      SELECT 'extract_missing_dates' FROM expected
+      WHERE NOT contains(content, 'dates: build/hcpcs_date.json')
       UNION ALL
       SELECT 'load_depends_on_mismatch' FROM expected
       WHERE NOT contains(content, 'build/hcpcs/' || member)
@@ -96,13 +95,13 @@
          OR title IS DISTINCT FROM (upper(substr(month_name, 1, 1)) || substr(month_name, 2) || ' ' || yr || ' alpha-numeric HCPCS file — CMS')
 
 - name: a null release date is refused
-  risk: member_date emits no date and HCPCS publishes with a broken release string
+  risk: archive_extract emits no date and HCPCS publishes with a broken release string
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
-    date_hcpcs: testdata/hcpcs_date_null.json
+    build/hcpcs/HCPC2027_JAN_ANWEB.txt: testdata/HCPC2027_JAN_ANWEB.txt
+    build/hcpcs_date.json: testdata/hcpcs_date_null.json
   expect:
     fails_with: "holds no ISO date: null"
 
@@ -111,9 +110,9 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
-    date_hcpcs: testdata/hcpcs_date_bad.json
+    build/hcpcs/HCPC2027_JAN_ANWEB.txt: testdata/HCPC2027_JAN_ANWEB.txt
+    build/hcpcs_date.json: testdata/hcpcs_date_bad.json
   expect:
     fails_with: 'holds no ISO date: "2026-13-12"'
 
@@ -122,9 +121,9 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
-    extract_hcpcs: testdata/missing_first_record.txt
+    build/hcpcs/HCPC2027_JAN_ANWEB.txt: testdata/missing_first_record.txt
+    build/hcpcs_date.json: testdata/hcpcs_date.json
   expect:
     fails_with: "0 first records: A0080"
 
@@ -133,9 +132,9 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
-    extract_hcpcs: testdata/duplicate_first_record.txt
+    build/hcpcs/HCPC2027_JAN_ANWEB.txt: testdata/duplicate_first_record.txt
+    build/hcpcs_date.json: testdata/hcpcs_date.json
   expect:
     fails_with: "2 first records: J0120"
 
@@ -144,9 +143,9 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
-    extract_hcpcs: testdata/malformed_code.txt
+    build/hcpcs/HCPC2027_JAN_ANWEB.txt: testdata/malformed_code.txt
+    build/hcpcs_date.json: testdata/hcpcs_date.json
   expect:
     fails_with: "not a letter and four digits"
 
@@ -155,7 +154,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_cpt_text.parquet
   expect:
@@ -166,7 +164,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_dental_code.parquet
   expect:
@@ -177,7 +174,6 @@
   fixtures:
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/cms.hcpcs.datapackage.json: testdata/published/cms.hcpcs.datapackage.json
-    check_before_publish: testdata/check_before_publish.json
     fetch_hcpcs: testdata/hcpcs.zip
     export_hcpcs: testdata/broken_cpt_xref.parquet
   expect:

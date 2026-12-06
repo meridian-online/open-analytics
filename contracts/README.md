@@ -1,6 +1,6 @@
 # Contracts
 
-Shared `check:` steps that code-list, title-index and edition-crosswalk Protocols run inside their arc Runs. Each rule is a single DuckDB SQL query in its own file that returns the rows breaking the rule (zero rows passes, any returned row fails the step and stops the Run before publishing). `contracts/arcform.yaml` and `contracts/tests.yaml` test every rule with `arc test` against small CSV fixtures and one deliberate `break:` per rule.
+Shared `check:` steps that Protocols run inside their arc Runs. Each rule is a single DuckDB SQL query in its own file that returns the rows breaking the rule (zero rows passes, any returned row fails the step and stops the Run before publishing). `contracts/arcform.yaml` and `contracts/tests.yaml` test every rule with `arc test` against small CSV fixtures and deliberate `break:` mutations per rule.
 
 ## `code_list/`: the hosted code-list contract
 
@@ -43,3 +43,21 @@ The calling Protocol sets up `contract_crosswalk`, `contract_code_list`, and `co
 - `to_code_level.sql`: every `to_code` sits at `contract_crosswalk_shape.level`.
 - `from_code_shape.sql`: every non-NULL `from_code` matches `contract_crosswalk_shape.from_pattern`.
 - `single_release.sql`: at most one distinct non-NULL `release`.
+
+## `licence/`: descriptor licence and notice policy (rules 9 and 10)
+
+Every dataset Protocol's `models/check_inputs_licence.sql` sets up `contract_licence_descriptors(package VARCHAR, raw VARCHAR)` over its built descriptor(s) and `contract_licence_notices(raw VARCHAR)` over `datasets/licence-notices.json`. Four single-rule check files enforce:
+
+- `identifier.sql`: every built descriptor is a JSON object with a non-empty `licenses` array of objects, each carrying a non-empty string `name` (record `notspecified` when the source asserts no licence).
+- `noncommercial_restriction.sql`: any licence identifier carrying a NonCommercial clause (`NC`, `NonCommercial`, `Non-Commercial`, `non commercial`) has at least one sentence in package `description` pairing a commercial-use word with a restriction word.
+- `notices_table.sql`: `datasets/licence-notices.json` is a valid non-empty JSON object carrying only known keys (`clause`, `path`, `names_licence`, `text_marker` as non-empty text; `attribution`, `copyright`, `changes` as booleans) and a non-empty `clause`.
+- `notice.sql`: every licence entry names an identifier listed in `datasets/licence-notices.json` and carries every notice its entry requires (`path`, `x-attribution` with optional `names_licence` / `copyright` and verbatim repetition in `description`, `x-changes`, and `x-licence-text` carrying `text_marker`).
+
+## `label_agreement/`: cross-package label agreement
+
+Each single-table Protocol's `models/check_inputs_label_agreement.sql` sets up `contract_label_involving(package VARCHAR)` naming its own slug, `contract_label_packages(package VARCHAR, raw VARCHAR)` overlaying its built `build/datapackage.json` onto `build/lake_descriptors.json` via `datasets/registry.json`, and `contract_label_agreement(raw VARCHAR)` over `datasets/label-agreement.json`. `prepare.sql` then derives the shared `contract_label_differences` and `contract_label_reasons` views once, and four single-rule check files enforce:
+
+- `inputs_valid.sql`: non-empty package set, valid descriptor structure with unique field names per package, and valid `reasons` / `corrections` schema (with `key` / `key[name=value]` pointers and no index form).
+- `open_differences.sql`: strict mode scoped to `contract_label_involving` — every concept difference (fields sharing `x-finetype-label`, excluding NULL and `unknown`, differing on `type`, `format`, or `constraints.*`) and every field-name difference across packages (differing on `x-finetype-label`) in `contract_label_differences` must be closed by an exact or awaiting pinned reason in `contract_label_reasons`.
+- `stale_reasons.sql`: every non-awaiting reason in `contract_label_reasons` involving `contract_label_involving` must match a current difference in `contract_label_differences` at its exact pinned values, with each difference consuming at most one reason.
+- `corrections.sql`: every correction naming a package in `contract_label_involving` resolves its pointer and stays live (`declared`), failing when the target is missing, moved, or landed.

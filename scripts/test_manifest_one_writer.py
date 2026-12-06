@@ -15,7 +15,7 @@ the Parquet `export_edgar_gleif` wrote, and `describe`, `derive_join_coverage` a
 
 The paths a step writes are read from the manifest as a document: a step's
 `produces:` list, the `produces:` list inside an operator's `with:` block (where `uv@1`
-keeps it), and the `dest:`, `out:`, `descriptor_out:` and `all:` of that block. A
+keeps it), and the `dest:`, `out:`, `descriptor_out:`, `all:` and `dates:` of that block. A
 manifest that lists a path in a comment declares nothing.
 
 Every dataset Protocol is held to this: since each stamps with a second
@@ -39,7 +39,7 @@ DATASETS = Path(__file__).resolve().parent.parent / "datasets"
 ONE_WRITER = tuple(sorted(p.parent.name for p in DATASETS.glob("*/arcform.yaml")))
 
 # The `with:` keys that name a file an operator writes.
-WRITTEN_BY_OPERATOR = ("dest", "out", "descriptor_out", "all")
+WRITTEN_BY_OPERATOR = ("dest", "out", "descriptor_out", "all", "dates")
 
 
 def declared_writers(manifest: dict[str, Any]) -> dict[str, list[str]]:
