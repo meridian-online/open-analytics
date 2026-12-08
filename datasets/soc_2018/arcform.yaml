@@ -342,8 +342,10 @@ steps:
   # hold the one stored copy, and lake_descriptor joins the two back into a table's full
   # descriptor. `out` is each table's, which the stamp reads to keep the lake's `created`;
   # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
-  # It reads the public catalogue and manifest with no
-  # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
+  # `all`, on the first, is every table's, table name to descriptor, which the label
+  # check before publish compares this build against. It reads the public catalogue and
+  # manifest with no credential, so arc runs it on every run, and `arc test` fixtures its
+  # files by name.
   - name: emit_descriptors
     op: lake_descriptor@1
     with:
@@ -351,6 +353,7 @@ steps:
       manifest: https://openlake.meridian.online/manifest.json
       table: bls.soc_2018
       out: build/published/bls.soc_2018.datapackage.json
+      all: build/lake_descriptors.json
 
   - name: emit_soc_2018_titles
     op: lake_descriptor@1
@@ -410,13 +413,13 @@ steps:
       descriptor_out: build/soc_2010_to_2018.datapackage.json
       carry_created_from: build/published/bls.soc_2010_to_2018.datapackage.json
 
-  # ── Check: Frictionless conformance and licence rules ───────────────────────────
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds each built descriptor to the Frictionless reference implementation and to
   # the licence and licence-notice rules (with datasets/licence-notices.json).
   # Data-to-descriptor checks and overrides enforcement already ran in describe, and
   # ducklake_write@1 refuses a dropped curated constraint under on_descriptor_change: fail.
-  # Label agreement reads only a single-table Protocol's datapackage.json, so these
-  # per-table descriptors are not compared by it.
+  # Strict label agreement holds each per-table descriptor, as a package named by its
+  # table, against the open lake bundle (with datasets/label-agreement.json).
   - name: validate_descriptor_soc_2018
     op: frictionless_validate@1
     with:
@@ -463,6 +466,42 @@ steps:
     check: ../../contracts/licence/notice.sql
     depends_on: [contract_licence_descriptors, contract_licence_notices]
     risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/soc_2018.datapackage.json
+      - build/soc_2018_titles.datapackage.json
+      - build/soc_2010_to_2018.datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
 
   # ── Publish: the three tables into the open lake, one snapshot ───────────────────
   # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID

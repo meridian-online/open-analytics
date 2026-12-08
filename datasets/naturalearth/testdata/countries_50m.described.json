@@ -1,0 +1,159 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.naturalearthdata.com/",
+      "roles": [
+        "author"
+      ],
+      "title": "Natural Earth (North American Cartographic Information Society)"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-12-08T00:53:50Z",
+  "description": "Natural Earth's countries at 1:50m scale (admin_0_countries, release 5.1.1): one row per country or territory Natural Earth draws, 242 in all, with its ISO 3166-1 codes, its name, its continent and its outline as GeoJSON text, so a map can draw it with no spatial extension and no network. 1:50m is the medium-scale generalisation, for a world or regional map that should show small islands and microstates, which naturalearth/countries_110m leaves out; every country in countries_110m is here with the same iso_a3. naturalearth/country_names resolves names and codes to the 177 countries of countries_110m only, so a name join reaches those here and not the 65 countries and territories only this scale draws. Where ISO's code is disputed or missing Natural Earth's ISO_A3 is -99, and the code is taken from its ISO_A3_EH, the code it gives a map to use (FRA for France, NOR for Norway). Natural Earth's own ADM0_A3 is the code instead where ISO_A3_EH is -99 (CYN for Northern Cyprus, SOL for Somaliland, KOS for Kosovo, KAS for Siachen Glacier) and where ISO_A3_EH is another country's code (IOA for the Indian Ocean Territories and ATC for the Ashmore and Cartier Islands, which carry Australia's AUS). Borders are Natural Earth's de facto view, not a statement by Meridian on any dispute. Natural Earth's data is in the public domain; Meridian prepared this table from Natural Earth's files, and Natural Earth does not endorse it. Made with Natural Earth.",
+  "homepage": "https://meridian.online/datasets/naturalearth/countries_50m",
+  "licenses": [
+    {
+      "name": "other-pd",
+      "path": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "title": "Public domain (Natural Earth)"
+    }
+  ],
+  "name": "countries_50m",
+  "resources": [
+    {
+      "bytes": 1011195,
+      "format": "parquet",
+      "hash": "sha256:d5da202baea213f49da61a70a59436ae873864249d9f2ff138c820521fb6c9e0",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "countries_50m",
+      "path": "https://openlake.meridian.online/naturalearth/countries_50m.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 3,
+              "minLength": 3,
+              "pattern": "^[A-Z]{3}$",
+              "required": true
+            },
+            "description": "The country's three-letter code, the key: ISO 3166-1 alpha-3 (GBR, FRA), from Natural Earth's ISO_A3_EH. Natural Earth's ADM0_A3 is the code instead for the four places ISO gives no code (CYN for Northern Cyprus, SOL for Somaliland, KOS for Kosovo, KAS for Siachen Glacier) and for the two territories that carry their sovereign's code (IOA for the Indian Ocean Territories, ATC for the Ashmore and Cartier Islands, both AUS in ISO_A3_EH).",
+            "name": "iso_a3",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern",
+              "required"
+            ],
+            "x-finetype-label": "geography.location.country_code",
+            "x-finetype-nominated": true,
+            "x-finetype-pattern-fit": {
+              "canonical": "^[A-Z]{2}$",
+              "outcome": "widened"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 2,
+              "minLength": 2,
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "The country's ISO 3166-1 alpha-2 code (GB, FR), from Natural Earth's ISO_A2_EH; XK for Kosovo, which ISO reserves for it. NULL for Northern Cyprus, Somaliland and Siachen Glacier, which have none, and for the Indian Ocean Territories and the Ashmore and Cartier Islands, whose ISO_A2_EH is Australia's AU.",
+            "name": "iso_a2",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "geography.location.country_code",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 100,
+              "minLength": 2
+            },
+            "description": "Natural Earth's short name for the country, as a map labels it (United Kingdom, Côte d'Ivoire, Dem. Rep. Congo, S. Geo. and the Is.), with its accents.",
+            "name": "name",
+            "type": "string",
+            "x-finetype-confidence": 0.9979,
+            "x-finetype-label": "geography.location.country"
+          },
+          {
+            "constraints": {
+              "enum": [
+                "Africa",
+                "Antarctica",
+                "Asia",
+                "Europe",
+                "North America",
+                "Oceania",
+                "Seven seas (open ocean)",
+                "South America"
+              ]
+            },
+            "description": "Natural Earth's continent for the country. 'Seven seas (open ocean)' is eight island countries and territories far from a continent, such as the Maldives, Mauritius and the French Southern and Antarctic Lands.",
+            "name": "continent",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-confidence": 1.0,
+            "x-finetype-enum-domain": {
+              "cohesion": 0.625,
+              "distinct": 8,
+              "domain": [
+                "Africa",
+                "Antarctica",
+                "Asia",
+                "Europe",
+                "North America",
+                "Oceania",
+                "Seven seas (open ocean)",
+                "South America"
+              ],
+              "open": true,
+              "rows": 242
+            },
+            "x-finetype-label": "geography.location.continent"
+          },
+          {
+            "description": "The country's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as Natural Earth draws it at 1:50m. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON.",
+            "name": "geom",
+            "type": "object",
+            "x-finetype-confidence": 1.0,
+            "x-finetype-label": "container.object.json",
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^\\s*\\{[\\s\\S]*\\}\\s*$"
+            }
+          }
+        ],
+        "primaryKey": [
+          "iso_a3"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/",
+      "title": "Admin 0 – Countries, 1:50m cultural vectors — Natural Earth"
+    },
+    {
+      "path": "https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_0_countries.zip",
+      "title": "ne_50m_admin_0_countries.zip, release 5.1.1 — Natural Earth"
+    }
+  ],
+  "title": "Countries at 1:50m — Natural Earth",
+  "x-finetype-version": "0.6.67"
+}

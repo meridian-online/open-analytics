@@ -492,6 +492,49 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(kinds["field 'code', x-finetype-label: a stated reason matches no difference"], lc.AWAITING)
         self.assertEqual(kinds["field 'code', x-finetype-label: no stated reason"], lc.AWAITING)
 
+    def test_labels_compare_per_table_descriptors_as_packages_of_their_own(self) -> None:
+        """A multi-table Protocol's tables are each a package, named by table, attributed to their descriptor."""
+        self.labelled("alpha", "representation.text.word")
+        self.package("gadgets", [{"name": "code", "type": "string", "x-finetype-label": "representation.identifier.numeric_code"}], "SELECT '01' AS code", table="gadget_parts")
+        commit(self.repo, JAN, {"datasets/label-agreement.json": "{}\n"})
+        ran, found = lc.check_labels(self.tree(), self.work, self.repo)
+        self.assertEqual(ran.status, 1, ran.log)
+        self.assertEqual(len(found), 1, [f.detail for f in found])
+        self.assertEqual(
+            sorted((s.slug, s.descriptor) for s in found[0].subjects),
+            [("alpha", "alpha/datapackage.json"), ("gadgets", "gadgets/gadget_parts.datapackage.json")],
+        )
+        # A reason pinning the table by its own name closes the difference.
+        entry = {
+            "field": "code",
+            "property": "x-finetype-label",
+            "values": {"alpha.code": "representation.text.word", "gadget_parts.code": "representation.identifier.numeric_code"},
+            "reason": "Each package's label is right for its own codes.",
+        }
+        commit(self.repo, MAR, {"datasets/label-agreement.json": self.reasons_file([entry])})
+        ran, found = lc.check_labels(self.tree(), self.work, self.repo)
+        self.assertEqual((ran.status, found), (0, []), ran.log)
+
+    def test_a_correction_on_a_per_table_package_names_its_descriptor(self) -> None:
+        self.labelled("alpha", "representation.text.word")
+        self.package("gadgets", [{"name": "code", "type": "string", "x-finetype-label": "representation.text.word"}], "SELECT '01' AS code", table="gadget_parts")
+        correction = {
+            "package": "gadget_parts",
+            "pointer": "resources[name=gadget_parts].schema.fields[name=code].constraints.maxLength",
+            "verdict": "wrong",
+            "declares": 4,
+            "becomes": 2,
+            "blocked_on": "A republish.",
+            "reason": "The table's codes are two digits.",
+        }
+        text = json.dumps({"reasons": [], "corrections": [correction]}, indent=2) + "\n"
+        commit(self.repo, JAN, {"datasets/label-agreement.json": text})
+        (self.datasets / "label-agreement.json").write_text(text, encoding="utf-8")
+        ran, found = lc.check_labels(self.tree(), self.work, self.repo)
+        lapsed = [f for f in found if "correction" in f.detail]
+        self.assertEqual(len(lapsed), 1, (ran.log, [f.detail for f in found]))
+        self.assertEqual([(s.slug, s.descriptor) for s in lapsed[0].subjects], [("gadgets", "gadgets/gadget_parts.datapackage.json")])
+
     def test_a_removed_reason_whose_key_has_regex_characters_is_found(self) -> None:
         """`git log -G` reads an extended regex, so `+` and `(` in a key must match literally."""
         finding = lc.Finding("labels", "d", [lc.Subject("widgets", None)], ["r.json"])

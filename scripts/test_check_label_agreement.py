@@ -889,7 +889,9 @@ class ACorrectionWithoutItsClaimIsRefused(ScratchTree):
 
 
 LAKE_BUNDLE = Path(__file__).resolve().parent / "testdata" / "lake_descriptors.json"
-SHIPPED = Path(__file__).resolve().parent.parent / "datasets" / "label-agreement.json"
+REPO = Path(__file__).resolve().parent.parent
+SHIPPED = REPO / "datasets" / "label-agreement.json"
+REGISTRY = REPO / "datasets" / "registry.json"
 
 
 class InvolvingJudgesOnlyTheNamedPackages(ScratchTree):
@@ -984,10 +986,23 @@ def lake_tree(root: Path) -> Path:
     The repository commits no descriptor, so the shipped entries are read against a
     bundle emitted once from the lake (`emit_descriptor.py --all --bundle`), kept in
     testdata/ so nothing here touches the network. Each package is laid out under its
-    resource's name, which is its slug.
+    resource's name: a single-table Protocol's slug, or a per-table descriptor's table.
+
+    A table that is registered and merged but not published yet is in no bundle, and the
+    shipped reasons may already pin it, since they merge before its publish. Its
+    Protocol's `arc test` fixtures its `describe` output as `testdata/<name>.described.json`,
+    the descriptor a full build wrote, so that is laid out in its place.
     """
     bundle = json.loads(LAKE_BUNDLE.read_text(encoding="utf-8"))
-    for descriptor in bundle.values():
+    descriptors = list(bundle.values())
+    for entry in json.loads(REGISTRY.read_text(encoding="utf-8"))["datasets"]:
+        protocol = entry.get("protocol")
+        if not protocol or f"{entry['schema']}.{entry['name']}" in bundle:
+            continue
+        described = REPO / Path(protocol).parent / "testdata" / f"{entry['name']}.described.json"
+        if described.exists():
+            descriptors.append(json.loads(described.read_text(encoding="utf-8")))
+    for descriptor in descriptors:
         slug = descriptor["resources"][0]["name"]
         (root / slug).mkdir(parents=True, exist_ok=True)
         (root / slug / "datapackage.json").write_text(json.dumps(descriptor, indent=2), encoding="utf-8")
