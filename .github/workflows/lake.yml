@@ -19,9 +19,8 @@
 #     arc links when arc's `parquet_export` stamped it), read from the lake's run record;
 #   - label agreement (`check_label_agreement.py --strict`), Frictionless
 #     (`check_frictionless.py`) and the code-list contract (`check_code_list.py`; exit 2,
-#     no code list found, is a crash and not a pass). Label agreement reads
-#     `datasets/*/datapackage.json`; the other two read every descriptor, per-table ones
-#     included;
+#     no code list found, is a crash and not a pass). All three read every descriptor,
+#     per-table ones included, each as a package of its own;
 #   - every declared join (`crosswalk_join.py`), per package that declares `x-joins`;
 #   - the constraint ratchet: each stored descriptor still carries every constraint its
 #     committed overrides hold at HEAD;

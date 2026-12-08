@@ -29,7 +29,7 @@ A map draws `countries_110m` or `countries_50m` with no spatial extension and no
 6. **describe** — emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
 7. **validate** — gate each Parquet against its `<table>.schema.finetype.json`.
 8. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
-9. **check before publishing** — the `emit_*` steps read each table's published descriptor from the open lake to `build/published/`, each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` enforce the licence rules. Data-to-descriptor checks and overrides enforcement already ran in `describe_*`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. Label agreement does not yet compare per-table descriptors. A failing check stops the run before publish.
+9. **check before publishing** — the `emit_*` steps read each table's published descriptor from the open lake to `build/published/`, each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` enforce the licence rules. Data-to-descriptor checks and overrides enforcement already ran in `describe_*`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. `check_inputs_label_agreement`, `prepare_label_agreement` and the four `check_label_agreement_*` steps under `contracts/label_agreement/` hold each built per-table descriptor, as a package named by its table, to strict label agreement against the lake's descriptors (`emit_descriptors`' `all`, `build/lake_descriptors.json`) and `datasets/label-agreement.json`. A failing check stops the run before publish.
 10. **publish** (`ducklake_write`) — write the three tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `naturalearth/<table>.parquet`.
 
 Produces `build/countries_110m.parquet`, `build/countries_50m.parquet` and `build/country_names.parquet`, about 1.2 MB together, of which `countries_50m` is about 1 MB.
@@ -72,7 +72,7 @@ Needs the `arc` binary, `duckdb` with its `spatial` extension (the `load` step i
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -106,6 +106,12 @@ All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 28 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
 | 29 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
 | 30 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 31 | `publish` | `op: ducklake_write@1` |
+| 31 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 32 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 33 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 34 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 35 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 36 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 37 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

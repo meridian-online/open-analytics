@@ -1,0 +1,145 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.naturalearthdata.com/",
+      "roles": [
+        "author"
+      ],
+      "title": "Natural Earth (North American Cartographic Information Society)"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-11-28T00:40:17Z",
+  "description": "Natural Earth's countries at 1:110m scale (admin_0_countries, release 5.1.1): one row per country or territory Natural Earth draws, 177 in all, with its ISO 3166-1 codes, its name, its continent and its outline as GeoJSON text, so a map can draw it with no spatial extension and no network. 1:110m is the small-scale generalisation meant for a world map; small islands and microstates are left out. Join a column of names to it through naturalearth/country_names. Where ISO's code is disputed or missing Natural Earth's ISO_A3 is -99, and the code is taken from its ISO_A3_EH, the code it gives a map to use (FRA for France, NOR for Norway); Northern Cyprus, Somaliland and Kosovo have no ISO code, and carry Natural Earth's own ADM0_A3 (CYN, SOL, KOS). Borders are Natural Earth's de facto view, not a statement by Meridian on any dispute. Natural Earth's data is in the public domain; Meridian prepared this table from Natural Earth's files, and Natural Earth does not endorse it. Made with Natural Earth.",
+  "homepage": "https://meridian.online/datasets/naturalearth/countries_110m",
+  "licenses": [
+    {
+      "name": "other-pd",
+      "path": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "title": "Public domain (Natural Earth)"
+    }
+  ],
+  "name": "countries_110m",
+  "resources": [
+    {
+      "bytes": 155543,
+      "format": "parquet",
+      "hash": "sha256:731cb54089d4dd6a2d643a09dd5d78d23081cb70634e264661bee923db8d333a",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "countries_110m",
+      "path": "https://openlake.meridian.online/naturalearth/countries_110m.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 3,
+              "minLength": 3,
+              "pattern": "^[A-Z]{3}$",
+              "required": true
+            },
+            "description": "The country's three-letter code, the key: ISO 3166-1 alpha-3 (GBR, FRA), from Natural Earth's ISO_A3_EH. The three countries ISO gives no code carry Natural Earth's ADM0_A3 instead: CYN for Northern Cyprus, SOL for Somaliland, KOS for Kosovo.",
+            "name": "iso_a3",
+            "type": "string",
+            "x-finetype-label": "geography.location.country_code",
+            "x-finetype-nominated": true,
+            "x-finetype-pattern-fit": {
+              "canonical": "^[A-Z]{2}$",
+              "outcome": "widened"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 2,
+              "minLength": 2,
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "The country's ISO 3166-1 alpha-2 code (GB, FR), from Natural Earth's ISO_A2_EH; XK for Kosovo, which ISO reserves for it. NULL for Northern Cyprus and Somaliland, which have none.",
+            "name": "iso_a2",
+            "type": "string",
+            "x-finetype-label": "geography.location.country_code",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 100,
+              "minLength": 2
+            },
+            "description": "Natural Earth's short name for the country, as a map labels it (United Kingdom, Côte d'Ivoire, Dem. Rep. Congo), with its accents.",
+            "name": "name",
+            "type": "string",
+            "x-finetype-confidence": 0.9865,
+            "x-finetype-label": "geography.location.country"
+          },
+          {
+            "constraints": {
+              "enum": [
+                "Africa",
+                "Antarctica",
+                "Asia",
+                "Europe",
+                "North America",
+                "Oceania",
+                "Seven seas (open ocean)",
+                "South America"
+              ]
+            },
+            "description": "Natural Earth's continent for the country. 'Seven seas (open ocean)' is the French Southern and Antarctic Lands.",
+            "name": "continent",
+            "type": "string",
+            "x-finetype-confidence": 0.9938,
+            "x-finetype-enum-domain": {
+              "cohesion": 0.625,
+              "distinct": 8,
+              "domain": [
+                "Africa",
+                "Antarctica",
+                "Asia",
+                "Europe",
+                "North America",
+                "Oceania",
+                "Seven seas (open ocean)",
+                "South America"
+              ],
+              "open": true,
+              "rows": 177
+            },
+            "x-finetype-label": "geography.location.continent"
+          },
+          {
+            "description": "The country's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as Natural Earth draws it at 1:110m. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON.",
+            "name": "geom",
+            "type": "object",
+            "x-finetype-confidence": 1.0,
+            "x-finetype-label": "container.object.json",
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^\\s*\\{[\\s\\S]*\\}\\s*$"
+            }
+          }
+        ],
+        "primaryKey": [
+          "iso_a3"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/",
+      "title": "Admin 0 – Countries, 1:110m cultural vectors — Natural Earth"
+    },
+    {
+      "path": "https://naciscdn.org/naturalearth/110m/cultural/ne_110m_admin_0_countries.zip",
+      "title": "ne_110m_admin_0_countries.zip, release 5.1.1 — Natural Earth"
+    }
+  ],
+  "title": "Countries at 1:110m — Natural Earth",
+  "x-finetype-version": "0.6.68"
+}

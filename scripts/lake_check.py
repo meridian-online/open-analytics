@@ -9,7 +9,7 @@ It runs the checks that read the lake over that tree:
   descriptors   check_descriptors.py --require-self-description, with the README catalogue;
                 then again over the per-table packages (see below), without it
   engine        check_engine_version.py
-  labels        check_label_agreement.py --strict
+  labels        check_label_agreement.py --strict, over the package view
   frictionless  check_frictionless.py, over the package view
   code_list     check_code_list.py, over the package view
   joins         crosswalk_join.py, once per package that declares `x-joins`
@@ -28,8 +28,9 @@ build. Frictionless and the code-list check read the whole view; the descriptor 
 reads it with `--only` each per-table package and `--no-catalogue`, and leaves its
 licence notice findings to the first run, which already read those descriptors. A
 finding about a package is attributed to the descriptor it was laid out from. Two
-descriptors that would be one package stop the run (exit 2). Label agreement reads
-`datasets/` alone.
+descriptors that would be one package stop the run (exit 2). Label agreement reads the
+whole view too, with `datasets/label-agreement.json` beside it, so a reason names a
+per-table descriptor's fields by its table (`soc_2018_titles.code`).
 
 and sorts every finding into one of three kinds. Only drift fails the run.
 
@@ -697,11 +698,24 @@ def check_engine(tree: Tree, work: Path, manifest_source: str) -> tuple[Ran, lis
 
 def check_labels(tree: Tree, work: Path, repo: Path = ROOT) -> tuple[Ran, list[Finding]]:
     out = work / "labels.json"
-    ran = run("labels", [str(SCRIPTS / "check_label_agreement.py"), "--strict", "--datasets-dir", str(tree.datasets), "--json", str(out)])
+    packages = packages_view(tree, work)
+    ran = run(
+        "labels",
+        [
+            str(SCRIPTS / "check_label_agreement.py"),
+            "--strict",
+            "--datasets-dir", str(packages),
+            "--reasons", str(tree.datasets / "label-agreement.json"),
+            "--json", str(out),
+        ],
+    )
     report = read_json(out)
 
+    def subject(package: str) -> Subject:
+        return tree.subject_for_package(package) or tree.package(package)
+
     def subjects(values: dict[str, Any]) -> list[Subject]:
-        return [tree.package(slug) for slug in sorted({ident.split(".", 1)[0] for ident in values})]
+        return [subject(name) for name in sorted({ident.split(".", 1)[0] for ident in values})]
 
     path = "datasets/label-agreement.json"
     inputs = [path]
@@ -741,7 +755,7 @@ def check_labels(tree: Tree, work: Path, repo: Path = ROOT) -> tuple[Ran, list[F
     def lapsed(item: dict[str, Any]) -> Finding | None:
         if item["state"] == "declared":
             return None
-        found = Finding("labels", f"{item['package']} {item['pointer']}: correction {item['state']}", [tree.package(item["package"])], inputs)
+        found = Finding("labels", f"{item['package']} {item['pointer']}: correction {item['state']}", [subject(item["package"])], inputs)
         found.lines = [
             (path, first, last)
             for first, last, entry in spans.get("corrections", [])

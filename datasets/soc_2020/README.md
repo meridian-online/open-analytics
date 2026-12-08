@@ -29,7 +29,7 @@ All three are registered in `../registry.json`. This directory holds their facet
 7. **check_titles_***, **check_crosswalk_*** — hold the title index and the crosswalk to their contracts (`../../contracts/titles/*.sql`, `../../contracts/crosswalk/*.sql`), each after `check_inputs_code_list` points both at the code list exported in the same Run and a `check_inputs_*` model points it at its exported table and the level ONS codes to: every title and every 2020 code must be a unit group in that code list.
 8. **validate** — gate each Parquet against its `<table>.schema.finetype.json`.
 9. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
-10. **check before publishing** — the `emit_*` steps (arc's `lake_descriptor@1`) read each published table's descriptor from the open lake to `build/published/`, which the stamp steps read to keep the lake's `created` when they write objects the lake already serves. Each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` enforce the licence rules. Data-to-descriptor checks and overrides enforcement already ran in the `describe_*` steps, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. Label agreement does not yet compare per-table descriptors. A failing check stops the run before publish.
+10. **check before publishing** — the `emit_*` steps (arc's `lake_descriptor@1`) read each published table's descriptor from the open lake to `build/published/`, which the stamp steps read to keep the lake's `created` when they write objects the lake already serves. Each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` enforce the licence rules. Data-to-descriptor checks and overrides enforcement already ran in the `describe_*` steps, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. `check_inputs_label_agreement`, `prepare_label_agreement` and the four `check_label_agreement_*` steps under `contracts/label_agreement/` hold each built per-table descriptor, as a package named by its table, to strict label agreement against the lake's descriptors (`emit_descriptors`' `all`, `build/lake_descriptors.json`) and `datasets/label-agreement.json`. A failing check stops the run before publish.
 11. **publish** (`ducklake_write`) — write the three tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `ons/<table>.parquet`.
 
 Produces `build/soc_2020.parquet`, `build/soc_2020_titles.parquet` and `build/soc_2010_to_2020.parquet`.
@@ -70,7 +70,7 @@ Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `friction
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 61 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 67 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -134,6 +134,12 @@ All 61 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 58 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
 | 59 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
 | 60 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 61 | `publish` | `op: ducklake_write@1` |
+| 61 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 62 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 63 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 64 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 65 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 66 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 67 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
