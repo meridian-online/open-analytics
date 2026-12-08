@@ -10,7 +10,7 @@ Each subdirectory is an [arcform](https://github.com/meridian-online/arcform) Pr
 
 | Protocol | Source | Licence at source | Rows | Map |
 |---|---|---|---|---|
-| `movies` | vega-datasets 3.2.1 | BSD-3-Clause | 3,201 | — |
+| `movies` | vega-datasets 3.2.1 | **not asserted** — none declared at source | 3,201 | — |
 | `census-income` | UCI Machine Learning Repository, `adult.data` | CC BY 4.0 — **credit the authors** | 32,561 | — |
 | `california-housing` | StatLib, `houses.zip` | **not asserted** — none declared at source | 20,640 | — |
 | `scienceqa` | `lupantech/ScienceQA` @ `2cbf8318`, `problems.json` (test split) | CC BY-NC-SA 4.0 — **NonCommercial** | 4,241 | — |

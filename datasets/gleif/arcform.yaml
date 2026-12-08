@@ -7,9 +7,8 @@
 # is http_fetch + archive_extract: GLEIF serves the current golden copy at one fixed
 # address that redirects to the day's file, so no JSON lookup is needed. The terminal
 # COPY is parquet_export; datapackage_describe emits the descriptor from the built
-# Parquet and stamps the finetype release it ran as `x-finetype-version`. The
-# finetype_validate drift gate is DEFERRED until the first full-scale Run exists to
-# derive its contract from (see the validate note at the tail of this manifest).
+# Parquet and stamps the finetype release it ran as `x-finetype-version`;
+# finetype_validate gates the Parquet against the self-derived finetype contract.
 #
 # PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
 # open lake as one snapshot: the catalog, the data file, the table's readable Parquet
@@ -108,6 +107,17 @@ steps:
       nominations: nominations.finetype.json
       out: build/stage/described.json
 
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ──
+  # finetype_validate checks every column of the staged Parquet against
+  # schema.finetype.json (see that file's $comment for what it enforces) and fails the
+  # run on any rejected row, before anything is published. It writes nothing, so the
+  # staged file stays byte-identical.
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/stage/gleif.parquet
+      schema: schema.finetype.json
+
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors and manifest.json
   # hold the one stored copy, and lake_descriptor joins the two back into a table's full
@@ -144,24 +154,6 @@ steps:
       descriptor: build/stage/described.json
       descriptor_out: build/datapackage.json
       carry_created_from: build/published/gleif.lei.datapackage.json
-
-  # ── Validate: GATE the built Parquet against the self-derived finetype contract ──
-  # DEFERRED — NO validate step yet, on purpose. The finetype_validate@1 gate needs a
-  # checked-in schema.finetype.json derived from THIS dataset's own Parquet, and that
-  # Parquet does not exist yet: deriving it needs the ~510 MB golden-copy, and the GLEIF
-  # download is bandwidth-throttled (~100 KB/s) where this was built, so the first
-  # full-scale Run has not completed. Wiring the gate against a non-existent schema hard-
-  # fails every `arc run` at validate, so the step is intentionally omitted until then —
-  # not left dangling. On the first successful Run, derive the contract from the built
-  # Parquet with the same string-surviving keyword discipline as edgar / naics /
-  # edgar_gleif (type:string + enum/pattern/minLength/maxLength; see any of their
-  # schema.finetype.json $comment for the enforce-vs-inert rules), commit it as
-  # schema.finetype.json, then add the validate step here:
-  #   - name: validate
-  #     op: finetype_validate@1
-  #     with:
-  #       parquet: build/gleif.parquet
-  #       schema: schema.finetype.json
 
   # ── Search index: word token → entity, for the website's typeahead ─────────────
   # Built from the terminal table, so it describes the same golden-copy snapshot. It is
