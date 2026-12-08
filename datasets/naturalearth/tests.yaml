@@ -10,9 +10,12 @@
 - name: the fixture keys every country and resolves every name
   risk: Natural Earth publishes broken iso_a3/iso_a2 keys, invalid GeoJSON, wrong name-source precedence or tied names
   fixtures: &fixtures
-    describe_countries_110m: testdata/countries_110m.described.json
-    describe_countries_50m: testdata/countries_50m.described.json
-    describe_country_names: testdata/country_names.described.json
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
@@ -76,9 +79,12 @@
 - name: another release at 1:110m is refused
   risk: Natural Earth updates its 1:110m archive and publishes under a stale 5.1.1 descriptor
   fixtures:
-    describe_countries_110m: testdata/countries_110m.described.json
-    describe_countries_50m: testdata/countries_50m.described.json
-    describe_country_names: testdata/country_names.described.json
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
@@ -91,9 +97,12 @@
 - name: another release at 1:50m is refused
   risk: Natural Earth updates its 1:50m archive out of step with 1:110m
   fixtures:
-    describe_countries_110m: testdata/countries_110m.described.json
-    describe_countries_50m: testdata/countries_50m.described.json
-    describe_country_names: testdata/country_names.described.json
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
@@ -106,9 +115,12 @@
 - name: a repeated country key at 1:110m is refused
   risk: two 1:110m rows resolve to the same iso_a3 primary key
   fixtures:
-    describe_countries_110m: testdata/countries_110m.described.json
-    describe_countries_50m: testdata/countries_50m.described.json
-    describe_country_names: testdata/country_names.described.json
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
@@ -121,9 +133,12 @@
 - name: a repeated country key at 1:50m is refused
   risk: two 1:50m rows resolve to the same iso_a3 primary key
   fixtures:
-    describe_countries_110m: testdata/countries_110m.described.json
-    describe_countries_50m: testdata/countries_50m.described.json
-    describe_country_names: testdata/country_names.described.json
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
@@ -136,9 +151,12 @@
 - name: a country with no three-letter key is refused
   risk: a row carrying -99 in both ISO_A3_EH and ADM0_A3 publishes with no key
   fixtures:
-    describe_countries_110m: testdata/countries_110m.described.json
-    describe_countries_50m: testdata/countries_50m.described.json
-    describe_country_names: testdata/country_names.described.json
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
@@ -151,9 +169,12 @@
 - name: an alias pointing at a country absent from 1:110m is refused
   risk: aliases.csv names a code that does not exist in countries_110m
   fixtures:
-    describe_countries_110m: testdata/countries_110m.described.json
-    describe_countries_50m: testdata/countries_50m.described.json
-    describe_country_names: testdata/country_names.described.json
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
@@ -162,3 +183,16 @@
     fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
   expect:
     fails_with: "which is not a Natural Earth country"
+
+- name: a build carrying the lake's descriptors passes the check before publish
+  risk: a build whose descriptors agree with the lake is refused by its own stamp, Frictionless, licence or label-agreement steps, and nothing can publish
+  fixtures:
+    describe_countries_110m: testdata/countries_110m.described.json
+    describe_countries_50m: testdata/countries_50m.described.json
+    describe_country_names: testdata/country_names.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
+    build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
