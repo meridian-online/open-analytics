@@ -22,7 +22,7 @@
 #
 # Produces: build/gleif.parquet  →  published as gleif.lei
 #           build/gleif_search.parquet  →  its search index, gleif/lei/search.parquet
-name: gleif
+name: lei
 engine: duckdb
 # Kept in step with ../soc_2018, which pins the DuckDB that arc links (2.0), the writer of its published Parquet.
 engine_version: ">=2.0"

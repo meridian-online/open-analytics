@@ -22,7 +22,12 @@ The public-repo rule is held too: the registry names no planning reference and n
 path. The words are written as one-letter character classes so that this file does not
 contain them either.
 
-Nothing here touches the network, and the shipped registry is only read.
+Each Protocol the registry points to is named for what it publishes: its manifest's `name:`
+is the name of the address it builds (`lei` for `gleif/lei`), or, for a Protocol that builds
+several, the name of one of them or their shared namespace (`naturalearth`). arc refuses a
+name outside `[a-z][a-z0-9_]*`; this holds the name to the address as well.
+
+Nothing here touches the network, and the shipped registry and manifests are only read.
 """
 
 from __future__ import annotations
@@ -141,6 +146,75 @@ def problems(registry: dict[str, Any], text: str | None = None) -> list[str]:
     if leaked:
         found.append(f"the registry is public and names {sorted(set(map(str.lower, leaked)))}")
     return found
+
+
+MANIFEST_NAME = re.compile(r"^name:[ \t]*['\"]?([^'\"\s#]+)", re.MULTILINE)
+
+
+def protocol_name_problems(registry: dict[str, Any], root: Path) -> list[str]:
+    """Each manifest the registry points to whose `name:` is not its address's name."""
+    built: dict[str, list[tuple[str, str]]] = {}
+    for entry in registry.get("datasets", []):
+        if isinstance(entry, dict) and entry.get("protocol"):
+            built.setdefault(entry["protocol"], []).append((str(entry.get("schema")), str(entry.get("name"))))
+    found = []
+    for protocol, addresses in sorted(built.items()):
+        path = root / protocol
+        if not path.is_file():
+            found.append(f"{protocol}: the registry points to a manifest that does not exist")
+            continue
+        match = MANIFEST_NAME.search(path.read_text(encoding="utf-8"))
+        if not match:
+            found.append(f"{protocol}: declares no `name:`")
+            continue
+        name = match.group(1)
+        names = {n for _, n in addresses}
+        namespaces = {s for s, _ in addresses}
+        if name in names or (len(addresses) > 1 and namespaces == {name}):
+            continue
+        wanted = " or ".join(f"{n!r}" for n in sorted(names))
+        found.append(f"{protocol}: `name: {name}` is not its address's name ({wanted})")
+    return found
+
+
+class ProtocolsTakeTheirAddressesNames(unittest.TestCase):
+    def test_each_shipped_protocol_is_named_for_its_address(self) -> None:
+        registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        self.assertEqual(protocol_name_problems(registry, REGISTRY.parent.parent), [])
+
+    def write(self, root: Path, rel: str, name: str) -> None:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(f"# a comment\nname: {name}\nengine: duckdb\n", encoding="utf-8")
+
+    def test_a_protocol_named_for_its_old_slug_is_named(self) -> None:
+        import tempfile
+
+        registry = {"datasets": [{"schema": "gleif", "name": "lei", "protocol": "datasets/gleif/arcform.yaml"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write(root, "datasets/gleif/arcform.yaml", "gleif")
+            self.assertEqual(
+                protocol_name_problems(registry, root),
+                ["datasets/gleif/arcform.yaml: `name: gleif` is not its address's name ('lei')"],
+            )
+            self.write(root, "datasets/gleif/arcform.yaml", "lei")
+            self.assertEqual(protocol_name_problems(registry, root), [])
+
+    def test_a_protocol_of_several_tables_takes_one_name_or_their_namespace(self) -> None:
+        import tempfile
+
+        registry = {
+            "datasets": [
+                {"schema": "ne", "name": "countries", "protocol": "d/ne/arcform.yaml"},
+                {"schema": "ne", "name": "names", "protocol": "d/ne/arcform.yaml"},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, ok in (("countries", True), ("ne", True), ("other", False)):
+                with self.subTest(name=name):
+                    self.write(root, "d/ne/arcform.yaml", name)
+                    self.assertEqual(protocol_name_problems(registry, root) == [], ok)
 
 
 class RegistryAgreesWithItself(unittest.TestCase):

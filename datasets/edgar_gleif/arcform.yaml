@@ -22,7 +22,7 @@
 # need DuckDB 2.0 or later. It reads only what stamp_descriptor wrote, so it runs after it.
 #
 # Produces: build/edgar_gleif.parquet  →  published as library.edgar_lei
-name: edgar_gleif
+name: edgar_lei
 engine: duckdb
 engine_version: ">=2.0"
 db: build/edgar_gleif.db
