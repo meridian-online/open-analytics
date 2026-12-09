@@ -146,10 +146,11 @@ env:
   ARC_RUST_TOOLCHAIN: "1.94"
   # What `protocol-tests` runs a Protocol's tests.yaml with, beside `arc` at ARC_REV: the
   # finetype release whose binary and DuckDB extension the describe and validate steps
-  # load (0.6.67, the version every published descriptor records), the `uv` that runs
+  # load (0.6.69, the first build with the `finetype_` function names that arc at ARC_REV
+  # calls; most published descriptors record 0.6.67 or 0.6.68), the `uv` that runs
   # `frictionless_validate@1` and `dlt@1` / `splink@1` operators, and DuckDB's command
   # line, which `arc test` runs a break's SQL on.
-  FINETYPE_VERSION: "0.6.67"
+  FINETYPE_VERSION: "0.6.69"
   UV_VERSION: "0.13.8"
   ARC_LIBDUCKDB_VERSION: "v2.0.1"
 
