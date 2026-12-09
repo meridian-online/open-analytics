@@ -113,7 +113,7 @@ env:
   # engine check holds each published footer's `created_by` to its own Protocol's stamp
   # pin, the one writer statement that travels with the bytes, rather than comparing
   # literals. Bump the two files together.
-  DUCKDB_VERSION: "2.0.0"
+  DUCKDB_VERSION: "2.0.1"
   PYTHON_VERSION: "3.12"
   # `arcform.yaml` is read as YAML by scripts/check_protocol_readme.py. Pinned for the
   # same reason every other version on this page is: a resolver picking the version of
@@ -141,7 +141,8 @@ env:
   # The toolchain and the DuckDB C library arcform's own CI builds `arc` with at
   # `ARC_REV`, and they move with it. The loader calls no DuckDB function; it links the
   # library because `arc` does. This is a separate literal from `DUCKDB_VERSION`, which
-  # is the Python reader's pin, so bumping one does not move the other.
+  # is the Python reader's pin; the two are kept equal while both sit on one 2.0.x release,
+  # and `ARC_LIBDUCKDB_VERSION` below is the one the protocol-tests job builds `arc` against.
   ARC_RUST_TOOLCHAIN: "1.94"
   # What `protocol-tests` runs a Protocol's tests.yaml with, beside `arc` at ARC_REV: the
   # finetype release whose binary and DuckDB extension the describe and validate steps
@@ -150,7 +151,7 @@ env:
   # line, which `arc test` runs a break's SQL on.
   FINETYPE_VERSION: "0.6.67"
   UV_VERSION: "0.13.8"
-  ARC_LIBDUCKDB_VERSION: "v2.0.0"
+  ARC_LIBDUCKDB_VERSION: "v2.0.1"
 
 jobs:
   self-test:

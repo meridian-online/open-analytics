@@ -81,7 +81,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DUCKDB_VERSION: "2.0.0"
+  DUCKDB_VERSION: "2.0.1"
   PYTHON_VERSION: "3.12"
   PYYAML_VERSION: "6.0.3"
   FRICTIONLESS_VERSION: "5.19.0"
