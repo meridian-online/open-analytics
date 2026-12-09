@@ -1,0 +1,87 @@
+{
+  "name": "countries_10m",
+  "title": "Countries at 1:10m — Natural Earth",
+  "description": "Natural Earth's countries at 1:10m scale (admin_0_countries, release 5.1.1): one row per country or territory Natural Earth draws, 258 in all, with its ISO 3166-1 codes, its name, its continent and its outline as GeoJSON text, so a map can draw it with no spatial extension and no network. 1:10m is Natural Earth's most detailed scale, for a country or regional map drawn close in; its outlines run to about six times the text of 1:50m's (6.6 MB published against 1 MB), so a world map is lighter on naturalearth/countries_50m or naturalearth/countries_110m. Every country in countries_50m is here with the same iso_a3, and so is every country in countries_110m. naturalearth/country_names resolves names and codes to the 177 countries of countries_110m only, so a name join reaches those here and not the 81 countries, territories and areas only the finer scales draw. Where ISO's code is disputed or missing Natural Earth's ISO_A3 is -99, and the code is taken from its ISO_A3_EH, the code it gives a map to use (FRA for France, NOR for Norway). Natural Earth's own ADM0_A3 is the code instead where ISO_A3_EH is -99 (fourteen places, among them CYN for Northern Cyprus, SOL for Somaliland, KOS for Kosovo, KAS for Siachen Glacier, BRT for Bir Tawil and PGA for the Spratly Islands) and where ISO_A3_EH is another country's code (six territories: IOA for the Indian Ocean Territories, ATC for the Ashmore and Cartier Islands and CSI for the Coral Sea Islands, which carry Australia's AUS; BRI for Brazilian Island, which carries BRA; CLP for Clipperton Island, which carries FRA; and KAB for the Baykonur Cosmodrome, which carries KAZ). Borders are Natural Earth's de facto view, not a statement by Meridian on any dispute. Natural Earth's data is in the public domain; Meridian prepared this table from Natural Earth's files, and Natural Earth does not endorse it. Made with Natural Earth.",
+  "homepage": "https://meridian.online/datasets/naturalearth/countries_10m",
+  "licenses": [
+    {
+      "name": "other-pd",
+      "title": "Public domain (Natural Earth)",
+      "path": "https://www.naturalearthdata.com/about/terms-of-use/"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Admin 0 – Countries, 1:10m cultural vectors — Natural Earth",
+      "path": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-0-countries/"
+    },
+    {
+      "title": "ne_10m_admin_0_countries.zip, release 5.1.1 — Natural Earth",
+      "path": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip"
+    }
+  ],
+  "contributors": [
+    {
+      "path": "https://www.naturalearthdata.com/",
+      "roles": [
+        "author"
+      ],
+      "title": "Natural Earth (North American Cartographic Information Society)"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "resource": {
+    "name": "countries_10m",
+    "path": "https://openlake.meridian.online/naturalearth/countries_10m.parquet"
+  },
+  "primaryKey": [
+    "iso_a3"
+  ],
+  "fields": {
+    "iso_a3": {
+      "description": "The country's three-letter code, the key: ISO 3166-1 alpha-3 (GBR, FRA), from Natural Earth's ISO_A3_EH. Natural Earth's ADM0_A3 is the code instead for the fourteen places ISO gives no code (CYN for Northern Cyprus, SOL for Somaliland, KOS for Kosovo, KAS for Siachen Glacier, BRT for Bir Tawil, PGA for the Spratly Islands and others) and for the six territories that carry another country's code (IOA, ATC and CSI, which carry AUS; BRI, which carries BRA; CLP, which carries FRA; KAB, which carries KAZ).",
+      "constraints": {
+        "required": true,
+        "minLength": 3,
+        "maxLength": 3,
+        "pattern": "^[A-Z]{3}$"
+      }
+    },
+    "iso_a2": {
+      "description": "The country's ISO 3166-1 alpha-2 code (GB, FR), from Natural Earth's ISO_A2_EH; XK for Kosovo, which ISO reserves for it. NULL for the thirteen other places with no ISO code and for the six territories whose ISO_A2_EH is another country's code (AU, BR, FR or KZ), 19 rows in all.",
+      "constraints": {
+        "minLength": 2,
+        "maxLength": 2,
+        "pattern": "^[A-Z]{2}$"
+      }
+    },
+    "name": {
+      "description": "Natural Earth's short name for the country, as a map labels it (United Kingdom, Côte d'Ivoire, Dem. Rep. Congo, S. Geo. and the Is.), with its accents."
+    },
+    "continent": {
+      "description": "Natural Earth's continent for the country. 'Seven seas (open ocean)' is nine island countries and territories far from a continent, such as the Maldives, Mauritius and the French Southern and Antarctic Lands.",
+      "constraints": {
+        "enum": [
+          "Africa",
+          "Antarctica",
+          "Asia",
+          "Europe",
+          "North America",
+          "Oceania",
+          "Seven seas (open ocean)",
+          "South America"
+        ]
+      }
+    },
+    "geom": {
+      "description": "The country's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as Natural Earth draws it at 1:10m. The longest, Canada's, is about 2.7 million characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON."
+    }
+  }
+}

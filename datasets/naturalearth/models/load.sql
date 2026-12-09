@@ -1,10 +1,13 @@
--- Natural Earth's countries (admin_0_countries) at two scales, 1:110m and 1:50m: one row
--- per country or territory Natural Earth draws, 177 and 242 in release 5.1.1, read from
--- each shapefile with the spatial extension's ST_Read.
+-- Natural Earth's countries (admin_0_countries) at three scales, 1:110m, 1:50m and 1:10m:
+-- one row per country or territory Natural Earth draws, 177, 242 and 258 in release
+-- 5.1.1, read from each shapefile with the spatial extension's ST_Read. And Natural
+-- Earth's land at 1:50m: one row per polygon of land, 1,420 of them.
 --
 -- The release is read from each archive's VERSION.txt and must be the one the
--- descriptors name (5.1.1), so a new release fails the run until a person updates the
--- URLs, the descriptors and this check together, as a new Census vintage does for FIPS.
+-- descriptors name, so a new release fails the run until a person updates the URLs, the
+-- descriptors and this check together, as a new Census vintage does for FIPS. The
+-- countries are release 5.1.1. Natural Earth serves land, a physical theme it has not
+-- redrawn since, with the VERSION.txt of release 4.1.0, so land is held to 4.1.0.
 --
 -- iso_a3 is the key. Natural Earth sets ISO_A3 to -99 where ISO's code is disputed or
 -- missing, and gives the code a map should use in ISO_A3_EH ("either here"): France and
@@ -12,9 +15,13 @@
 -- ADM0_A3 instead where ISO_A3_EH is -99 (Northern Cyprus CYN, Somaliland SOL, Kosovo KOS,
 -- and at 1:50m Siachen Glacier KAS), and where ISO_A3_EH is another country's code: at
 -- 1:50m the Indian Ocean Territories and the Ashmore and Cartier Islands carry Australia's
--- AUS, so they take IOA and ATC, and Australia, whose ADM0_A3 is AUS, keeps it. So every
--- country has a key and none is dropped. iso_a2 takes ISO_A2_EH the same way, and is NULL
--- where Natural Earth has no code or the code is another country's (AU for those two).
+-- AUS, so they take IOA and ATC, and Australia, whose ADM0_A3 is AUS, keeps it. 1:10m
+-- adds ten more places with no ISO_A3_EH (Bir Tawil BRT, the Spratly Islands PGA and
+-- others) and four more territories that carry another's code: the Coral Sea Islands
+-- (AUS) take CSI, Brazilian Island (BRA) BRI, Clipperton Island (FRA) CLP and the
+-- Baykonur Cosmodrome (KAZ) KAB. So every country has a key and none is dropped. iso_a2
+-- takes ISO_A2_EH the same way, and is NULL where Natural Earth has no code or the code is
+-- another country's (AU for the Australian territories).
 --
 -- The run fails on a missing or repeated key, an iso_a2 that is not two capitals, or a
 -- shape that is missing or empty. Shapes are not tested for validity: Natural Earth's
@@ -23,7 +30,7 @@
 INSTALL spatial;
 LOAD spatial;
 
-CREATE OR REPLACE MACRO ne_release_of(path) AS TABLE
+CREATE OR REPLACE MACRO ne_release_of(path, expected) AS TABLE
 WITH v AS (
   SELECT trim(line) AS release
   FROM read_csv(path,
@@ -31,8 +38,8 @@ WITH v AS (
                 header = false)
   WHERE trim(line) <> ''
 )
-SELECT CASE WHEN count(*) <> 1 OR min(release) <> '5.1.1'
-            THEN error('Natural Earth release is not 5.1.1: ' || path || ' says ' || coalesce(string_agg(release, ' | '), 'nothing') || '; update the fetch URLs, the descriptors and this check together')
+SELECT CASE WHEN count(*) <> 1 OR min(release) <> expected
+            THEN error('Natural Earth release is not ' || expected || ': ' || path || ' says ' || coalesce(string_agg(release, ' | '), 'nothing') || '; update the fetch URLs, the descriptors and this check together')
             ELSE min(release) END AS release
 FROM v;
 
@@ -76,12 +83,43 @@ checked AS (
 SELECT * EXCLUDE (ok) FROM checked WHERE ok;
 
 CREATE OR REPLACE TABLE ne_release AS
-SELECT * FROM ne_release_of('build/naturalearth/countries/ne_110m_admin_0_countries.VERSION.txt')
+SELECT * FROM ne_release_of('build/naturalearth/countries/ne_110m_admin_0_countries.VERSION.txt', '5.1.1')
 UNION ALL BY NAME
-SELECT * FROM ne_release_of('build/naturalearth/countries_50m/ne_50m_admin_0_countries.VERSION.txt');
+SELECT * FROM ne_release_of('build/naturalearth/countries_50m/ne_50m_admin_0_countries.VERSION.txt', '5.1.1')
+UNION ALL BY NAME
+SELECT * FROM ne_release_of('build/naturalearth/countries_10m/ne_10m_admin_0_countries.VERSION.txt', '5.1.1')
+UNION ALL BY NAME
+SELECT * FROM ne_release_of('build/naturalearth/land_50m/ne_50m_land.VERSION.txt', '4.1.0');
 
 CREATE OR REPLACE TABLE ne_countries AS
 SELECT * FROM ne_countries_of('build/naturalearth/countries/ne_110m_admin_0_countries.shp');
 
 CREATE OR REPLACE TABLE ne_countries_50m AS
 SELECT * FROM ne_countries_of('build/naturalearth/countries_50m/ne_50m_admin_0_countries.shp');
+
+CREATE OR REPLACE TABLE ne_countries_10m AS
+SELECT * FROM ne_countries_of('build/naturalearth/countries_10m/ne_10m_admin_0_countries.shp');
+
+-- Land has no code to key on. Each polygon is one row, keyed by land_id, its position in
+-- Natural Earth's file counted from 1 (ST_Read's OGC_FID, counted from 0), which is the
+-- same on every read of one release but not a name the polygon keeps across releases.
+-- One row per polygon rather than one MultiPolygon row keeps each row's GeoJSON a few
+-- hundred kilobytes at most and keeps min_zoom, the zoom from which a web map shows it.
+-- Every row's featurecla is 'Land' and scalerank 0, so neither is kept. The run fails on
+-- a missing or empty shape or a missing min_zoom.
+CREATE OR REPLACE TABLE ne_land_50m AS
+WITH checked AS (
+  SELECT
+    CASE
+      WHEN geom IS NULL OR ST_IsEmpty(geom)
+        THEN error('Natural Earth land polygon with no shape: ' || (OGC_FID + 1))
+      WHEN min_zoom IS NULL
+        THEN error('Natural Earth land polygon with no min_zoom: ' || (OGC_FID + 1))
+      ELSE true
+    END AS ok,
+    OGC_FID + 1 AS land_id,
+    min_zoom,
+    geom
+  FROM ST_Read('build/naturalearth/land_50m/ne_50m_land.shp')
+)
+SELECT land_id, min_zoom, geom FROM checked WHERE ok;
