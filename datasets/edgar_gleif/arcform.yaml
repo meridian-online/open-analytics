@@ -208,9 +208,14 @@ steps:
   # both names and derives the blocking keys; score_pairs scores the blocked pairs with
   # the frozen, fully specified Fellegi-Sunter model in models/edgar_gleif_model.json
   # (Splink's own settings JSON, never trained in a run); resolved picks one LEI per
-  # EDGAR row and sets its status, writing build/resolved.parquet for tier.
+  # EDGAR row and sets its status, writing build/resolved.parquet for tier. resolved also
+  # reads the tables edgar_src and gleif_src that splink_inputs leaves in the database,
+  # for the names and tie-break columns the scored pairs do not carry, so both steps
+  # declare them.
   - name: splink_inputs
     sql: models/splink_inputs.sql
+    depends_on: [build/sec_entities.parquet, build/gleif.parquet]
+    produces: [edgar_src, gleif_src, build/edgar_in.parquet, build/gleif_in.parquet]
 
   - name: score_pairs
     # Retry is pinned to 1, as the full-corpus scoring step's always was: a failure here
@@ -233,6 +238,8 @@ steps:
 
   - name: resolved
     sql: models/resolved.sql
+    depends_on: [build/scored_pairs.parquet, edgar_src, gleif_src]
+    produces: [build/resolved.parquet]
 
   # ── Tier: deterministic (authoritative) ∪ splink (confirmed/candidate) ─────────
   - name: tier
