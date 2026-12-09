@@ -9,7 +9,7 @@ Text that sells a page stays with the website: gallery taglines, page titles cut
 | What a reader sees | Descriptor key | Notes |
 |---|---|---|
 | The dataset's title | `title` | Standard Data Package property. |
-| The long description | `description` | Standard. Says what one row is, where the data comes from and how far it reaches. The licence itself is in `licenses`; the description repeats it only where a rule asks: a licence's `x-attribution` notice, verbatim, and the commercial-use restriction of a NonCommercial licence ([`licence-notices.md`](licence-notices.md)). |
+| The long description | `description` | Standard. Says what one row is, where the data comes from and how far it reaches. The licence is held in `licenses`. The description must repeat a licence's `x-attribution` notice verbatim ([`licence-notices.md`](licence-notices.md)) and a NonCommercial licence's commercial-use restriction ([README, Checks](../README.md#checks)), and may say how the source releases the data, as the public-domain and CC0 datasets do, with any caveat such as non-endorsement or trademarks. |
 | Topic tags | `keywords` | Standard. A short list of lowercase topics, with a country code (`US`, `UK`) where the data covers one country. |
 | Notes under the page header | `x-meridian-notes` | A Meridian extension: a list of plain paragraphs, in reading order, on how to read the data and whom it credits. Each stands alone, names columns and other tables by their SQL names, and refers to no page element. |
 | How a join edge was established | `x-joins.joins[].evidence` | A sentence. Where the evidence is an object of match weights, as the EDGAR to GLEIF crosswalk's GLEIF edge is, its `summary` is that sentence. |
