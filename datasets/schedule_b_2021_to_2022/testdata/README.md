@@ -11,7 +11,7 @@ Census's files the Protocol fetches, whole or cut down, downloaded on 2026-12-09
 | `sbsdf_repeated.zip` | `fetch_schedule_b`, in the test that a repeated code is refused | `sbsdf.zip`'s lines with the first line repeated at the end |
 | `obsoletetonew.csv` | `extract`, the script's CSV, in the tests that break it | The script's output for pages 1 to 5 of the 2022 PDF: the headings, disclaimers, legend and column headers, and table lines 1 to 152 (groups 1 to 45, among them 2844400020's two, 41 and 42) |
 
-The lake fixtures were written on 2026-12-09, before this table's first publish:
+The lake fixtures, before this table's first publish (the two descriptors were written by the branch build on 2026-12-09):
 
 | Fixture | Stands in for | Kept |
 |---|---|---|

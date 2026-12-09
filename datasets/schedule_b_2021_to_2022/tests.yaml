@@ -9,9 +9,9 @@
 # break on the CSV sees it as a table `fixture`, every column text.
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
-# network: testdata/lake_descriptors.json, the open lake's descriptors as
-# `lake_descriptor@1` wrote them on 2026-12-09, before this table's first publish, and
-# testdata/published/, this table's descriptor as the branch built it, standing in for
+# network: testdata/lake_descriptors.json, the shared copy of
+# scripts/testdata/lake_descriptors.json that test_emit_descriptor.py holds every
+# Protocol to, which does not hold this table, and testdata/published/, this table's descriptor as the branch built it, standing in for
 # the copy the lake will hold.
 #
 # The tests that fixture `extract` keep `fetch_table`'s fixture too: arc asks every fetch
