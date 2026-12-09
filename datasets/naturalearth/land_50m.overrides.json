@@ -1,0 +1,58 @@
+{
+  "name": "land_50m",
+  "title": "Land at 1:50m — Natural Earth",
+  "description": "Natural Earth's land at 1:50m scale (ne_50m_land, release 4.1.0, which Natural Earth still serves beside its 5.1.1 countries): one row per polygon of land, 1,420 in all, from the continents down to small islands, with the zoom from which a web map shows it and its outline as GeoJSON text, so a map can draw the coastline under other layers with no spatial extension and no network. Land carries no country: draw it beneath naturalearth/countries_50m, or alone for a world map with no borders. Land has no code to key on, so each polygon is keyed by land_id, its position in Natural Earth's file counted from 1. The ids are the same on every build of this release but are not names the polygons keep: a new release may number them differently. Each polygon is a row of its own, not one MultiPolygon for the world, so no row's text runs to megabytes and each keeps its min_zoom. Natural Earth's data is in the public domain; Meridian prepared this table from Natural Earth's files, and Natural Earth does not endorse it. Made with Natural Earth.",
+  "homepage": "https://meridian.online/datasets/naturalearth/land_50m",
+  "licenses": [
+    {
+      "name": "other-pd",
+      "title": "Public domain (Natural Earth)",
+      "path": "https://www.naturalearthdata.com/about/terms-of-use/"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Land, 1:50m physical vectors — Natural Earth",
+      "path": "https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/"
+    },
+    {
+      "title": "ne_50m_land.zip, release 4.1.0 — Natural Earth",
+      "path": "https://naciscdn.org/naturalearth/50m/physical/ne_50m_land.zip"
+    }
+  ],
+  "contributors": [
+    {
+      "path": "https://www.naturalearthdata.com/",
+      "roles": [
+        "author"
+      ],
+      "title": "Natural Earth (North American Cartographic Information Society)"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "resource": {
+    "name": "land_50m",
+    "path": "https://openlake.meridian.online/naturalearth/land_50m.parquet"
+  },
+  "primaryKey": [
+    "land_id"
+  ],
+  "fields": {
+    "land_id": {
+      "description": "The polygon's key: its position in Natural Earth's ne_50m_land file, counted from 1. The same on every build of release 4.1.0; not kept across releases."
+    },
+    "min_zoom": {
+      "description": "Natural Earth's min_zoom: the web map zoom level from which the polygon is meant to be drawn, from 0 (the continents and large islands, drawn at every zoom) to 4 (the smallest islands). A map at zoom z draws the rows with min_zoom at most z."
+    },
+    "geom": {
+      "description": "The polygon's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as Natural Earth draws it at 1:50m. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON."
+    }
+  }
+}

@@ -5,6 +5,8 @@
       "concept": "geography.location.country_code",
       "property": "constraints.pattern",
       "values": {
+        "countries_10m.iso_a2": "^[A-Z]{2}$",
+        "countries_10m.iso_a3": "^[A-Z]{3}$",
         "countries_110m.iso_a2": "^[A-Z]{2}$",
         "countries_110m.iso_a3": "^[A-Z]{3}$",
         "countries_50m.iso_a2": "^[A-Z]{2}$",
@@ -17,12 +19,14 @@
         "unlocode.country_code": "^[A-Z]{2}$",
         "unlocode.parent_code": "^[A-Z]{2}$"
       },
-      "reason": "The GLEIF register types these elements differently and this label is coarser than that distinction. LEI-CDF v3.1 types `country` as CountryCodeType, a two-letter code and nothing else, and `jurisdiction` as JurisdictionCodeType, a union of CountryCodeType and RegionCodeType which admits country-hyphen-subdivision (US-DE, AE-SH). `edgar_gleif.jurisdiction` is that same `jurisdiction` element carried through the join, declared `geography.location.country_code` in its package's nominations.finetype.json because no label names the union, and it declares the same union pattern as `gleif.jurisdiction`. Each pattern is the shape its own element is typed to, the descriptions in both descriptors say so, and making `country` agree with the two `jurisdiction` columns would mean one of them lying about the register it came from. Note the direction for a reader validating all three: every value `country` admits, both `jurisdiction` columns admit too. In library/ourairports, `iso_country` is the country or territory code OurAirports gives an airport, two capital letters (ISO 3166-1 alpha-2, and XK for Kosovo), and declares the same pattern as `gleif.country`. In naturalearth/countries_110m, `iso_a2` is the country's ISO 3166-1 alpha-2 code (XK for Kosovo, which ISO reserves for it) and declares the same pattern as `gleif.country`; `iso_a3` is the alpha-3 code, with Natural Earth's own three letters for the three countries ISO gives none (CYN, SOL, KOS), and naturalearth/country_names' `iso_a3` names the same countries, so both declare three capital letters. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. In unece/unlocode, `country_code` and `parent_code` are the two-letter country codes UNECE takes from ISO 3166-1, with XZ for installations in international waters, and declare the same pattern as `gleif.country`, with no length bound and no requirement."
+      "reason": "The GLEIF register types these elements differently and this label is coarser than that distinction. LEI-CDF v3.1 types `country` as CountryCodeType, a two-letter code and nothing else, and `jurisdiction` as JurisdictionCodeType, a union of CountryCodeType and RegionCodeType which admits country-hyphen-subdivision (US-DE, AE-SH). `edgar_gleif.jurisdiction` is that same `jurisdiction` element carried through the join, declared `geography.location.country_code` in its package's nominations.finetype.json because no label names the union, and it declares the same union pattern as `gleif.jurisdiction`. Each pattern is the shape its own element is typed to, the descriptions in both descriptors say so, and making `country` agree with the two `jurisdiction` columns would mean one of them lying about the register it came from. Note the direction for a reader validating all three: every value `country` admits, both `jurisdiction` columns admit too. In library/ourairports, `iso_country` is the country or territory code OurAirports gives an airport, two capital letters (ISO 3166-1 alpha-2, and XK for Kosovo), and declares the same pattern as `gleif.country`. In naturalearth/countries_110m, `iso_a2` is the country's ISO 3166-1 alpha-2 code (XK for Kosovo, which ISO reserves for it) and declares the same pattern as `gleif.country`; `iso_a3` is the alpha-3 code, with Natural Earth's own three letters for the three countries ISO gives none (CYN, SOL, KOS), and naturalearth/country_names' `iso_a3` names the same countries, so both declare three capital letters. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. So does naturalearth/countries_10m, the same countries at 1:10m with 81 more. In unece/unlocode, `country_code` and `parent_code` are the two-letter country codes UNECE takes from ISO 3166-1, with XZ for installations in international waters, and declare the same pattern as `gleif.country`, with no length bound and no requirement."
     },
     {
       "concept": "geography.location.country_code",
       "property": "constraints.maxLength",
       "values": {
+        "countries_10m.iso_a2": 2,
+        "countries_10m.iso_a3": 3,
         "countries_110m.iso_a2": 2,
         "countries_110m.iso_a3": 3,
         "countries_50m.iso_a2": 2,
@@ -35,12 +39,14 @@
         "unlocode.country_code": null,
         "unlocode.parent_code": null
       },
-      "reason": "naturalearth/countries_110m and naturalearth/country_names bound their codes by length as well as by pattern; the other packages state a code's length through their patterns alone. `iso_a2` is two capital letters and `iso_a3` three, and each declares that length as its minimum and maximum beside a pattern that already fixes it. `gleif.country` and `ourairports.iso_country` declare two letters by their pattern (`^[A-Z]{2}$`), and the two `jurisdiction` columns a country code with an optional subdivision, whose lengths their pattern sets. No column admits a value another's declarations say is a different length for the same kind of code, so the difference is in how the length is written, not what it is. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. In unece/unlocode, `country_code` and `parent_code` are the two-letter country codes UNECE takes from ISO 3166-1, with XZ for installations in international waters, and declare the same pattern as `gleif.country`, with no length bound and no requirement."
+      "reason": "naturalearth/countries_110m and naturalearth/country_names bound their codes by length as well as by pattern; the other packages state a code's length through their patterns alone. `iso_a2` is two capital letters and `iso_a3` three, and each declares that length as its minimum and maximum beside a pattern that already fixes it. `gleif.country` and `ourairports.iso_country` declare two letters by their pattern (`^[A-Z]{2}$`), and the two `jurisdiction` columns a country code with an optional subdivision, whose lengths their pattern sets. No column admits a value another's declarations say is a different length for the same kind of code, so the difference is in how the length is written, not what it is. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. So does naturalearth/countries_10m, the same countries at 1:10m with 81 more. In unece/unlocode, `country_code` and `parent_code` are the two-letter country codes UNECE takes from ISO 3166-1, with XZ for installations in international waters, and declare the same pattern as `gleif.country`, with no length bound and no requirement."
     },
     {
       "concept": "geography.location.country_code",
       "property": "constraints.minLength",
       "values": {
+        "countries_10m.iso_a2": 2,
+        "countries_10m.iso_a3": 3,
         "countries_110m.iso_a2": 2,
         "countries_110m.iso_a3": 3,
         "countries_50m.iso_a2": 2,
@@ -53,12 +59,14 @@
         "unlocode.country_code": null,
         "unlocode.parent_code": null
       },
-      "reason": "naturalearth/countries_110m and naturalearth/country_names bound their codes by length as well as by pattern; the other packages state a code's length through their patterns alone. `iso_a2` is two capital letters and `iso_a3` three, and each declares that length as its minimum and maximum beside a pattern that already fixes it. `gleif.country` and `ourairports.iso_country` declare two letters by their pattern (`^[A-Z]{2}$`), and the two `jurisdiction` columns a country code with an optional subdivision, whose lengths their pattern sets. No column admits a value another's declarations say is a different length for the same kind of code, so the difference is in how the length is written, not what it is. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. In unece/unlocode, `country_code` and `parent_code` are the two-letter country codes UNECE takes from ISO 3166-1, with XZ for installations in international waters, and declare the same pattern as `gleif.country`, with no length bound and no requirement."
+      "reason": "naturalearth/countries_110m and naturalearth/country_names bound their codes by length as well as by pattern; the other packages state a code's length through their patterns alone. `iso_a2` is two capital letters and `iso_a3` three, and each declares that length as its minimum and maximum beside a pattern that already fixes it. `gleif.country` and `ourairports.iso_country` declare two letters by their pattern (`^[A-Z]{2}$`), and the two `jurisdiction` columns a country code with an optional subdivision, whose lengths their pattern sets. No column admits a value another's declarations say is a different length for the same kind of code, so the difference is in how the length is written, not what it is. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. So does naturalearth/countries_10m, the same countries at 1:10m with 81 more. In unece/unlocode, `country_code` and `parent_code` are the two-letter country codes UNECE takes from ISO 3166-1, with XZ for installations in international waters, and declare the same pattern as `gleif.country`, with no length bound and no requirement."
     },
     {
       "concept": "geography.location.country_code",
       "property": "constraints.required",
       "values": {
+        "countries_10m.iso_a2": null,
+        "countries_10m.iso_a3": true,
         "countries_110m.iso_a2": null,
         "countries_110m.iso_a3": true,
         "countries_50m.iso_a2": null,
@@ -71,12 +79,22 @@
         "unlocode.country_code": null,
         "unlocode.parent_code": null
       },
-      "reason": "`iso_a3` is the key of naturalearth/countries_110m, and the country every row of naturalearth/country_names names, so both are required. `countries_110m.iso_a2` is NULL for Northern Cyprus and Somaliland, which have no ISO 3166-1 alpha-2 code, so it is not. The GLEIF, EDGAR-GLEIF and OurAirports columns declare no requirement of their own. Whether a column may be NULL is a fact about its table's rows, not about what a country code is. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. In unece/unlocode, `country_code` and `parent_code` are the two-letter country codes UNECE takes from ISO 3166-1, with XZ for installations in international waters, and declare the same pattern as `gleif.country`, with no length bound and no requirement."
+      "reason": "`iso_a3` is the key of naturalearth/countries_110m, and the country every row of naturalearth/country_names names, so both are required. `countries_110m.iso_a2` is NULL for Northern Cyprus and Somaliland, which have no ISO 3166-1 alpha-2 code, so it is not. The GLEIF, EDGAR-GLEIF and OurAirports columns declare no requirement of their own. Whether a column may be NULL is a fact about its table's rows, not about what a country code is. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. So does naturalearth/countries_10m, the same countries at 1:10m with 81 more. In unece/unlocode, `country_code` and `parent_code` are the two-letter country codes UNECE takes from ISO 3166-1, with XZ for installations in international waters, and declare the same pattern as `gleif.country`, with no length bound and no requirement."
     },
     {
       "concept": "geography.location.continent",
       "property": "constraints.enum",
       "values": {
+        "countries_10m.continent": [
+          "Africa",
+          "Antarctica",
+          "Asia",
+          "Europe",
+          "North America",
+          "Oceania",
+          "Seven seas (open ocean)",
+          "South America"
+        ],
         "countries_110m.continent": [
           "Africa",
           "Antarctica",
@@ -107,7 +125,7 @@
           "SA"
         ]
       },
-      "reason": "Two packages name continents from different sources and in different forms. library/ourairports' `continent` is OurAirports' two-letter continent code (AF, AN, AS, EU, NA, OC, SA), and naturalearth/countries_110m's is Natural Earth's continent name (Africa, North America, Oceania), with 'Seven seas (open ocean)' for the French Southern and Antarctic Lands, which Natural Earth places in no continent. Each enum is the closed set its own source uses, and making them agree would rewrite one source's values. A reader joining the two maps each code to its name; Seven seas has no code. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does."
+      "reason": "Two packages name continents from different sources and in different forms. library/ourairports' `continent` is OurAirports' two-letter continent code (AF, AN, AS, EU, NA, OC, SA), and naturalearth/countries_110m's is Natural Earth's continent name (Africa, North America, Oceania), with 'Seven seas (open ocean)' for the French Southern and Antarctic Lands, which Natural Earth places in no continent. Each enum is the closed set its own source uses, and making them agree would rewrite one source's values. A reader joining the two maps each code to its name; Seven seas has no code. naturalearth/countries_50m, the same countries at 1:50m with 65 more, declares its `continent`, `iso_a2` and `iso_a3` exactly as naturalearth/countries_110m does. So does naturalearth/countries_10m, the same countries at 1:10m with 81 more."
     },
     {
       "concept": "representation.text.entity_name",

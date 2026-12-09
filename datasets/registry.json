@@ -359,6 +359,26 @@
       "protocol": "datasets/naturalearth/arcform.yaml"
     },
     {
+      "uid": "6f84295f-a761-4637-b0ea-e09be37d1ed1",
+      "schema": "naturalearth",
+      "name": "countries_10m",
+      "title": "Countries at 1:10m — Natural Earth",
+      "aliases": [],
+      "manifest": "https://openlake.meridian.online/manifest.json",
+      "doi": null,
+      "protocol": "datasets/naturalearth/arcform.yaml"
+    },
+    {
+      "uid": "ebc677b2-feff-4ce8-8661-1337946b5088",
+      "schema": "naturalearth",
+      "name": "land_50m",
+      "title": "Land at 1:50m — Natural Earth",
+      "aliases": [],
+      "manifest": "https://openlake.meridian.online/manifest.json",
+      "doi": null,
+      "protocol": "datasets/naturalearth/arcform.yaml"
+    },
+    {
       "uid": "3d96ed99-6db6-4f03-a86c-7e60f919d92a",
       "schema": "naturalearth",
       "name": "country_names",

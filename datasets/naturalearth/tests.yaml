@@ -1,8 +1,9 @@
 # The naturalearth Protocol's tests, run by `arc test` from this folder.
 #
 # Fixtures in testdata/ (see testdata/README.md): synthetic ESRI Shapefile zips at
-# 1:110m (11 countries) and 1:50m (14 countries) plus refusal zips for version, duplicate
-# key, missing key and missing alias target.
+# 1:110m (11 countries), 1:50m (14 countries) and 1:10m (17 countries), and of land at
+# 1:50m (3 polygons), plus refusal zips for version, duplicate key, missing key and
+# missing alias target.
 # Note: aliases.csv is a committed repo file rather than a step output, so arc test's
 # break: cannot mutate it to trigger models/names.sql's blank-alias, blank-reason or
 # duplicate-alias guards; the unknown-country guard is tested via a broken countries zip.
@@ -14,14 +15,22 @@
     build/countries_110m.parquet: testdata/countries_110m.described.json
     build/countries_50m.datapackage.json: testdata/countries_50m.described.json
     build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
     build/country_names.datapackage.json: testdata/country_names.described.json
     build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
     fetch_countries: testdata/ne_110m_admin_0_countries.zip
     fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
   checks:
     # Every 1:110m country has a unique non-NULL iso_a3 key and no -99.
     - SELECT * FROM (SELECT count(*) AS n FROM countries_110m_out) WHERE n <> 11
@@ -46,6 +55,29 @@
     - >-
       SELECT c.iso_a3 FROM countries_110m_out c
       WHERE NOT EXISTS (SELECT 1 FROM countries_50m_out c50 WHERE c50.iso_a3 = c.iso_a3)
+    # 1:10m keys the territories that carry another's code at that scale (CSI carries AUS,
+    # CLP carries FRA) and a place with no code (BRT), and covers every 1:50m key with the
+    # same iso_a2.
+    - SELECT * FROM (SELECT count(*) AS n FROM countries_10m_out) WHERE n <> 17
+    - SELECT iso_a3 FROM countries_10m_out WHERE json_extract_string(geom, '$.type') IS DISTINCT FROM 'Polygon'
+    - >-
+      SELECT * FROM (VALUES ('AUS', 'AU'), ('CSI', NULL), ('IOA', NULL), ('FRA', 'FR'), ('CLP', NULL), ('BRT', NULL)) v(a3, a2)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM countries_10m_out c
+        WHERE c.iso_a3 = v.a3 AND c.iso_a2 IS NOT DISTINCT FROM v.a2)
+    - >-
+      SELECT c.iso_a3 FROM countries_50m_out c
+      WHERE NOT EXISTS (
+        SELECT 1 FROM countries_10m_out c10
+        WHERE c10.iso_a3 = c.iso_a3 AND c10.iso_a2 IS NOT DISTINCT FROM c.iso_a2)
+    # Land is one row per polygon, keyed 1, 2, 3 in the file's order, with its min_zoom
+    # and its shape as a GeoJSON Polygon or MultiPolygon.
+    - SELECT * FROM (SELECT count(*) AS n FROM land_50m_out) WHERE n <> 3
+    - >-
+      SELECT * FROM (VALUES (1, 0.0, 'Polygon'), (2, 1.5, 'Polygon'), (3, 4.0, 'MultiPolygon')) v(id, z, t)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM land_50m_out l
+        WHERE l.land_id = v.id AND l.min_zoom = v.z AND json_extract_string(l.geom, '$.type') = v.t)
     # Name keys resolve at their strongest source (including aliases.csv).
     - >-
       SELECT * FROM (VALUES
@@ -83,14 +115,22 @@
     build/countries_110m.parquet: testdata/countries_110m.described.json
     build/countries_50m.datapackage.json: testdata/countries_50m.described.json
     build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
     build/country_names.datapackage.json: testdata/country_names.described.json
     build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
     fetch_countries: testdata/ne_110m_bad_version.zip
     fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
   expect:
     fails_with: "release is not 5.1.1"
 
@@ -101,16 +141,76 @@
     build/countries_110m.parquet: testdata/countries_110m.described.json
     build/countries_50m.datapackage.json: testdata/countries_50m.described.json
     build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
     build/country_names.datapackage.json: testdata/country_names.described.json
     build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
     fetch_countries: testdata/ne_110m_admin_0_countries.zip
     fetch_countries_50m: testdata/ne_50m_bad_version.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
   expect:
     fails_with: "ne_50m_admin_0_countries.VERSION.txt says 5.2.0"
+
+- name: land is held to its own release, 4.1.0
+  risk: Natural Earth redraws its land and it publishes under a stale 4.1.0 descriptor
+  fixtures:
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
+    build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
+    build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land_bad_version.zip
+  expect:
+    fails_with: "release is not 4.1.0: build/naturalearth/land_50m/ne_50m_land.VERSION.txt says 5.1.1"
+
+- name: a land polygon with no min_zoom is refused
+  risk: a land polygon publishes with no zoom, so a map filtering on min_zoom never draws it
+  fixtures:
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
+    build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
+    build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land_no_zoom.zip
+  expect:
+    fails_with: "land polygon with no min_zoom: 2"
 
 - name: a repeated country key at 1:110m is refused
   risk: two 1:110m rows resolve to the same iso_a3 primary key
@@ -119,14 +219,22 @@
     build/countries_110m.parquet: testdata/countries_110m.described.json
     build/countries_50m.datapackage.json: testdata/countries_50m.described.json
     build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
     build/country_names.datapackage.json: testdata/country_names.described.json
     build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
     fetch_countries: testdata/ne_110m_repeated_key.zip
     fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
   expect:
     fails_with: "key repeated: FRA"
 
@@ -137,14 +245,22 @@
     build/countries_110m.parquet: testdata/countries_110m.described.json
     build/countries_50m.datapackage.json: testdata/countries_50m.described.json
     build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
     build/country_names.datapackage.json: testdata/country_names.described.json
     build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
     fetch_countries: testdata/ne_110m_admin_0_countries.zip
     fetch_countries_50m: testdata/ne_50m_repeated_key.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
   expect:
     fails_with: "key repeated: FRA"
 
@@ -155,14 +271,22 @@
     build/countries_110m.parquet: testdata/countries_110m.described.json
     build/countries_50m.datapackage.json: testdata/countries_50m.described.json
     build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
     build/country_names.datapackage.json: testdata/country_names.described.json
     build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
     fetch_countries: testdata/ne_110m_no_key.zip
     fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
   expect:
     fails_with: "without a three-letter key"
 
@@ -173,14 +297,22 @@
     build/countries_110m.parquet: testdata/countries_110m.described.json
     build/countries_50m.datapackage.json: testdata/countries_50m.described.json
     build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
     build/country_names.datapackage.json: testdata/country_names.described.json
     build/country_names.parquet: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
     fetch_countries: testdata/ne_110m_missing_usa.zip
     fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
   expect:
     fails_with: "which is not a Natural Earth country"
 
@@ -189,10 +321,16 @@
   fixtures:
     describe_countries_110m: testdata/countries_110m.described.json
     describe_countries_50m: testdata/countries_50m.described.json
+    describe_countries_10m: testdata/countries_10m.described.json
+    describe_land_50m: testdata/land_50m.described.json
     describe_country_names: testdata/country_names.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
     build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
     fetch_countries: testdata/ne_110m_admin_0_countries.zip
     fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip

@@ -4,4 +4,6 @@
 SELECT
   (SELECT count(*) FROM countries_110m_out) AS naturalearth_countries_110m,
   (SELECT count(*) FROM countries_50m_out) AS naturalearth_countries_50m,
+  (SELECT count(*) FROM countries_10m_out) AS naturalearth_countries_10m,
+  (SELECT count(*) FROM land_50m_out) AS naturalearth_land_50m,
   (SELECT count(*) FROM country_names_out) AS naturalearth_country_names;
