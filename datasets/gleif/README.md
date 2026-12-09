@@ -26,9 +26,10 @@ freshness lever. The step DAG:
    dates. The register's own values pass through verbatim. Only the newest CSV is
    read, since unzipping a later day's file leaves the earlier one beside it.
 3. **package** (`models/package.sql`) — add the search `corpus`; `export_gleif` writes
-   the terminal zstd Parquet sorted by `lei`, so a lookup of one LEI over https reads
-   one row group rather than the whole `lei` column (about 5.6 MB against 55.9 MB, at
-   the cost of a file about 16% larger and no row-group pruning on `country`).
+   the staged zstd Parquet and `stamp_descriptor` the published one, both sorted by
+   `lei`, so a lookup of one LEI over https reads one row group rather than the whole
+   `lei` column (about 5.6 MB against 55.9 MB, at the cost of a file about 16% larger
+   and no row-group pruning on `country`).
 4. **search** (`models/search.sql`) and **export_search** — build the search index the website's typeahead reads: one row per word token of each entity's legal name and city, with the entity's identity columns, written sorted by token in 20,000-row groups so a prefix scan reads about one group.
 5. **check before publishing** — `validate` (`finetype_validate@1`) holds the staged Parquet to the drift contract in `schema.finetype.json`; `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 6. **publish** — upsert `gleif.lei` into the open lake on `lei`, with its descriptor in the lake's `meta` schema, the readable copy at `gleif/lei.parquet` and the search index at `gleif/lei/search.parquet` (see *Publish*).
