@@ -6,8 +6,8 @@
 -- Source quirks handled:
 --   • Census flattens a superscript 'T' (the trilateral-comparable marker) onto some
 --     titles; a trailing 'T' is stripped.
---   • Codes without a paragraph of their own carry the literal string 'null' (they defer
---     to a child code); 'null' or blank becomes a real NULL.
+--   • Codes without a paragraph of their own (about half the industry groups) carry the
+--     literal string 'null'; 'null' or blank becomes a real NULL.
 --
 -- Levels, from the code's shape: two digits, or one of Census's three sector ranges
 -- (31-33, 44-45, 48-49), is a sector; then 3, 4, 5 and 6 digits descend to the national
