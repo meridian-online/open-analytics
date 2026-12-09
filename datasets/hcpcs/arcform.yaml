@@ -210,18 +210,17 @@ steps:
       schema: schema.finetype.json
 
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
-  # The repository commits no descriptor: the lake's meta.descriptors and manifest.json
-  # hold the one stored copy, and lake_descriptor joins the two back into a table's full
-  # descriptor. `out` is the table's, which the stamp reads to keep the lake's `created`;
+  # The repository commits no descriptor: the lake's meta.descriptors holds
+  # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
+  # the Run logs and the readable copy into a table's full descriptor. `out` is the table's, which the stamp reads to keep the lake's `created`;
   # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
   # `all` is every table's, table name to descriptor, which the check before publish
-  # compares this build against. It reads the public catalogue and manifest with no
+  # compares this build against. It reads the public lake with no
   # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
   - name: emit_descriptors
     op: lake_descriptor@1
     with:
       catalog: https://openlake.meridian.online/catalog/open.ducklake
-      manifest: https://openlake.meridian.online/manifest.json
       table: cms.hcpcs
       out: build/published/cms.hcpcs.datapackage.json
       all: build/lake_descriptors.json
