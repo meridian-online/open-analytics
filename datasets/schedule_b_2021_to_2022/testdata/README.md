@@ -9,6 +9,7 @@ Census's files the Protocol fetches, whole or cut down, downloaded on 2026-12-09
 | `sbsdf.zip` | `fetch_schedule_b`, Census's `schedules/b/2022/sbsdf.zip` | One member, `econcord.txt`, holding the 812 lines of Census's 2022 `econcord.txt` whose codes the 2022 table prints as new, byte for byte with their CRLF ends. 2844400020 is not among them, as it is not in Census's file |
 | `sbsdf_bad_line.zip` | `fetch_schedule_b`, in the test that a malformed schedule line is refused | `sbsdf.zip`'s lines with the sixth line's code changed to `03091X0000` |
 | `sbsdf_repeated.zip` | `fetch_schedule_b`, in the test that a repeated code is refused | `sbsdf.zip`'s lines with the first line repeated at the end |
+| `sbsdf_listed.zip` | `fetch_schedule_b`, in the test that the dropped pairing is refused once the schedule lists its new code | `sbsdf.zip`'s lines with a line for `2844400020` added at the end |
 | `obsoletetonew.csv` | `extract`, the script's CSV, in the tests that break it | The script's output for pages 1 to 5 of the 2022 PDF: the headings, disclaimers, legend and column headers, and table lines 1 to 152 (groups 1 to 45, among them 2844400020's two, 41 and 42) |
 
 The lake fixtures, before this table's first publish (the two descriptors were written by the branch build on 2026-12-09):

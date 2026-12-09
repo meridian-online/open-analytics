@@ -201,6 +201,17 @@
   expect:
     fails_with: "new code 2844400020 is no longer printed in the table"
 
+- name: a dropped pairing whose new code the 2022 schedule now lists is refused
+  risk: the named exception for 2844400020 outlives its reason and leaves out a pairing the schedule can hold
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b_2021_to_2022.datapackage.json: testdata/published/census.schedule_b_2021_to_2022.datapackage.json
+    fetch_table: testdata/jan_obsoletetonew.pdf
+    fetch_schedule_b: testdata/sbsdf_listed.zip
+    extract: testdata/obsoletetonew.csv
+  expect:
+    fails_with: "new code 2844400020 is in Census's 2022 schedule now"
+
 - name: a new code missing from the 2022 schedule is refused
   risk: a pairing is published to a code that was never valid in 2022
   fixtures:
