@@ -74,15 +74,12 @@ steps:
     sql: models/package.sql
     produces: [gleif_out]
 
-  # ── Export: write the terminal Parquet the publish seam consumes ─────────────────
+  # ── Export: write the staged Parquet that describe and validate read ────────────
   # parquet_export replaces package.sql's old `COPY … (COMPRESSION zstd)` — a first-class
   # produced asset the engine orders + stale-propagates. The TOTAL order_by (lei is
-  # unique) makes the bytes reproducible for a given golden-copy snapshot. Sorting on
-  # lei gives each row group a narrow lei range, so a reader looking up one LEI over
-  # https reads one row group rather than the whole lei column: measured in DuckDB-Wasm
-  # on a rewrite of the published file, 5.6 MB in 6 requests against 55.9 MB in 103
-  # when sorted by country and name. The file grows about 16% (country and name
-  # compress less), and a filter on country no longer skips row groups.
+  # unique) makes the bytes reproducible for a given golden-copy snapshot. It sorts as
+  # stamp_descriptor does, so the file validate checks holds the rows in the order the
+  # published one does.
   - name: export_gleif
     op: parquet_export@1
     with:
@@ -144,13 +141,19 @@ steps:
   # object the lake already serves; anything else, a first publish included, takes the
   # one `describe` wrote. A republish that changes only the descriptor rewrites the
   # footer, so it takes a new `created` even though no data page moved.
+  # This is the file publish serves, so its order_by sets the published row order.
+  # Sorting on lei gives each row group a narrow lei range, so a reader looking up one
+  # LEI over https reads one row group rather than the whole lei column: measured in
+  # DuckDB-Wasm on a rewrite of the published file, 5.6 MB in 6 requests against
+  # 55.9 MB in 103 when sorted by country and name. The file grows about 16% (country
+  # and name compress less), and a filter on country no longer skips row groups.
   - name: stamp_descriptor
     op: parquet_export@1
     with:
       input: gleif_out
       dest: build/gleif.parquet
       compression: zstd
-      order_by: "country, legal_name, lei"
+      order_by: "lei"
       descriptor: build/stage/described.json
       descriptor_out: build/datapackage.json
       carry_created_from: build/published/gleif.lei.datapackage.json
