@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -132,8 +133,14 @@ def _range_total(header: str | None) -> int | None:
     return int(total) if total.isdigit() else None
 
 
-def public_length(url: str) -> int | None:
-    """The length of the object at `url`, from a one-byte ranged GET; None when it is absent."""
+def public_length(url: str, bypass_edge: bool = False) -> int | None:
+    """The length of the object at `url`, from a one-byte ranged GET; None when it is absent.
+
+    `bypass_edge` adds a one-off query string, so the read reaches the origin rather than
+    an edge still holding the copy a newer publish replaced.
+    """
+    if bypass_edge:
+        url = f"{url}{'&' if '?' in url else '?'}v={secrets.token_hex(8)}"
     try:
         with _get(url, {"Range": "bytes=0-0"}) as r:
             if r.status == 206:
@@ -201,6 +208,7 @@ class Lake:
     stored: dict[str, dict]
     writes: dict[str, list[Write]]
     logs: dict[str, Any] = field(default_factory=dict)
+    bypass_edge: bool = False
 
     def log(self, url: str) -> Any | None:
         if url not in self.logs:
@@ -218,7 +226,7 @@ class Lake:
 
         def length() -> int:
             if not served:
-                n = public_length(url)
+                n = public_length(url, self.bypass_edge)
                 if n is None:
                     raise LakeError(f"{table}: {url} was not found")
                 served.append(n)
@@ -286,8 +294,11 @@ class Lake:
         return out, found
 
 
-def read_lake(catalog: str) -> Lake:
-    """The lake whose catalogue is `catalog`, a path or an http(s) URL, with or without `ducklake:`."""
+def read_lake(catalog: str, bypass_edge: bool = False) -> Lake:
+    """The lake whose catalogue is `catalog`, a path or an http(s) URL, with or without `ducklake:`.
+
+    `bypass_edge` reads each readable copy's length from the origin (see `public_length`).
+    """
     catalog = catalog.removeprefix("ducklake:")
     try:
         con = duckdb.connect()
@@ -312,4 +323,4 @@ def read_lake(catalog: str) -> Lake:
         tables, log, copies = commit_names(extra)
         for t in tables:
             writes.setdefault(t, []).append(Write(snapshot, iso_second(micros), log, copies))
-    return Lake(stored, writes)
+    return Lake(stored, writes, bypass_edge=bypass_edge)

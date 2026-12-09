@@ -165,6 +165,21 @@ class Emit(unittest.TestCase):
             {t: {"url": s.lake.url(k), "run_log": log} for t, (k, _) in COPIES.items()},
         )
 
+    def test_runs_alone(self) -> None:
+        s = scratch(self)
+        runs = s.root / "runs.json"
+        r = s.run("--all", "--runs", str(runs))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(sorted(json.loads(runs.read_text())), sorted(COPIES))
+
+    def test_bypass_edge_reads_each_copy_from_the_origin(self) -> None:
+        s = scratch(self)
+        s.lake.stale_at_edge(COPIES["census.fips"][0], b"older")
+        self.assertEqual(s.run("census.fips").returncode, 1)
+        r = s.run("census.fips", "--bypass-edge")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["resources"][0]["bytes"], len(COPIES["census.fips"][1]))
+
     def test_runs_needs_all(self) -> None:
         s = scratch(self)
         r = s.run("census.fips", "--runs", str(s.root / "runs.json"))

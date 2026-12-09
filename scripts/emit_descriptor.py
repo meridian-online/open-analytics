@@ -10,11 +10,13 @@ snapshot that published the table's readable copy, `hash` from that Run's log, a
     emit_descriptor.py <schema.table> [--out FILE]
     emit_descriptor.py --all --bundle FILE [--runs FILE]
     emit_descriptor.py --all --tree DIR [--bypass-edge] [--runs FILE]
+    emit_descriptor.py --all --runs FILE
 
 `--tree` copies `datasets/` (every `build/` skipped) to DIR/datasets/ and writes each
 published table's descriptor where its Protocol names it. `--bypass-edge` appends
 `?v=<first 16 hex of the hash>` to each http resource path, so a reader behind the CDN
-fetches the object this descriptor describes, not a cached older one. A Protocol table
+fetches the object this descriptor describes, not a cached older one, and
+reads each readable copy's length from the origin with a one-off query string. A Protocol table
 the catalogue does not hold yet is left out and named on stderr. `--runs` writes, for
 each emitted table, its readable copy's address and the address of the log of the Run
 that published it (null when that log is missing), which `lake_check.py --runs` reads.
@@ -41,12 +43,12 @@ DATASETS = Path(__file__).resolve().parent.parent / "datasets"
 
 
 def load_descriptors(
-    catalog: str, tables: set[str] | None = None
+    catalog: str, tables: set[str] | None = None, bypass_edge: bool = False
 ) -> tuple[dict[str, dict], dict[str, Publication]]:
     """Table name (`census.fips`) to its full descriptor and to its publication, for
     `tables` or else every stored table. A table asked for that the lake does not store
     is left out; a table that is returned must have a publication."""
-    lake = read_lake(catalog)
+    lake = read_lake(catalog, bypass_edge)
     chosen = set(lake.stored) if tables is None else tables & set(lake.stored)
     descriptors, publications = {}, {}
     for t in sorted(chosen):
@@ -139,14 +141,14 @@ def main() -> int:
     args = ap.parse_args()
     if bool(args.table) == args.all:
         ap.error("give a table, or --all")
-    if args.all and not (args.bundle or args.tree):
-        ap.error("--all needs --bundle or --tree")
+    if args.all and not (args.bundle or args.tree or args.runs):
+        ap.error("--all needs --bundle, --tree or --runs")
     if args.runs and not args.all:
         ap.error("--runs needs --all")
 
     try:
         if args.table:
-            descriptors, _ = load_descriptors(args.catalog, {args.table})
+            descriptors, _ = load_descriptors(args.catalog, {args.table}, args.bypass_edge)
             if args.table not in descriptors:
                 raise LakeError(f"{args.table}: not in the lake's meta.descriptors")
             text = encode(descriptors[args.table])
@@ -161,7 +163,7 @@ def main() -> int:
                 sys.stdout.buffer.flush()
             return 0
         wanted = {t for _, t, _ in protocol_tables(args.datasets)}
-        descriptors, publications = load_descriptors(args.catalog, wanted)
+        descriptors, publications = load_descriptors(args.catalog, wanted, args.bypass_edge)
         for table in sorted(wanted - set(descriptors)):
             print(f"not yet published: {table}", file=sys.stderr)
         if args.bundle:

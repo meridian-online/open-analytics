@@ -22,7 +22,11 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self) -> None:
-        body = self.server.objects.get(self.path.split("?", 1)[0])  # type: ignore[attr-defined]
+        path = self.path.split("?", 1)[0]
+        # An edge still holding an older copy answers the plain address; a query string
+        # reaches the origin.
+        stale = self.server.stale.get(path) if "?" not in self.path else None  # type: ignore[attr-defined]
+        body = stale if stale is not None else self.server.objects.get(path)  # type: ignore[attr-defined]
         if body is None:
             self.send_response(404)
             self.end_headers()
@@ -69,6 +73,7 @@ class FakeLake:
         self.root = root
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         self.server.objects = {}  # type: ignore[attr-defined]
+        self.server.stale = {}  # type: ignore[attr-defined]
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}/"
         self.catalog = root / "t.ducklake"
@@ -103,6 +108,10 @@ class FakeLake:
             objects.pop("/" + key, None)
         else:
             objects["/" + key] = body
+
+    def stale_at_edge(self, key: str, body: bytes) -> None:
+        """The edge serves `body` at `key`'s plain address until a query string bypasses it."""
+        self.server.stale["/" + key] = body  # type: ignore[attr-defined]
 
     def publish(
         self,
@@ -226,6 +235,16 @@ class Walk(unittest.TestCase):
         self.lake.serve(self.copy, b"rewritten by hand")
         with self.assertRaisesRegex(lcat.LakeError, "the copy has changed since"):
             self.found()
+
+    def test_bypass_edge_reads_the_length_from_the_origin(self) -> None:
+        self.lake.publish({"census.fips": (self.copy, b"first")})
+        log = self.lake.publish({"census.fips": (self.copy, b"second!")})
+        self.lake.stale_at_edge(self.copy, b"first")
+        with self.assertRaisesRegex(lcat.LakeError, "the copy has changed since"):
+            self.found()
+        lake = lcat.read_lake(str(self.lake.catalog), bypass_edge=True)
+        got = lake.publication("census.fips", self.lake.url(self.copy))
+        self.assertEqual((got.bytes, got.log), (7, self.lake.url(log)))
 
     def test_a_missing_log_is_named(self) -> None:
         self.lake.publish({"census.fips": (self.copy, b"first")}, log="missing", copies=False)
