@@ -1,0 +1,208 @@
+# The unece/unlocode Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# Fixtures, in testdata/ (see testdata/README.md): unlocode.zip, a cut-down copy of
+# UNECE's 2025-1 release ZIP with the same member paths, so the pass case runs
+# extract_unlocode itself; one variant ZIP per refusal, each the same lines with one
+# change; and the fetch's .arcmeta sidecar, which names the release, with two variants.
+# UNECE's CSV files have no header row, so a break cannot rewrite them as a table and
+# each refusal has a ZIP of its own.
+#
+# Expected in the fixture: 12 countries and 3,064 locations. Eight countries are whole
+# (AD, AF, BE, FI, GT, MA, SA, XZ) and four are a few locations each (AR, DE, GB, US).
+#
+# The shared code-list checks in ../../contracts/code_list/ run natively as `check:`
+# steps on every test; each rule's own refusal is proven in contracts/tests.yaml.
+#
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/lake_descriptors.json, the shared copy of
+# scripts/testdata/lake_descriptors.json that test_emit_descriptor.py holds every
+# Protocol to, which does not hold this table, and testdata/published/, this table's
+# descriptor as the branch built it, standing in for the copy the lake will hold.
+# finetype infers a descriptor from the rows it reads, and on the fixture's rows it may
+# label columns differently from the full table, so the pass case fixtures `describe:
+# testdata/unlocode.described.json` (the descriptor describe wrote over the full 2025-1 table),
+# which the stamp writes into the Parquet built from the fixture, and every pre-publish
+# check runs for real.
+
+- name: the fixture builds the code list
+  risk: a UN/LOCODE table published with codes lost or repeated, a code's alternative names dropped, reference entries read as places, or the functions, dates or coordinates misread
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode.arcmeta
+  checks:
+    # Row counts by level, and one row per code.
+    - >-
+      SELECT level, count(*) AS n FROM unlocode_out GROUP BY ALL
+      EXCEPT SELECT * FROM (VALUES ('country', 12), ('location', 3064))
+    - SELECT code FROM unlocode_out GROUP BY code HAVING count(*) > 1
+    # The release from the fetched URL, on every row.
+    - SELECT DISTINCT release FROM unlocode_out WHERE release IS DISTINCT FROM '2025-1'
+    # Shapes and parents: a country is two letters at depth 0, a location its country's
+    # two and its own three, under its country.
+    - >-
+      SELECT code FROM unlocode_out
+      WHERE (level = 'country' AND (length(code) <> 2 OR parent_code IS NOT NULL OR depth IS DISTINCT FROM 0
+                                    OR code_display IS DISTINCT FROM code OR location_code IS NOT NULL
+                                    OR country_code IS DISTINCT FROM code OR function_code IS NOT NULL))
+         OR (level = 'location' AND (length(code) <> 5 OR parent_code IS DISTINCT FROM substr(code, 1, 2)
+                                     OR depth IS DISTINCT FROM 1 OR country_code IS DISTINCT FROM parent_code
+                                     OR location_code IS DISTINCT FROM substr(code, 3, 3)
+                                     OR code_display IS DISTINCT FROM country_code || ' ' || location_code))
+    # Reference entries (Change '=') name no code and are left out.
+    - SELECT code FROM unlocode_out WHERE description LIKE '% = %'
+    # A country's name without the heading's full stop, and in front of its places.
+    - >-
+      SELECT * FROM unlocode_out WHERE code = 'XZ'
+        AND (description IS DISTINCT FROM 'INSTALLATIONS IN INTERNATIONAL WATERS' OR level <> 'country')
+    - >-
+      SELECT * FROM unlocode_out WHERE code = 'SASAL'
+        AND (description IS DISTINCT FROM 'Salwá' OR name_without_diacritics IS DISTINCT FROM 'Salwa'
+             OR description_full IS DISTINCT FROM 'SAUDI ARABIA › Salwá'
+             OR corpus IS DISTINCT FROM 'saudi arabia › salwa')
+    # One row per code: the unmarked line over the '#' line, the other's name kept.
+    - >-
+      SELECT * FROM unlocode_out WHERE code = 'BEBRU'
+        AND (description IS DISTINCT FROM 'Bruxelles (Brussel)'
+             OR alternative_names IS DISTINCT FROM ['Brussel (Bruxelles)']
+             OR change_indicator IS NOT NULL OR entry_date IS DISTINCT FROM '2011-01'
+             OR corpus IS DISTINCT FROM 'belgium › bruxelles (brussel) › brussel (bruxelles)')
+    # The line marked as changed over the '#' line, its values with it.
+    - >-
+      SELECT * FROM unlocode_out WHERE code = 'FIHEL'
+        AND (description IS DISTINCT FROM 'Helsinki' OR alternative_names IS DISTINCT FROM ['Helsingfors (Helsinki)']
+             OR function_code IS DISTINCT FROM '1-345---' OR status IS DISTINCT FROM 'AS'
+             OR coordinates IS DISTINCT FROM '6010N 02456E' OR change_indicator IS DISTINCT FROM '¦')
+    # Three lines marked as changed and alike but for their names: the first name, the
+    # other three names as alternatives, the changed function over the unmarked line's.
+    - >-
+      SELECT * FROM unlocode_out WHERE code = 'USTRI'
+        AND (description IS DISTINCT FROM 'Bristol-Johnson City-Kingsport (Tri-Cities Regional) Apt'
+             OR alternative_names IS DISTINCT FROM ['Johnson City-Kingsport-Bristol (Tri-Cities Regional) Apt',
+                                                    'Kingsport-Bristol-Johnson City (Tri-Cities Regional) Apt',
+                                                    'Tri-Cities Regional Airport']
+             OR function_code IS DISTINCT FROM '-234----')
+    - SELECT * FROM (SELECT count(alternative_names) AS n FROM unlocode_out) WHERE n <> 95
+    # Functions: each flag is its position in the classifier.
+    - >-
+      SELECT * FROM unlocode_out WHERE code = 'USNYC'
+        AND ((function_port, function_rail, function_road, function_airport, function_postal,
+              function_multimodal, function_fixed_transport, function_border_crossing)
+             IS DISTINCT FROM (true, true, true, true, true, false, false, false)
+             OR subdivision_code IS DISTINCT FROM 'NY' OR subdivision_name IS DISTINCT FROM 'New York')
+    - >-
+      SELECT code FROM unlocode_out WHERE level = 'location'
+        AND (function_port IS DISTINCT FROM (substr(function_code, 1, 1) = '1')
+             OR function_border_crossing IS DISTINCT FROM (substr(function_code, 8, 1) = 'B')
+             OR function_fixed_transport IS DISTINCT FROM (substr(function_code, 7, 1) = '7'))
+    # Coordinates in decimal degrees; a value UNECE prints unreadably is kept, unconverted.
+    - >-
+      SELECT * FROM unlocode_out WHERE code = 'USNYC'
+        AND (latitude IS DISTINCT FROM 40.7 OR longitude IS DISTINCT FROM -74.0 OR entry_date IS DISTINCT FROM '2004-01')
+    - >-
+      SELECT * FROM unlocode_out WHERE code IN ('ARBAS', 'SASAL')
+        AND (latitude IS NOT NULL OR longitude IS NOT NULL OR coordinates IS NULL)
+    # A location code with a digit outside 2 to 9, as UNECE assigns some.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM unlocode_out WHERE code = 'DE9B0' AND description = 'Bollberg')
+    # A subdivision UNECE prints as '-' is missing; one its list names twice gives both.
+    - SELECT * FROM unlocode_out WHERE code = 'GBRBC' AND (subdivision_code IS NOT NULL OR change_indicator IS DISTINCT FROM '+')
+    - >-
+      SELECT * FROM unlocode_out WHERE code = 'MABEN'
+        AND subdivision_name IS DISTINCT FROM 'El Kelâa des Sraghna / Kelaat Sraghna'
+    # Entries marked for deletion, or under review, are kept with their mark.
+    - SELECT change_indicator, count(*) FROM unlocode_out WHERE change_indicator IN ('X', '!') GROUP BY ALL EXCEPT SELECT * FROM (VALUES ('X', 7), ('!', 1))
+    # The rows the checks above name must exist.
+    - >-
+      SELECT * FROM (VALUES ('XZ'), ('SASAL'), ('BEBRU'), ('FIHEL'), ('USTRI'), ('USNYC'), ('ARBAS'),
+                            ('GBRBC'), ('MABEN')) v(code)
+      WHERE code NOT IN (SELECT code FROM unlocode_out)
+
+- name: lines of one code that differ in more than their names are refused
+  risk: UNECE lists a code twice with different functions or places, and the table publishes one of them by the accident of an ordering
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode_ambiguous.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode.arcmeta
+  expect:
+    fails_with: "on lines that differ in more than their names"
+
+- name: an unknown status is refused
+  risk: UNECE adds a status code and it publishes without a meaning in the descriptor
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode_bad_status.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode.arcmeta
+  expect:
+    fails_with: "UN/LOCODE status is not one UNECE defines"
+
+- name: a malformed function classifier is refused
+  risk: a function position moves and every flag after it is read from the wrong character
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode_bad_function.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode.arcmeta
+  expect:
+    fails_with: "UN/LOCODE function is not eight positions"
+
+- name: a malformed location code is refused
+  risk: a location code that lost a character publishes as a key nothing joins to
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode_bad_code.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode.arcmeta
+  expect:
+    fails_with: "UN/LOCODE location code is not three letters or digits"
+
+- name: a location whose country has no heading is refused
+  risk: a country's heading goes missing and its locations publish with no parent and no country name
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode_no_heading.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode.arcmeta
+  expect:
+    fails_with: "UN/LOCODE location whose country has no heading"
+
+- name: a change in the coordinates' format is refused
+  risk: UNECE changes how it prints coordinates and the table publishes most locations with no latitude or longitude
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode_bad_coordinates.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode.arcmeta
+  expect:
+    fails_with: "more than 1% of coordinates are not DDMMN DDDMME"
+
+- name: a release URL of another year than the files is refused
+  risk: the fetch's URL is moved to a new release while the files are an older one's, or the reverse, and the table publishes under the wrong release
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode_2024_2.arcmeta
+  expect:
+    fails_with: "UN/LOCODE release 2024-2 is not of the year of the latest entry date"
+
+- name: the pre-release, which names no release, is refused
+  risk: the fetch is pointed at UNECE's pre-release ZIP and the table publishes a draft under no release name
+  fixtures:
+    describe: testdata/unlocode.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/unece.unlocode.datapackage.json: testdata/published/unece.unlocode.datapackage.json
+    build/unece/unlocode.zip: testdata/unlocode.zip
+    build/unece/unlocode.zip.arcmeta: testdata/unlocode_latest.arcmeta
+  expect:
+    fails_with: "UN/LOCODE release does not parse from the fetched URL"

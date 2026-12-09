@@ -12,7 +12,8 @@
     "library": "Meridian's curated set: core datasets with no issuing organisation, and data Meridian makes itself.",
     "source": "Held for the compatibility views at the old names `source.gleif`, `source.edgar` and `source.naics`.",
     "crosswalk": "Held for the compatibility view at the old name `crosswalk.edgar_gleif`.",
-    "naturalearth": "Datasets issued by Natural Earth, the public-domain map dataset of the North American Cartographic Information Society."
+    "naturalearth": "Datasets issued by Natural Earth, the public-domain map dataset of the North American Cartographic Information Society.",
+    "unece": "Datasets issued by the United Nations Economic Commission for Europe."
   },
   "namespaces": {
     "gleif": {
@@ -81,6 +82,11 @@
       "kind": "held",
       "issuer": "Natural Earth (North American Cartographic Information Society)",
       "claimed": false
+    },
+    "unece": {
+      "kind": "held",
+      "issuer": "United Nations Economic Commission for Europe",
+      "claimed": false
     }
   },
   "reserved": [
@@ -98,6 +104,7 @@
     "bls",
     "ons",
     "naturalearth",
+    "unece",
     "main",
     "source",
     "crosswalk",
@@ -338,6 +345,16 @@
       "manifest": "https://openlake.meridian.online/manifest.json",
       "doi": null,
       "protocol": "datasets/naturalearth/arcform.yaml"
+    },
+    {
+      "uid": "56ef191f-ca6f-4ba6-a699-0f225b8444c5",
+      "schema": "unece",
+      "name": "unlocode",
+      "title": "UN/LOCODE — trade and transport location codes — UNECE",
+      "aliases": [],
+      "manifest": "https://openlake.meridian.online/manifest.json",
+      "doi": null,
+      "protocol": "datasets/unlocode/arcform.yaml"
     }
   ]
 }

@@ -1,0 +1,219 @@
+{
+  "name": "unlocode",
+  "title": "UN/LOCODE — trade and transport location codes — UNECE",
+  "description": "UNECE's UN/LOCODE, the United Nations Code for Trade and Transport Locations (UN/CEFACT Recommendation 16): one row per country and per location code, the five-character codes (USNYC, NLRTM, SGSIN) that shipping, customs, trade and logistics data use for ports, airports, rail and road terminals, inland clearance depots, border crossings and other places goods move through. Each location carries UNECE's name, with and without diacritics, the subdivision it is in, its functions, its status, the date of its entry, its coordinates and UNECE's remarks. Built from UNECE's official release, which is published twice a year; reference entries that only point one name at another are left out, and UNECE's IATA column is not carried. UN/LOCODE, release 2025-1, © United Nations Economic Commission for Europe, from unlocode.unece.org, licensed under CC BY 4.0. Meridian prepared this table from UNECE's files; UNECE does not endorse it.",
+  "homepage": "https://meridian.online/datasets/unece/unlocode",
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "CC BY 4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "x-attribution": "UN/LOCODE, release 2025-1, © United Nations Economic Commission for Europe, from unlocode.unece.org, licensed under CC BY 4.0.",
+      "x-changes": "Meridian kept one row per code, taking the names of a code's other lines as its alternative names; added a row for each country; added columns derived from UNECE's (the code as data carries it, the parent code, the subdivision's name from UNECE's subdivision list, a true or false column for each function, the entry date as a year and month, and latitude and longitude in decimal degrees); left out the reference entries, which carry no code, and the IATA column; and sorted the rows by code."
+    }
+  ],
+  "sources": [
+    {
+      "title": "UN/LOCODE publications — UNECE",
+      "path": "https://unlocode.unece.org/publications"
+    },
+    {
+      "title": "UN/LOCODE release 2025-1 (ZIP) — UNECE",
+      "path": "https://opensource.unicc.org/un/unece/uncefact/vocab-locode/-/jobs/artifacts/2025-1/download?job=package-release"
+    }
+  ],
+  "contributors": [
+    {
+      "path": "https://unlocode.unece.org/",
+      "roles": [
+        "author"
+      ],
+      "title": "United Nations Economic Commission for Europe (UNECE)"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "resource": {
+    "name": "unlocode",
+    "path": "https://openlake.meridian.online/unece/unlocode.parquet"
+  },
+  "x-meridian-code-list": {
+    "levels": [
+      "country",
+      "location"
+    ]
+  },
+  "primaryKey": [
+    "code"
+  ],
+  "fields": {
+    "code": {
+      "description": "The code as data carries it: a location's five characters, its country's two letters and its own three (USNYC for New York, NLRTM for Rotterdam), with no space; a country's two letters (US). Join shipping, customs and trade data on this column. A location's three characters are letters, or letters and digits.",
+      "constraints": {
+        "minLength": 2,
+        "maxLength": 5,
+        "pattern": "^([A-Z]{2}|[A-Z]{2}[A-Z0-9]{3})$"
+      }
+    },
+    "code_display": {
+      "description": "The code as UNECE prints it, with a space between the country and the location (US NYC); a country's two letters.",
+      "constraints": {
+        "minLength": 2,
+        "maxLength": 6,
+        "pattern": "^([A-Z]{2}|[A-Z]{2} [A-Z0-9]{3})$"
+      }
+    },
+    "level": {
+      "description": "Hierarchy level: 'country' for a country or territory UNECE lists (its heading in the code list), 'location' for a location code.",
+      "constraints": {
+        "enum": [
+          "country",
+          "location"
+        ]
+      }
+    },
+    "depth": {
+      "description": "0 for a country, 1 for a location."
+    },
+    "parent_code": {
+      "description": "A location's country code; NULL on a country.",
+      "constraints": {
+        "pattern": "^[A-Z]{2}$"
+      }
+    },
+    "description": {
+      "description": "UNECE's name: a location's name with its diacritics (Göteborg, Bruxelles (Brussel)), as UNECE writes it, and a country's name in capitals as UNECE heads it in the code list (UNITED STATES OF AMERICA (THE)), without the heading's leading full stop."
+    },
+    "description_full": {
+      "description": "The name with its country's in front, joined with ' › ' (NETHERLANDS (THE) › Rotterdam), so a place name repeated across countries reads in context. A country's is its own name."
+    },
+    "release": {
+      "description": "The UN/LOCODE release the table was built from, such as '2025-1' (the first release of 2025), read from the address of the release's ZIP. One value for every row."
+    },
+    "text_source": {
+      "description": "Whose text the row is: 'unece' on every row.",
+      "constraints": {
+        "enum": [
+          "unece"
+        ]
+      }
+    },
+    "corpus": {
+      "description": "description_full, with any alternative names after it joined with ' › ', lowercased and accent-stripped: the field the in-browser search reads, so a place is found under any name UNECE lists it by."
+    },
+    "country_code": {
+      "description": "The country's two-letter code, on every row: UNECE uses the ISO 3166-1 alpha-2 codes, and XZ for installations in international waters.",
+      "constraints": {
+        "pattern": "^[A-Z]{2}$"
+      }
+    },
+    "location_code": {
+      "description": "The location's three characters within its country (NYC); NULL on a country. Unique only with country_code.",
+      "constraints": {
+        "pattern": "^[A-Z0-9]{3}$"
+      }
+    },
+    "name_without_diacritics": {
+      "description": "UNECE's name for the location with its diacritics removed (Goteborg), as UNECE gives it; NULL on a country."
+    },
+    "alternative_names": {
+      "description": "The names of the other lines UNECE lists the code on, where it lists a code more than once: a place's name in a second language (Brussel (Bruxelles) beside Bruxelles (Brussel)), or an airport named for each of its cities in turn. NULL where UNECE lists the code once, and on a country. The row's other values come from one line: the one marked as changed in this release if there is one, then an unmarked line, then one marked as a name change; then the latest entry date; then the first name."
+    },
+    "subdivision_code": {
+      "description": "The code of the country subdivision the location is in, as UNECE gives it: the part of the ISO 3166-2 code after the country (NY for New York State, 18 for Uusimaa). NULL where UNECE gives none, on a country, and on the few lines where UNECE's value is not one to three letters or digits ('-' and ':05' in 2025-1).",
+      "constraints": {
+        "pattern": "^[A-Z0-9]{1,3}$"
+      }
+    },
+    "subdivision_name": {
+      "description": "The subdivision's name from UNECE's subdivision list in the same release. NULL where the location has no subdivision code or the list does not carry it. Where the list gives one code two names, both, joined with ' / '."
+    },
+    "function_code": {
+      "description": "UNECE's function classifier as printed, eight positions each holding its digit or '-': 1 port, 2 rail terminal, 3 road terminal, 4 airport, 5 postal exchange office, 6 multimodal function (inland clearance depot), 7 fixed transport (pipeline, power line), B border crossing. A 0 in the first position means the function is not known. Each position is also its own column below. NULL on a country.",
+      "constraints": {
+        "pattern": "^[01-][2-][3-][4-][5-][6-][7-][B-]$"
+      }
+    },
+    "function_port": {
+      "description": "True where function_code marks a port (1 in the first position). NULL on a country."
+    },
+    "function_rail": {
+      "description": "True where function_code marks a rail terminal (2). NULL on a country."
+    },
+    "function_road": {
+      "description": "True where function_code marks a road terminal (3). NULL on a country."
+    },
+    "function_airport": {
+      "description": "True where function_code marks an airport (4). NULL on a country."
+    },
+    "function_postal": {
+      "description": "True where function_code marks a postal exchange office (5). NULL on a country."
+    },
+    "function_multimodal": {
+      "description": "True where function_code marks a multimodal function, such as an inland clearance depot (6). NULL on a country."
+    },
+    "function_fixed_transport": {
+      "description": "True where function_code marks a fixed transport installation, such as a pipeline terminal or an offshore platform (7). NULL on a country."
+    },
+    "function_border_crossing": {
+      "description": "True where function_code marks a border crossing (B). NULL on a country."
+    },
+    "status": {
+      "description": "UNECE's status of the entry: AA approved by a competent national government agency, AC approved by customs, AF approved by a national facilitation body, AI code adopted by an international organisation (IATA or ECLAC), AM approved by the UN/LOCODE maintenance agency, AQ entry approved with functions not verified, AS approved by a national standardisation body, QQ original entry not verified since the date shown, RL recognised location (its existence and name checked against a gazetteer), RN requested by a credible national source for a location in its own country, RQ request under consideration, RR request rejected, UR included on a user's request and not officially approved, XX to be removed from the next release. NULL where UNECE gives none, and on a country.",
+      "constraints": {
+        "enum": [
+          "AA",
+          "AC",
+          "AF",
+          "AI",
+          "AM",
+          "AQ",
+          "AS",
+          "QQ",
+          "RL",
+          "RN",
+          "RQ",
+          "RR",
+          "UR",
+          "XX"
+        ]
+      }
+    },
+    "entry_date": {
+      "description": "The year and month of the entry's last change, from UNECE's YYMM date (2501 is 2025-01): a two-digit year of 50 or more is in the 1900s, otherwise in the 2000s. NULL where UNECE gives no date, and on a country."
+    },
+    "coordinates": {
+      "description": "UNECE's coordinates as printed, degrees and whole minutes of latitude then longitude (4042N 07400W). NULL where UNECE gives none, and on a country. One entry in 2025-1 (SA SAL) lacks the longitude's hemisphere letter, which the pattern admits; its latitude and longitude are NULL.",
+      "constraints": {
+        "pattern": "^[0-9]{4}[NS] [0-9]{5}[EW]?$"
+      }
+    },
+    "latitude": {
+      "description": "The latitude in decimal degrees, south negative, from coordinates. NULL where coordinates is NULL or does not read as degrees and whole minutes under 60 (UNECE's 2025-1 release prints 278 coordinates with 60 minutes or more, such as 3360S, which are kept in coordinates and not converted)."
+    },
+    "longitude": {
+      "description": "The longitude in decimal degrees, west negative, from coordinates. NULL where latitude is."
+    },
+    "remarks": {
+      "description": "UNECE's remarks on the entry, as printed (cf US BIO, US ENC). NULL where there are none, and on a country."
+    },
+    "change_indicator": {
+      "description": "UNECE's mark of what this release changed in the entry, as the release's CSV prints it: + added, # name changed, ¦ other change, X marked for deletion, ! a US location whose IATA code duplicates another's, under review. NULL where the entry is unchanged, and on a country.",
+      "constraints": {
+        "enum": [
+          "+",
+          "#",
+          "¦",
+          "X",
+          "!"
+        ]
+      }
+    }
+  }
+}
