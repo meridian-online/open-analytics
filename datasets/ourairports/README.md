@@ -30,7 +30,7 @@ Produces `build/ourairports.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 38 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 40 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -71,7 +71,9 @@ All 38 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 35 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
 | 36 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
 | 37 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 38 | `publish` | `op: ducklake_write@1` |
+| 38 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 39 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 40 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 

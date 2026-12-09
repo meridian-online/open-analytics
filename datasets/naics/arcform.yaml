@@ -276,6 +276,21 @@ steps:
     depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
     risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
 
+  # ── Row count: hold each published table to the last successful run's size ─────
+  # measure_published_rows counts each table the published Parquet is exported from;
+  # the shared check refuses a run whose count moved more than 10% from the newest
+  # successful run's in measure_history (see contracts/README.md). It reads only
+  # `measures` and `measure_history`, which arc's ordering rule does not see, so it sits
+  # here, before the publish, by hand.
+  - name: measure_published_rows
+    measure: measures/published_rows.sql
+    depends_on: [naics_out]
+
+  - name: check_row_count_bound
+    check: ../../contracts/row_count/within_bound.sql
+    depends_on: [naics_out]
+    risk: a table publishes with a row count more than 10% from the last successful run's, from a truncated or doubled source
+
   # ── Publish: the table into the open lake, one snapshot ─────────────────────────
   # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
   # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`

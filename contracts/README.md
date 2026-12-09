@@ -61,3 +61,16 @@ Each Protocol's `models/check_inputs_label_agreement.sql` sets up `contract_labe
 - `open_differences.sql`: strict mode scoped to `contract_label_involving` — every concept difference (fields sharing `x-finetype-label`, excluding NULL and `unknown`, differing on `type`, `format`, or `constraints.*`) and every field-name difference across packages (differing on `x-finetype-label`) in `contract_label_differences` must be closed by an exact or awaiting pinned reason in `contract_label_reasons`.
 - `stale_reasons.sql`: every non-awaiting reason in `contract_label_reasons` involving `contract_label_involving` must match a current difference in `contract_label_differences` at its exact pinned values, with each difference consuming at most one reason.
 - `corrections.sql`: every correction naming a package in `contract_label_involving` resolves its pointer and stays live (`declared`), failing when the target is missing, moved, or landed.
+
+## `row_count/`: the row-count bound before a publish
+
+Every publishing Protocol runs two steps just before `publish`. `measure_published_rows` (`measures/published_rows.sql`) counts the rows of each table the publish step's Parquet is exported from (the `input:` of the stamp that writes it), one column per published table named by the table with its `.` as `_` (`fda_ndc`, `naturalearth_countries_50m`), so arc records `measure_published_rows.<column>` in the run record. `within_bound.sql` then compares each of those with the same measure from the newest successful run in `measure_history`, and fails the run when the count moved more than 10% either way. `contracts/arcform.yaml` measures the fixture code list in place of a published Parquet, and `contracts/tests.yaml` proves the bound with history CSVs standing in for earlier runs: equal and within-10% counts pass, the newest run is the one compared, and a fixture broken to lose or gain a third of its rows is refused.
+
+What the bound compares against, and when it has nothing to compare:
+
+- **History is the run records in the Protocol's `build/.arcform/runs/`**, as arc keeps them: successful runs only, with the same parameters as this run, the newest 30. The hosted runner restores up to 100 published records before a run. A checkout with no earlier records, such as a fresh clone, has an empty history, and the bound passes without comparing.
+- **A parameter that changes on every run empties the history.** `edgar_gleif` takes a new `as_of` each run, so its bound has nothing to compare until arc can compare runs across a parameter. `schedule_b`'s `year` moves once a year, so the first run of a new year passes and later runs compare with it.
+- **A last count of 0 is not a baseline**, so a table first filled after an empty run passes.
+- **A refused run is not a baseline.** History holds only successful runs, so a refused count is compared with the last good one again on the next run.
+
+**Accepting a real move.** When a count moved past the bound for a reason a person has checked, such as a new edition or an upstream that grew, set the Protocol's `check_row_count_bound` step to `severity: warn` in a pull request, publish from `main`, then take the line out in a second pull request. The warned run succeeds, so it becomes the baseline the next run is compared with, and its run record counts the warning in `run.checks`.

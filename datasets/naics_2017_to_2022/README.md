@@ -30,7 +30,7 @@ Produces `build/naics_2017_to_2022.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 33 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 35 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -66,7 +66,9 @@ All 33 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 30 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
 | 31 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
 | 32 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 33 | `publish` | `op: ducklake_write@1` |
+| 33 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 34 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 35 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 

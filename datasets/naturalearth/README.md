@@ -72,7 +72,7 @@ Needs the `arc` binary, `duckdb` with its `spatial` extension (the `load` step i
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 39 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -112,6 +112,8 @@ All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 34 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
 | 35 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
 | 36 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 37 | `publish` | `op: ducklake_write@1` |
+| 37 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 38 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 39 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

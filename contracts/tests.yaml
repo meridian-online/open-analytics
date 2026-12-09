@@ -1,5 +1,5 @@
-# Tests for the shared code-list, title-index, edition-crosswalk, licence and
-# label-agreement SQL contracts. Run by `arc test` from this folder. Every contract rule
+# Tests for the shared code-list, title-index, edition-crosswalk, licence,
+# label-agreement and row-count SQL contracts. Run by `arc test` from this folder. Every contract rule
 # is proven able to pass on valid inputs and to fail when broken.
 
 - name: valid tables and descriptors pass all five contracts
@@ -641,3 +641,46 @@
       UPDATE fixture SET raw = '{"reasons": [{"concept": "representation.identifier.numeric_code", "property": "constraints.maxLength", "values": {"alpha.code": 2, "beta.code": 4}, "reason": "Current."}], "corrections": [{"package": "alpha", "pointer": "resources[name=alpha].schema.fields[name=no_such_field].type", "verdict": "wrong", "declares": "string", "becomes": "integer", "blocked_on": "republish", "reason": "Missing field."}]}'
   expect:
     fails_with: "check 'check_label_agreement_corrections' failed"
+
+# ── Row-count bound ───────────────────────────────────────────────────────────────
+# The fixture code list holds 3 rows. Each test's measure_history CSV stands in for the
+# earlier successful runs' measures; the tests above have none, as a first run does.
+- name: a row count equal to the last run's passes
+  risk: a rebuild of the same size is refused before publish
+  fixtures: *fixtures
+  measure_history: testdata/history/same.csv
+
+- name: a row count within 10% of the last run's passes
+  risk: an ordinary refresh that moved a few rows is refused before publish
+  fixtures: *fixtures
+  measure_history: testdata/history/near.csv
+
+- name: the newest successful run is the one compared
+  risk: a table that changed size months ago is refused against an old count, or a measure of another name is compared
+  fixtures: *fixtures
+  measure_history: testdata/history/older_runs.csv
+
+- name: a table whose last count was 0 has nothing to compare
+  risk: a table first filled after an empty run is refused for growing past the bound
+  fixtures: *fixtures
+  measure_history: testdata/history/was_empty.csv
+
+# Every fixture code is referenced by the title and crosswalk fixtures, so a deleted row
+# would fail those checks first; the fall is shown by a last run of 4 rows instead.
+- name: a row count that fell past the bound is refused
+  risk: a truncated source publishes a table missing a quarter of its rows
+  fixtures: *fixtures
+  measure_history: testdata/history/fell.csv
+  expect:
+    fails_with: "check 'check_row_count_bound' failed"
+
+- name: a row count that grew past the bound is refused
+  risk: a doubled or widened source publishes a table a third larger without review
+  fixtures: *fixtures
+  measure_history: testdata/history/same.csv
+  break:
+    seed_code_list: >-
+      INSERT INTO fixture SELECT '11-1031', '11-1031', 'detailed', '1', '11-1000',
+        'Legislators', 'Top executives › Legislators', '2020-04-15', 'BLS', 'top executives › legislators'
+  expect:
+    fails_with: "check 'check_row_count_bound' failed"
