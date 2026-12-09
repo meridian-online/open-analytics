@@ -12,6 +12,8 @@ SELECT 'countries_10m' AS package
 UNION ALL
 SELECT 'land_50m' AS package
 UNION ALL
+SELECT 'states_provinces_10m' AS package
+UNION ALL
 SELECT 'country_names' AS package;
 
 CREATE OR REPLACE VIEW contract_label_packages AS
@@ -43,7 +45,7 @@ from_lake AS (
     r.package,
     json_extract(b.doc, '$."' || replace(replace(r.table_name, '\', '\\'), '"', '\"') || '"')::VARCHAR AS raw
   FROM reg r, bundle b
-  WHERE r.package NOT IN ('countries_110m', 'countries_50m', 'countries_10m', 'land_50m', 'country_names')
+  WHERE r.package NOT IN ('countries_110m', 'countries_50m', 'countries_10m', 'land_50m', 'states_provinces_10m', 'country_names')
     AND list_contains(json_keys(b.doc), r.table_name)
 )
 SELECT 'countries_110m' AS package, content AS raw
@@ -57,6 +59,9 @@ FROM read_text('build/countries_10m.datapackage.json')
 UNION ALL
 SELECT 'land_50m' AS package, content AS raw
 FROM read_text('build/land_50m.datapackage.json')
+UNION ALL
+SELECT 'states_provinces_10m' AS package, content AS raw
+FROM read_text('build/states_provinces_10m.datapackage.json')
 UNION ALL
 SELECT 'country_names' AS package, content AS raw
 FROM read_text('build/country_names.datapackage.json')
