@@ -186,6 +186,32 @@
   expect:
     fails_with: "release is not 4.1.0: build/naturalearth/land_50m/ne_50m_land.VERSION.txt says 5.1.1"
 
+- name: a land polygon with no min_zoom is refused
+  risk: a land polygon publishes with no zoom, so a map filtering on min_zoom never draws it
+  fixtures:
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
+    build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
+    build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land_no_zoom.zip
+  expect:
+    fails_with: "land polygon with no min_zoom: 2"
+
 - name: a repeated country key at 1:110m is refused
   risk: two 1:110m rows resolve to the same iso_a3 primary key
   fixtures:

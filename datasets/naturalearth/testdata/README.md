@@ -8,6 +8,7 @@ Synthetic ESRI Shapefile zips built with DuckDB's `spatial` extension for `arc t
 - `ne_50m_land.zip`: three land polygons at 1:50m, two Polygons and a MultiPolygon, with `min_zoom` 0, 1.5 and 4, release `4.1.0`.
 - `ne_110m_bad_version.zip`, `ne_50m_bad_version.zip`: release `5.2.0` refusal fixtures.
 - `ne_50m_land_bad_version.zip`: the land fixture stating release `5.1.1`, which land is not held to.
+- `ne_50m_land_no_zoom.zip`: two land polygons, the second with no `min_zoom`.
 - `ne_110m_repeated_key.zip`, `ne_50m_repeated_key.zip`: duplicate `FRA` key refusal fixtures.
 - `ne_110m_no_key.zip`: country with `-99` across all code columns.
 - `ne_110m_missing_usa.zip`: omits `USA` so shipped `aliases.csv` triggers the unknown-country alias refusal.

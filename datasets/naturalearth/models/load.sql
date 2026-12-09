@@ -21,7 +21,7 @@
 -- (AUS) take CSI, Brazilian Island (BRA) BRI, Clipperton Island (FRA) CLP and the
 -- Baykonur Cosmodrome (KAZ) KAB. So every country has a key and none is dropped. iso_a2
 -- takes ISO_A2_EH the same way, and is NULL where Natural Earth has no code or the code is
--- another country's (AU for the Australian territories).
+-- another country's (AU for the Australian territories, and at 1:10m BR, FR and KZ).
 --
 -- The run fails on a missing or repeated key, an iso_a2 that is not two capitals, or a
 -- shape that is missing or empty. Shapes are not tested for validity: Natural Earth's

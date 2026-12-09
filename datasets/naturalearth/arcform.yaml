@@ -20,8 +20,8 @@
 # .schema.finetype.json).
 #
 # THE RELEASE. Natural Earth serves its current release at a fixed URL. load.sql reads
-# the release from each archive's VERSION.txt and fails the run unless it is 5.1.1, the
-# release every descriptor names (5.1.1 for the countries; 4.1.0 for land, which
+# the release from each archive's VERSION.txt and fails the run unless it is the release
+# that archive's descriptor names (5.1.1 for the countries; 4.1.0 for land, which
 # Natural Earth has not redrawn since), so a new release is taken by a person, who
 # updates the descriptors and that check together.
 #
