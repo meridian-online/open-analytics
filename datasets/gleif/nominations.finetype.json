@@ -9,6 +9,10 @@
       "corpus": {
         "label": "representation.text.plain_text",
         "why": "A derived search field: legal name, city and country, lowercased, accent-stripped and concatenated. It is free text by construction. Inferred, samples of this column come back `plain_text` on some runs and `unknown` on others, and `unknown` has been published before."
+      },
+      "registration_status": {
+        "label": "representation.text.word",
+        "why": "The LEI registration lifecycle status (LEI-CDF RegistrationStatusEnum, e.g. ISSUED, LAPSED, RETIRED): a short single-word code. Inferred, the label is a draw between samples: the published lake holds representation.text.word at 0.54, while a fresh sample came back datetime.component.month_name at 0.53 and dropped the constraints, which fails label agreement and stops the publish. The closed enum of the register's values is enforced by schema.finetype.json."
       }
     }
   }
