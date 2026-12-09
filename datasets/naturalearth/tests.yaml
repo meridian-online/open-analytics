@@ -3,8 +3,8 @@
 # Fixtures in testdata/ (see testdata/README.md): synthetic ESRI Shapefile zips at
 # 1:110m (11 countries), 1:50m (14 countries) and 1:10m (17 countries), of land at
 # 1:50m (3 polygons) and of states and provinces at 1:10m (8 divisions), plus refusal
-# zips for version, duplicate key, missing key, missing alias target and a division of
-# no 1:10m country.
+# zips for version, duplicate key, missing key, missing alias target, a division of no
+# 1:10m country and a malformed ISO 3166-2 code.
 # Note: aliases.csv is a committed repo file rather than a step output, so arc test's
 # break: cannot mutate it to trigger models/names.sql's blank-alias, blank-reason or
 # duplicate-alias guards; the unknown-country guard is tested via a broken countries zip.
@@ -353,6 +353,66 @@
     fetch_states_provinces_10m: testdata/ne_10m_admin_1_unknown_country.zip
   expect:
     fails_with: "ZZZ-0001 belongs to ZZZ, which is not a 1:10m country"
+
+- name: a malformed ISO 3166-2 code is refused
+  risk: a code that is neither ISO's shape nor one of Natural Earth's placeholders publishes in iso_3166_2
+  fixtures:
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
+    build/states_provinces_10m.datapackage.json: testdata/states_provinces_10m.described.json
+    build/states_provinces_10m.parquet: testdata/states_provinces_10m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
+    build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
+    build/published/naturalearth.states_provinces_10m.datapackage.json: testdata/published/naturalearth.states_provinces_10m.datapackage.json
+    build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
+    fetch_states_provinces_10m: testdata/ne_10m_admin_1_malformed_iso.zip
+  expect:
+    fails_with: "malformed iso_3166_2: AUS-2660 (au-act)"
+
+- name: a state or province with no adm1_code is refused
+  risk: a division publishes with a NULL primary key
+  fixtures:
+    build/countries_110m.datapackage.json: testdata/countries_110m.described.json
+    build/countries_110m.parquet: testdata/countries_110m.described.json
+    build/countries_50m.datapackage.json: testdata/countries_50m.described.json
+    build/countries_50m.parquet: testdata/countries_50m.described.json
+    build/countries_10m.datapackage.json: testdata/countries_10m.described.json
+    build/countries_10m.parquet: testdata/countries_10m.described.json
+    build/land_50m.datapackage.json: testdata/land_50m.described.json
+    build/land_50m.parquet: testdata/land_50m.described.json
+    build/states_provinces_10m.datapackage.json: testdata/states_provinces_10m.described.json
+    build/states_provinces_10m.parquet: testdata/states_provinces_10m.described.json
+    build/country_names.datapackage.json: testdata/country_names.described.json
+    build/country_names.parquet: testdata/country_names.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/naturalearth.countries_110m.datapackage.json: testdata/published/naturalearth.countries_110m.datapackage.json
+    build/published/naturalearth.countries_50m.datapackage.json: testdata/published/naturalearth.countries_50m.datapackage.json
+    build/published/naturalearth.countries_10m.datapackage.json: testdata/published/naturalearth.countries_10m.datapackage.json
+    build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
+    build/published/naturalearth.states_provinces_10m.datapackage.json: testdata/published/naturalearth.states_provinces_10m.datapackage.json
+    build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
+    fetch_land_50m: testdata/ne_50m_land.zip
+    fetch_states_provinces_10m: testdata/ne_10m_admin_1_no_key.zip
+  expect:
+    fails_with: "without an adm1_code: Australian Capital Territory (AUS)"
 
 - name: a repeated country key at 1:110m is refused
   risk: two 1:110m rows resolve to the same iso_a3 primary key
