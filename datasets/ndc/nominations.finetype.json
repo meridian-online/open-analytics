@@ -50,6 +50,14 @@
         "label": "representation.numeric.integer_number",
         "why": "The level's position in the ladder: 0 for a labeler, 1 for a product, 2 for a package. Inferred from a sample of three small values, finetype's describe can read it as a word; nominated so the column keeps the integer it is."
       },
+      "labeler_name": {
+        "label": "representation.text.entity_name",
+        "why": "The name of the firm that lists the drug, such as Eli Lilly and Company, labelled as first published. Nominated because the inference moves with the sample: openFDA's export read on 2026-12-05 typed it `unknown`, where the published export read it as an entity name."
+      },
+      "brand_name": {
+        "label": "representation.text.entity_name",
+        "why": "The proprietary name the labeler gives the product, such as Zepbound, labelled as first published. Nominated because the inference moves with the sample: openFDA's export of 2026-12-09 read it as plain text, where the published export read it as an entity name."
+      },
       "marketing_category": {
         "label": "representation.text.word",
         "why": "The FDA's marketing category, such as NDA, ANDA or BLA. Inferred from a sample, finetype can read these short capitalised words as month names; nominated so the column keeps the text label it has."
