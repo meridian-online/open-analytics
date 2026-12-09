@@ -2,6 +2,17 @@
   "name": "soc_2020",
   "title": "SOC 2020 — Standard Occupational Classification (UK)",
   "description": "The UK Standard Occupational Classification 2020, the classification of occupations the Office for National Statistics maintains and the Labour Force Survey and Census 2021 code to: one row per major group, sub-major group, minor group and unit group, each under the group above it, with ONS's description of each group and, for each unit group, its typical entry routes, tasks and related job titles. Every row also carries the code of each group above it, so a unit group rolls up to its major group with one GROUP BY. Codes are ONS's plain digits, stored as text (1111), the form the Labour Force Survey carries. Meridian prepared the table from ONS's SOC 2020 Volume 1 workbook. Source: Office for National Statistics licensed under the Open Government Licence v3.0. ons/soc_2020_titles codes the job titles of ONS's coding index to these unit groups, and ons/soc_2010_to_2020 relates the 2010 edition's unit groups to them.",
+  "keywords": [
+    "classification",
+    "occupations",
+    "labour",
+    "reference",
+    "UK"
+  ],
+  "x-meridian-notes": [
+    "Codes are ONS's plain digits, stored as text (1111), the form the Labour Force Survey carries. Each code is its parent's code with one more digit: a unit group 1111 sits under the minor group 111, the sub-major group 11 and the major group 1.",
+    "ONS's coding index of job titles and its SOC 2010 to SOC 2020 relationship tables are published beside this list as ons.soc_2020_titles and ons.soc_2010_to_2020."
+  ],
   "homepage": "https://meridian.online/datasets/ons/soc_2020",
   "licenses": [
     {
