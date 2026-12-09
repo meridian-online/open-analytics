@@ -55,6 +55,13 @@ CREATE OR REPLACE TABLE gleif AS
 -- identifier by its scheme (SEC-defined: S…=fund series, C…=share class, digits=CIK);
 -- unpad CIKs to match EDGAR, keep series/class verbatim. `category` is GLEIF's own
 -- authoritative entity type (FUND | GENERAL | BRANCH | …).
+--
+-- The record also carries the entity's legal name, jurisdiction and registration status,
+-- the fields `gleif` holds as legal_name, jurisdiction and reg_status, in the same
+-- vocabulary (the golden copy's Entity.LegalName, Entity.LegalJurisdiction and
+-- Registration.RegistrationStatus). package.sql reads them for an LEI the lake's copy of
+-- GLEIF does not hold yet: this list is fetched live in the run, the lake's copy earlier,
+-- so an LEI issued between the two is on this list and not in `gleif`.
 CREATE OR REPLACE TABLE gleif_ra_sec AS
   SELECT
     upper(trim(lei)) AS lei,
@@ -65,11 +72,14 @@ CREATE OR REPLACE TABLE gleif_ra_sec AS
     CASE WHEN regexp_full_match(registered_as, '[0-9]+')
          THEN CAST(registered_as AS BIGINT)::VARCHAR
          ELSE trim(registered_as) END AS key,
-    category
+    category, legal_name, jurisdiction, reg_status
   FROM (
     SELECT json_extract_string(json, '$.attributes.lei') AS lei,
            json_extract_string(json, '$.attributes.entity.registeredAs') AS registered_as,
-           json_extract_string(json, '$.attributes.entity.category') AS category
+           json_extract_string(json, '$.attributes.entity.category') AS category,
+           json_extract_string(json, '$.attributes.entity.legalName.name') AS legal_name,
+           json_extract_string(json, '$.attributes.entity.jurisdiction') AS jurisdiction,
+           json_extract_string(json, '$.attributes.registration.status') AS reg_status
     FROM read_ndjson_objects('build/gleif_ra_sec.jsonl')
   )
   WHERE lei IS NOT NULL AND registered_as IS NOT NULL AND registered_as <> ''

@@ -92,7 +92,9 @@ steps:
   - name: fetch_gleif_sec_registrations
     # GLEIF entities registered at SEC EDGAR (RA000665), as GLEIF's raw lei-records, one
     # JSON object per line; load.sql takes the LEI, registeredAs (numeric CIK for
-    # operating cos, S…/C… series/class for funds) and entity.category from each.
+    # operating cos, S…/C… series/class for funds) and entity.category from each, and the
+    # legal name, jurisdiction and registration status package.sql names an edge with
+    # when the lake's copy of GLEIF does not hold its LEI yet.
     # Cursor-paged (GLEIF caps offset paging at 10k; RA000665 has ~27k): page[cursor]=*
     # starts the cursor and dlt follows links.next until GLEIF gives none. `source` is
     # dlt's own rest_api configuration. The fetch is refused, and nothing written, when it
