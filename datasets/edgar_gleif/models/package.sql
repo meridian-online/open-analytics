@@ -18,7 +18,26 @@
 -- `getenv('ARC_PARAM_AS_OF')`, which must be evaluated HERE (this step's env) — a lazy
 -- view would defer it to the export step's context and stamp NULL. The row ORDER is
 -- applied by `parquet_export`'s `order_by` (a total order — see arcform.yaml).
+--
+-- The register an edge is enriched from is the lake's copy of GLEIF, and, for an LEI that
+-- copy does not hold yet, GLEIF's own SEC registration record of it (see load.sql). The
+-- RA000665 list is fetched live in the run and the lake's copy earlier, so a fund series
+-- registered between the two arrives as an authoritative edge with an LEI the copy lacks;
+-- without the second source it published with no legal_name, jurisdiction or reg_status.
+-- The copy wins wherever it holds the LEI, whole row for whole row, so the two sources'
+-- fields are never mixed on one edge. An LEI in neither (an N-CEN LEI GLEIF has not
+-- registered at SEC) still publishes those three fields empty.
 CREATE OR REPLACE TABLE edgar_gleif_out AS
+  WITH register AS (
+    SELECT lei, legal_name, jurisdiction, reg_status FROM gleif
+    UNION ALL
+    SELECT lei, legal_name, jurisdiction, reg_status FROM (
+      SELECT DISTINCT ON (r.lei) r.lei, r.legal_name, r.jurisdiction, r.reg_status
+      FROM gleif_ra_sec r
+      WHERE NOT EXISTS (SELECT 1 FROM gleif c WHERE c.lei = r.lei)
+      ORDER BY r.lei, r.key_type, r.key
+    )
+  )
   SELECT
     x.key_type,
     x.key,
@@ -36,7 +55,7 @@ CREATE OR REPLACE TABLE edgar_gleif_out AS
     lower(strip_accents(concat_ws(' ',
       coalesce(e.company_name, g.legal_name), g.legal_name, e.ticker, x.lei))) AS corpus
   FROM crosswalk_edges x
-  LEFT JOIN gleif g ON g.lei = x.lei
+  LEFT JOIN register g ON g.lei = x.lei
   LEFT JOIN (
     SELECT cik,
            string_agg(DISTINCT ticker, ',' ORDER BY ticker) AS ticker,

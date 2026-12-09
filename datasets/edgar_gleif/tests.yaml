@@ -306,6 +306,59 @@
     - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM edgar_gleif_out WHERE key = '9999003' AND lei = '579100JDDBCKJJEJC031')
     - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM edgar_gleif_out WHERE key = '1000004' AND lei = '579100JDDBCKJJEJC031')
 
+- name: an RA000665 edge whose LEI the lake's GLEIF copy lacks takes its names from the registration
+  risk: a fund series GLEIF registered after the lake's copy was fetched publishes with no legal_name, jurisdiction or reg_status
+  fixtures:
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
+    fetch_edgar: testdata/edgar.parquet
+    fetch_gleif: testdata/gleif_without_ra_fund.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q2: testdata/ncen.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  checks:
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM edgar_gleif_out
+        WHERE key_type = 'series' AND key = 'S000005113' AND lei = '001GPB6A9XPE8XJICC14'
+          AND method = 'sec-registration' AND tier = 'authoritative'
+          AND legal_name = 'Fidelity Advisor Leveraged Company Stock Fund'
+          AND company_name = 'Fidelity Advisor Leveraged Company Stock Fund'
+          AND jurisdiction = 'US' AND reg_status = 'LAPSED')
+    # Every LEI the lake's copy holds keeps that copy's fields.
+    - >-
+      SELECT o.lei FROM edgar_gleif_out o JOIN read_parquet('build/gleif.parquet') g ON g.lei = o.lei
+      WHERE o.legal_name IS DISTINCT FROM g.legal_name OR o.reg_status IS DISTINCT FROM g.registration_status
+
+- name: where the lake's GLEIF copy holds an RA000665 LEI, the copy names the edge
+  risk: the registration record overrides or duplicates the lake copy's row for an LEI both hold, fanning the edge out or mixing two sources' fields
+  fixtures:
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/library.edgar_lei.datapackage.json: testdata/published/library.edgar_lei.datapackage.json
+    fetch_edgar: testdata/edgar.parquet
+    fetch_gleif: testdata/gleif_ra_fund_previous_name.parquet
+    fetch_cik_lookup: testdata/cik_lookup.txt
+    fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q2: testdata/ncen.zip
+    fetch_ncen_2026q1: testdata/ncen.zip
+    fetch_ncen_2025q4: testdata/ncen.zip
+    fetch_ncen_2025q3: testdata/ncen.zip
+  params: *params
+  checks:
+    # Exactly one row for the edge, and it carries the copy's name, not the record's.
+    - >-
+      SELECT key, lei, legal_name FROM edgar_gleif_out
+      WHERE lei = '001GPB6A9XPE8XJICC14'
+        AND legal_name IS DISTINCT FROM 'FIDELITY ADVISOR SERIES I - Fidelity Advisor Leveraged Company Stock Fund'
+    - SELECT key, lei FROM edgar_gleif_out WHERE lei = '001GPB6A9XPE8XJICC14' GROUP BY key, lei HAVING count(*) <> 1
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM edgar_gleif_out WHERE key = 'S000005113' AND lei = '001GPB6A9XPE8XJICC14')
+
 - name: an invented LEI on RA000665 stops the run
   risk: an unissued LEI failing ISO 7064 MOD 97-10 slips past the register route into the published crosswalk
   fixtures:

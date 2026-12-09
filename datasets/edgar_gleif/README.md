@@ -119,7 +119,14 @@ What those steps do, in phases:
 5. **tier** — combine `authoritative` ∪ `confirmed` ∪ `candidate`; a deterministic
    edge always wins over a name match for the same key.
 6. **package** — enrich from the sources, stamp `as_of`, and materialise the terminal edge
-   table; `check_lei_mod97` (`checks/lei_mod97.sql`) gates it on the identifier (see *The
+   table. An edge's `legal_name`, `jurisdiction` and `reg_status` come from the lake's
+   copy of GLEIF, or, for an LEI that copy does not hold yet, from GLEIF's SEC
+   registration record of it. The RA000665 list is fetched live in the run and the
+   lake's copy earlier, so a fund series GLEIF registered in between arrives as an
+   authoritative edge whose LEI the copy lacks; the registration record is GLEIF's own
+   entry for that LEI, in the same vocabulary, so the edge is kept and named rather than
+   dropped or published blank. The copy wins wherever it holds the LEI, whole row for
+   whole row; `check_lei_mod97` (`checks/lei_mod97.sql`) gates it on the identifier (see *The
    identifier*); the `parquet_export` operator writes it to
    `build/stage/edgar_gleif.parquet` (a first-class produced asset, not an unparseable
    `COPY` graph-island; the published `build/edgar_gleif.parquet` is the stamped copy,
@@ -305,7 +312,9 @@ that **every** value on the left exists on the right, and neither relationship t
 crosswalk carries satisfies that against the published bytes: `edgar` is a
 ticker/exchange listing rather than the CIK universe, so most SEC-side keys have no
 row there and it holds CIKs the crosswalk does not; and a small tail of rows here
-carry an LEI that is not in the GLEIF object this descriptor names. Declaring either
+carry an LEI that is not in the GLEIF object this descriptor names, among them fund
+series GLEIF registered after that object was fetched, named from their registration
+record (see step 6). Declaring either
 as a foreign key would advertise a guarantee the data does not keep.
 
 What is true is stated instead, at the package root under **`x-joins`**: the
