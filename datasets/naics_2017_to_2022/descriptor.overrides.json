@@ -10,10 +10,10 @@
     "US"
   ],
   "x-meridian-notes": [
-    "Census's own concordance, one row per pairing of a 2017 national industry with a 2022 one. To read 2017-coded data in 2022's industries, join its industry code to from_code, and to_code to code in census/naics_2022.",
+    "Census's own concordance, one row per pairing of a 2017 national industry with a 2022 one. To read 2017-coded data in 2022's industries, join its industry code to from_code, and to_code to code in census.naics_2022.",
     "A 2017 industry split between 2022 industries appears once for each of them, with from_description naming the piece that went there; a 2022 industry formed from several 2017 industries appears once for each of them. Census gives no weights for dividing a split industry's counts, and the table carries none.",
-    "The 2017 edition is not hosted, so its codes are checked only as six digits and its titles are the ones Census prints in the concordance. Every to_code is a national industry in census/naics_2022.",
-    "Census's 2022 to 2017 file holds the same pairings, so this table serves both directions. Titles are kept as Census prints them, its misspelling \"excpet\" in 531120's included, so to_description can differ from the title in census/naics_2022.",
+    "The 2017 edition is not hosted, so its codes are checked only as six digits and its titles are the ones Census prints in the concordance. Every to_code is a national industry in census.naics_2022.",
+    "Census's 2022 to 2017 file holds the same pairings, so this table serves both directions. Titles are kept as Census prints them, its misspelling \"excpet\" in 531120's included, so to_description can differ from the title in census.naics_2022.",
     "release is the edition the concordance bridges to, 2022: Census's file states no release date of its own."
   ],
   "homepage": "https://meridian.online/datasets/census/naics_2017_to_2022",

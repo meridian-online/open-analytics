@@ -28,4 +28,4 @@ In December 2026 each published dataset's title, description, notes and join evi
 - **Titles.** FIPS and OurAirports took the site's titles, which name what the rows are. NAICS keeps "(2022)", which the site's title dropped.
 - **Join evidence.** The crosswalk's GLEIF edge took the site's sentence as `summary`. The other two edges kept the descriptor's sentences, which say more.
 
-The companion tables with no page of their own (the SOC job titles and crosswalks, and Natural Earth's tables) carry no `keywords` or notes yet.
+The tables with no page of their own on meridian.online carry no `keywords` or notes yet, since the site had no wording for them to take: the SOC job titles and crosswalks, the Schedule B 2021 to 2022 obsolete-to-new table, and Natural Earth's tables.
