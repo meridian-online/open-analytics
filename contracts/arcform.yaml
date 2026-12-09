@@ -1,6 +1,6 @@
 # Shared contract verification Protocol.
-# Runs every single-rule SQL check in code_list/, titles/, crosswalk/, licence/ and
-# label_agreement/ over the fixture views in models/load.sql so `arc test` exercises each
+# Runs every single-rule SQL check in code_list/, titles/, crosswalk/, licence/,
+# label_agreement/ and row_count/ over the fixture views in models/load.sql so `arc test` exercises each
 # rule against passing inputs and one deliberate break per rule.
 name: contracts
 engine: duckdb
@@ -242,3 +242,15 @@ steps:
     check: label_agreement/corrections.sql
     depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
     risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
+
+  # ── Row-count bound ─────────────────────────────────────────────────────────────
+  # The fixture code list holds 3 rows; each test's measure_history CSV says what the
+  # last successful run counted.
+  - name: measure_published_rows
+    measure: models/published_rows.sql
+    depends_on: [contract_code_list]
+
+  - name: check_row_count_bound
+    check: row_count/within_bound.sql
+    depends_on: [contract_code_list]
+    risk: a table publishes with a row count more than 10% from the last successful run's, from a truncated or doubled source

@@ -1,0 +1,4 @@
+run_id,run_at,name,value
+r1,2026-11-01T00:00:00Z,measure_published_rows.code_list,30
+r2,2026-11-15T00:00:00Z,measure_published_rows.code_list,3
+r3,2026-11-15T00:00:00Z,table:contract_code_list.row_count,30

@@ -25,7 +25,7 @@ happened to the sentence it replaces, and for months.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 42 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 44 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -70,7 +70,9 @@ All 42 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 39 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
 | 40 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
 | 41 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 42 | `publish` | `op: ducklake_write@1` |
+| 42 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 43 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 44 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 
@@ -261,7 +263,7 @@ and expect few rows or none, because the values it removes are still in there.
 
 The last step publishes `library.edgar_lei` into the open lake (<https://openlake.meridian.online/>), a DuckLake catalog on R2 that readers attach over https without a credential, and writes its readable copy, one Parquet file at <https://openlake.meridian.online/library/edgar_lei.parquet>. Each publish upserts the table on (`key_type`, `key`, `lei`): edges the resolution adds are inserted, changed edges updated, and edges it no longer finds deleted, all in one snapshot a reader can time-travel back through. The catalogue's two views over the table, `crosswalk.edgar_gleif` and `main.edgar_gleif`, read through to it. With all three of `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` set, from a `.env` here (`cp .env.example .env`, fill it in; `.env` and its variants are gitignored) or from the environment, every `arc run` publishes into the live lake. `arc run --publish` only makes a missing credential fail the run instead of falling back. With any of the three unset, a plain `arc run` still succeeds: the step says it published locally, names the missing variables, and writes a lake into `build/lake/open.ducklake` that attaches and reads back offline. For local work, keep `.env` absent and the variables unset. Better still, keep the credential in a file outside the Protocol folder and export it only for the publishing command, in a subshell: `(set -a; . /path/outside/repo/openlake.env; set +a; arc run --publish --param as_of=<date>)`. Readers need DuckDB 2.0 or later. An unchanged rebuild commits nothing.
 
-`library.edgar_lei` is already in the lake, so before a live publish check that the rebuilt table still has the live table's shape: `python scripts/check_lake_shape.py --catalog https://openlake.meridian.online/catalog/open.ducklake --table library.edgar_lei --parquet datasets/edgar_gleif/build/edgar_gleif.parquet` from the repository root must print `shape ok`. Publish the crosswalk after `edgar` and `gleif`, since it reads their published copies. [`docs/publishing.md`](../../docs/publishing.md) says what else a publisher needs first.
+`library.edgar_lei` is already in the lake, so `publish` refuses a rebuild that dropped, retyped or reordered one of the live table's columns, and `check_row_count_bound` refuses a row count more than 10% from the last successful run's in this checkout ([`contracts/README.md`](../../contracts/README.md) says what it compares with, and when it has nothing to compare). Each run's new `as_of` leaves that bound no earlier run to compare with, so before a live publish compare the build's row count with the live table's from the repository root, and stop on a move of more than 10% that no one has checked: `duckdb -c "INSTALL ducklake; LOAD ducklake; INSTALL httpfs; LOAD httpfs; ATTACH 'ducklake:https://openlake.meridian.online/catalog/open.ducklake' AS lake (READ_ONLY); SELECT (SELECT count(*) FROM lake.library.edgar_lei) AS live, (SELECT count(*) FROM 'datasets/edgar_gleif/build/edgar_gleif.parquet') AS built"`. Publish the crosswalk after `edgar` and `gleif`, since it reads their published copies. [`docs/publishing.md`](../../docs/publishing.md) says what else a publisher needs first.
 
 ## Boundaries (deliberate)
 

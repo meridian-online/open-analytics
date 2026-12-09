@@ -70,7 +70,7 @@ Needs the `arc` binary, `duckdb` with its `excel` extension, `uv` (for `friction
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 67 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 69 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -140,6 +140,8 @@ All 67 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 64 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
 | 65 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
 | 66 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 67 | `publish` | `op: ducklake_write@1` |
+| 67 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 68 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 69 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

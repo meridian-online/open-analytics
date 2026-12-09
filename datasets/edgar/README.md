@@ -68,7 +68,7 @@ choice is settled by what the descriptor already declares rather than by the dat
 
 The last step publishes `sec.company_tickers_exchange` into the open lake (<https://openlake.meridian.online/>), a DuckLake catalog on R2 that readers attach over https without a credential, and writes its readable copy, one Parquet file at <https://openlake.meridian.online/sec/company_tickers_exchange.parquet>. Each publish upserts the table on (`cik`, `ticker`): tickers the SEC adds are inserted, changed rows updated, and tickers it no longer lists deleted, all in one snapshot a reader can time-travel back through. With all three of `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` set, from a `.env` here (`cp .env.example .env`, fill it in; `.env` and its variants are gitignored) or from the environment, every `arc run` publishes into the live lake. `arc run --publish` only makes a missing credential fail the run instead of falling back. With any of the three unset, a plain `arc run` still succeeds: the step says it published locally, names the missing variables, and writes a lake into `build/lake/open.ducklake` that attaches and reads back offline. For local work, keep `.env` absent and the variables unset. Better still, keep the credential in a file outside the Protocol folder and export it only for the publishing command, in a subshell: `(set -a; . /path/outside/repo/openlake.env; set +a; arc run --publish)`. Readers need DuckDB 2.0 or later. An unchanged rebuild commits nothing.
 
-`sec.company_tickers_exchange` is already in the lake, so before a live publish check that the rebuilt table still has the live table's shape: `python scripts/check_lake_shape.py --catalog https://openlake.meridian.online/catalog/open.ducklake --table sec.company_tickers_exchange --parquet datasets/edgar/build/edgar.parquet` from the repository root must print `shape ok`. [`docs/publishing.md`](../../docs/publishing.md) says what else a publisher needs first.
+`sec.company_tickers_exchange` is already in the lake, so `publish` refuses a rebuild that dropped, retyped or reordered one of the live table's columns, and `check_row_count_bound` refuses a row count more than 10% from the last successful run's in this checkout ([`contracts/README.md`](../../contracts/README.md) says what it compares with, and when it has nothing to compare). [`docs/publishing.md`](../../docs/publishing.md) says what else a publisher needs first.
 
 ## Run
 
@@ -78,7 +78,7 @@ Needs the `arc` binary, `duckdb`, `uv` (for `frictionless_validate@1`), and `fin
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 21 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 23 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -102,6 +102,8 @@ All 21 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 18 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
 | 19 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
 | 20 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 21 | `publish` | `op: ducklake_write@1` |
+| 21 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 22 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 23 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
