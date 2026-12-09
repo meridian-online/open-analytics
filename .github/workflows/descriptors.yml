@@ -456,6 +456,7 @@ jobs:
           - { name: schedule_b_2021_to_2022, dir: datasets/schedule_b_2021_to_2022 }
           - { name: soc_2018, dir: datasets/soc_2018 }
           - { name: soc_2020, dir: datasets/soc_2020 }
+          - { name: unlocode, dir: datasets/unlocode }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

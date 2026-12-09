@@ -1,0 +1,322 @@
+# The `unece/unlocode` Protocol — the reproducible *definition* of how UNECE's UN/LOCODE
+# (the United Nations Code for Trade and Transport Locations, UN/CEFACT Recommendation 16)
+# is ingested: one row per country and per five-character location code. `arc run`
+# executes this manifest; one Run → one Dataset version. See ./README.md.
+#
+# CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
+# arcform catalog). The fetch is http_fetch and the unzip archive_extract; the SQL reads
+# UNECE's CSV files into one row per code and adds the search corpus; the COPY is
+# parquet_export; datapackage_describe emits the descriptor; the shared check_code_list_*
+# checks hold the Parquet to the code-list contract; finetype_validate gates it; and
+# stamp_descriptor writes the published Parquet with its descriptor in the footer.
+# Operator code lives in the arcform repo, not here.
+#
+# TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs
+# against the cut-down UNECE files in testdata/, with no network and no publish.
+#
+# ONE WRITER PER FILE. The export and describe work on build/stage/; stamp_descriptor
+# alone writes the published build/unlocode.parquet and build/datapackage.json.
+#
+# THE RELEASE. UNECE's publications page (https://unlocode.unece.org/publications) links
+# each official release's ZIP as a job artifact of the release's tag on UN/CEFACT's
+# GitLab, so the URL names the release (`.../jobs/artifacts/2025-1/download`). The files
+# inside do not. load.sql reads `release` from the `url:` line of the fetch's .arcmeta
+# sidecar, and refuses a release whose year is not that of the latest entry date in the
+# files. arc does not substitute a param into an operator's `with:`, so a new release
+# changes the fetch's URL here and the ZIP's source in descriptor.overrides.json. The
+# pre-release (`/downloads/unlocode-latest.zip`) is not used: it has no release name and
+# may change before the release.
+#
+# LICENCE. CC BY 4.0: the descriptor's licenses entry carries the attribution line and the
+# statement of changes (see docs/licence-notices.md), and the check before publish holds
+# it to datasets/licence-notices.json.
+#
+# PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
+# open lake as one snapshot: the catalog, the data file and the table's readable Parquet
+# copy on R2 (public at https://openlake.meridian.online/). With all three R2 variables
+# set, from .env or the environment, EVERY `arc run` publishes into the live lake;
+# `arc run --publish` only makes a missing credential fail the run instead of publishing
+# into build/lake/. For local work keep .env absent and the variables unset. Keep the
+# credential outside this folder and export it for the publishing command only. Readers
+# need DuckDB 2.0 or later. It reads only what stamp_descriptor wrote, so it runs after it.
+#
+# Produces: build/unlocode.parquet  →  published as unece/unlocode
+name: unlocode
+engine: duckdb
+# Kept in step with ../soc_2018, which pins the DuckDB that arc links (2.0), the writer of its published Parquet.
+engine_version: ">=2.0"
+db: build/unlocode.db
+# The R2 write credential, if a .env is present (see .env.example); the process environment also counts.
+dotenv: [.env]
+
+defaults:
+  retry:
+    max_attempts: 3
+    backoff_sec: 2.0
+
+steps:
+  # ── Fetch: UNECE's release ZIP, and the code list's CSV files from it ──────────
+  - name: fetch_unlocode
+    op: http_fetch@1
+    with:
+      url: https://opensource.unicc.org/un/unece/uncefact/vocab-locode/-/jobs/artifacts/2025-1/download?job=package-release
+      out: build/unece/unlocode.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+    # The sidecar http_fetch writes beside the ZIP, whose `url:` line names the release.
+    produces: [build/unece/unlocode.zip.arcmeta]
+
+  - name: extract_unlocode
+    op: archive_extract@1
+    with:
+      archive: build/unece/unlocode.zip
+      members:
+        - "release/csv/UNLOCODE CodeListPart1.csv"
+        - "release/csv/UNLOCODE CodeListPart2.csv"
+        - "release/csv/UNLOCODE CodeListPart3.csv"
+        - "release/csv/SubdivisionCodes.csv"
+      dest: build/unece
+
+  # ── Load: one row per country and location code, its text and its release ──────
+  # Fails the run on a malformed line, an unknown mark, status or function, lines of one
+  # code that cannot be told apart, or a release that disagrees with the files. See the
+  # model's header.
+  - name: load
+    sql: models/load.sql
+    depends_on:
+      - build/unece/unlocode.zip.arcmeta
+      - "build/unece/release/csv/UNLOCODE CodeListPart1.csv"
+      - "build/unece/release/csv/UNLOCODE CodeListPart2.csv"
+      - "build/unece/release/csv/UNLOCODE CodeListPart3.csv"
+      - build/unece/release/csv/SubdivisionCodes.csv
+    produces: [unlocode]
+
+  # ── Package: materialise the terminal table (adds the search corpus) ────────────
+  - name: package
+    sql: models/package.sql
+    produces: [unlocode_out]
+
+  # ── Export: write the Parquet the later steps read ──────────────────────────────
+  # order_by code (the primary key) is a total order → reproducible bytes.
+  - name: export_unlocode
+    op: parquet_export@1
+    with:
+      input: unlocode_out
+      dest: build/stage/unlocode.parquet
+      compression: zstd
+      order_by: "code"
+
+  # ── Describe: EMIT the descriptor from the built Parquet ────────────────────────
+  - name: describe
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/unlocode.parquet
+      overrides: descriptor.overrides.json
+      nominations: nominations.finetype.json
+      out: build/stage/described.json
+
+  # ── Contract: hold the Parquet to the shared code-list contract ────────────────
+  # check_inputs_code_list points the shared checks in ../../contracts/code_list/ at the
+  # exported Parquet and declares this list's level ladder; each check fails the run on
+  # any row breaking its rule (see contracts/README.md).
+  - name: check_inputs_code_list
+    sql: models/check_inputs_code_list.sql
+    depends_on: [build/stage/unlocode.parquet]
+    produces: [contract_code_list, contract_code_list_levels]
+
+  - name: check_code_list_core_columns
+    check: ../../contracts/code_list/core_columns.sql
+    depends_on: [contract_code_list]
+    risk: code-list core columns are missing or out of order
+
+  - name: check_code_list_non_empty
+    check: ../../contracts/code_list/non_empty.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes with no rows
+
+  - name: check_code_list_code_unique
+    check: ../../contracts/code_list/code_unique.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes duplicate codes
+
+  - name: check_code_list_required_not_null
+    check: ../../contracts/code_list/required_not_null.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes rows missing code, description or release
+
+  - name: check_code_list_parent_present
+    check: ../../contracts/code_list/parent_present.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a parent_code that is not in the list
+
+  - name: check_code_list_parent_null_below_top
+    check: ../../contracts/code_list/parent_null_below_top.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row below the top level with no parent_code
+
+  - name: check_code_list_depth_step
+    check: ../../contracts/code_list/depth_step.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a row whose depth is not its parent's depth plus one
+
+  - name: check_code_list_level_set
+    check: ../../contracts/code_list/level_set.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row with an undeclared level
+
+  - name: check_code_list_level_depth
+    check: ../../contracts/code_list/level_depth.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row whose depth disagrees with its level's position
+
+  - name: check_code_list_single_release
+    check: ../../contracts/code_list/single_release.sql
+    depends_on: [contract_code_list]
+    risk: code list mixes rows from more than one release
+
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/stage/unlocode.parquet
+      schema: schema.finetype.json
+
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # The repository commits no descriptor: the lake's meta.descriptors and manifest.json
+  # hold the one stored copy, and lake_descriptor joins the two back into a table's full
+  # descriptor. `out` is the table's, which the stamp reads to keep the lake's `created`;
+  # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
+  # `all` is every table's, table name to descriptor, which the check before publish
+  # compares this build against. It reads the public catalogue and manifest with no
+  # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      manifest: https://openlake.meridian.online/manifest.json
+      table: unece.unlocode
+      out: build/published/unece.unlocode.datapackage.json
+      all: build/lake_descriptors.json
+
+  # ── Self-describe: write the published Parquet with its descriptor inside ───────
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
+  # the finished descriptor, with `bytes` and `hash` measured off the written file.
+  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
+  # object the lake already serves; anything else, a first publish included, takes the
+  # one `describe` wrote. A republish that changes only the descriptor rewrites the
+  # footer, so it takes a new `created` even though no data page moved.
+  - name: stamp_descriptor
+    op: parquet_export@1
+    with:
+      input: unlocode_out
+      dest: build/unlocode.parquet
+      compression: zstd
+      order_by: code
+      descriptor: build/stage/described.json
+      descriptor_out: build/datapackage.json
+      carry_created_from: build/published/unece.unlocode.datapackage.json
+
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
+  # Holds the built descriptor to the Frictionless reference implementation, to the
+  # licence and licence-notice rules (with datasets/licence-notices.json), and to strict
+  # label agreement against the open lake bundle (with datasets/label-agreement.json).
+  # Data-to-descriptor checks and overrides enforcement already ran in describe, and
+  # ducklake_write@1 refuses a dropped curated constraint under on_descriptor_change: fail.
+  - name: validate_descriptor
+    op: frictionless_validate@1
+    with:
+      descriptor: build/datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+
+  - name: check_inputs_licence
+    sql: models/check_inputs_licence.sql
+    depends_on:
+      - build/datapackage.json
+      - ../../datasets/licence-notices.json
+    produces: [contract_licence_descriptors, contract_licence_notices]
+
+  - name: check_licence_identifier
+    check: ../../contracts/licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: ../../contracts/licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: ../../contracts/licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: ../../contracts/licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
+
+  # ── Publish: the table into the open lake, one snapshot ─────────────────────────
+  # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
+  # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`
+  # fails instead.
+  - name: publish
+    op: ducklake_write@1
+    with:
+      public_base: https://openlake.meridian.online/
+      catalog: catalog/open.ducklake
+      data_path: lake/
+      runs: runs/
+      manifest: manifest.json
+      local_catalog: build/lake/open.ducklake
+      # on_descriptor_change: fail refuses the publish, writing nothing, when a field's FineType
+      # label moved against the descriptor the lake holds and the field is not nominated;
+      # every other difference is reported.
+      tables:
+        - table: unece.unlocode
+          from: build/unlocode.parquet
+          descriptor: build/datapackage.json
+          on_descriptor_change: fail
+          readable_copy: unece/unlocode.parquet
+      credential:
+        type: r2
+        bucket: meridian-open
+        env:
+          key_id: R2_ACCESS_KEY_ID
+          secret: R2_SECRET_ACCESS_KEY
+          account_id: R2_ACCOUNT_ID

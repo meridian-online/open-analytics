@@ -183,6 +183,8 @@ COERCIBLE: dict[str, set[str]] = {
     "time": {"TIME"},
     "datetime": {"TIMESTAMP", "TIMESTAMP WITH TIME ZONE", "TIMESTAMP_NS", "TIMESTAMP_MS", "TIMESTAMP_S"},
     "year": set(INTEGER_PHYSICAL),
+    # A year and month (2025-01), which DuckDB has no type for, so it is stored as text.
+    "yearmonth": {"VARCHAR"},
     "duration": {"INTERVAL"},
     "object": {"STRUCT", "MAP", "JSON"},
     "array": {"LIST"},

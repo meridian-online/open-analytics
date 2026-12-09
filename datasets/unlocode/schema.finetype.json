@@ -1,0 +1,153 @@
+{
+  "$comment": "Self-derived finetype drift contract for unece/unlocode, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the shapes descriptor.overrides.json publishes on code, code_display, parent_code, country_code, location_code, subdivision_code, function_code and coordinates; the closed `enum` domains on level, text_source, status and change_indicator; the release pattern; the entry date as a year and month; and `minLength`/`maxLength` envelopes on the names and remarks. NOT ENFORCED, by design: depth, the function_* columns, latitude and longitude (a numeric or boolean `type` BACKFIRES to 100% reject once melted to VARCHAR); alternative_names (a list); NULLs (invisible to finetype_validate); object-level `required` (documentation only). Derived from build/stage/unlocode.parquet: a pass-through on 2025-1's 116,335 rows, a fail-closed tripwire for future drift.",
+  "$id": "finetype://unlocode.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "unece/unlocode",
+  "type": "object",
+  "required": [
+    "code",
+    "code_display",
+    "level",
+    "depth",
+    "description",
+    "description_full",
+    "release",
+    "text_source",
+    "corpus",
+    "country_code"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^([A-Z]{2}|[A-Z]{2}[A-Z0-9]{3})$",
+      "minLength": 2,
+      "maxLength": 5
+    },
+    "code_display": {
+      "type": "string",
+      "pattern": "^([A-Z]{2}|[A-Z]{2} [A-Z0-9]{3})$",
+      "minLength": 2,
+      "maxLength": 6
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "country",
+        "location"
+      ]
+    },
+    "parent_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "minLength": 2,
+      "maxLength": 2
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "description_full": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]$",
+      "minLength": 6,
+      "maxLength": 6
+    },
+    "text_source": {
+      "type": "string",
+      "enum": [
+        "unece"
+      ]
+    },
+    "corpus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "country_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "minLength": 2,
+      "maxLength": 2
+    },
+    "location_code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{3}$",
+      "minLength": 3,
+      "maxLength": 3
+    },
+    "name_without_diacritics": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "subdivision_code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{1,3}$",
+      "minLength": 1,
+      "maxLength": 3
+    },
+    "subdivision_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "function_code": {
+      "type": "string",
+      "pattern": "^[01-][2-][3-][4-][5-][6-][7-][B-]$",
+      "minLength": 8,
+      "maxLength": 8
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "AA",
+        "AC",
+        "AF",
+        "AI",
+        "AM",
+        "AQ",
+        "AS",
+        "QQ",
+        "RL",
+        "RN",
+        "RQ",
+        "RR",
+        "UR",
+        "XX"
+      ]
+    },
+    "entry_date": {
+      "type": "string",
+      "pattern": "^(19|20)[0-9]{2}-(0[1-9]|1[0-2])$",
+      "minLength": 7,
+      "maxLength": 7
+    },
+    "coordinates": {
+      "type": "string",
+      "pattern": "^[0-9]{4}[NS] [0-9]{5}[EW]?$",
+      "minLength": 11,
+      "maxLength": 12
+    },
+    "remarks": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "change_indicator": {
+      "type": "string",
+      "enum": [
+        "+",
+        "#",
+        "¦",
+        "X",
+        "!"
+      ]
+    }
+  }
+}

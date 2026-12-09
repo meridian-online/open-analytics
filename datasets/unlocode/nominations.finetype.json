@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "resources": {
+    "unlocode": {
+      "code": {
+        "label": "geography.transportation.unlocode",
+        "why": "A location's five-character UN/LOCODE (USNYC) and a country's two letters (US). Inferred it is unlocode; nominated so the label does not move with the share of two-letter country rows in the sample. finetype's unlocode pattern admits neither the country rows nor the 0 and 1 UNECE uses in three location codes, so the descriptor declares the column's own shape."
+      },
+      "code_display": {
+        "label": "geography.transportation.unlocode",
+        "why": "The same codes as UNECE prints them, with a space between the country and the location (US NYC), labelled with code as every code list labels its display form. Inferred it is `unknown`."
+      },
+      "level": {
+        "label": "representation.text.word",
+        "why": "One of two words, 'country' or 'location', labelled as every code list labels its level. Inferred, finetype reads the words as city names."
+      },
+      "parent_code": {
+        "label": "geography.location.country_code",
+        "why": "A location's country, the two-letter code UNECE takes from ISO 3166-1. Inferred it is country_code; nominated so the label holds as the sample moves."
+      },
+      "description": {
+        "label": "representation.text.plain_text",
+        "why": "UNECE's name for a place or a country, such as 'Göteborg' or 'Bruxelles (Brussel)': free text, labelled as the other code lists label their descriptions."
+      },
+      "description_full": {
+        "label": "representation.text.plain_text",
+        "why": "The name in context, such as 'SWEDEN › Göteborg', labelled with description. Inferred, finetype sets a minimum length the countries' rows, which are their names alone, fall under."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "UNECE's release name, such as '2025-1': an identifier for the snapshot, not a date. Inferred, finetype reads it as a date."
+      },
+      "corpus": {
+        "label": "representation.text.plain_text",
+        "why": "The lowered, accent-stripped description_full the search reads, labelled with it."
+      },
+      "location_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The three characters of a location code within its country (NYC, 9B0). No finetype label names the part, and inferred it is `unknown`."
+      },
+      "name_without_diacritics": {
+        "label": "representation.text.plain_text",
+        "why": "UNECE's name for a place without its diacritics, such as 'Goteborg' or 'Bruxelles (Brussel)', labelled with description: many are ports, airports, terminals and border crossings, not cities. Inferred, finetype reads them as city names."
+      },
+      "subdivision_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The part of an ISO 3166-2 subdivision code after the country (NY, 18, BRU): one to three letters or digits. Inferred it is `unknown`."
+      },
+      "function_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "UNECE's eight-position function classifier, such as '1234----': a coded string, each position its digit or '-'. Inferred, finetype reads it as a LOINC code, which it is not."
+      },
+      "coordinates": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "UNECE's compact degrees and minutes, such as '4042N 07400W'. finetype's coordinate labels take decimal pairs or degrees, minutes and seconds with symbols, and neither reads this form; latitude and longitude carry the coordinate labels. Inferred, finetype reads it as an amount in a cryptocurrency."
+      },
+      "remarks": {
+        "label": "representation.text.plain_text",
+        "why": "UNECE's free-text remarks on an entry, such as 'cf US BIO, US ENC' or 'More than one place with this name'. Inferred, finetype reads them as entity names."
+      },
+      "change_indicator": {
+        "label": "representation.text.word",
+        "why": "One of UNECE's five marks of what a release changed (+, #, ¦, X, !), a closed set described in the field's description. Inferred, finetype reads it as a gender code."
+      }
+    }
+  }
+}

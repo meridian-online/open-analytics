@@ -65,7 +65,7 @@ For the currency codes, name SIX as the maintenance agency in place of the ISO 3
 
 > UN/LOCODE, release <release>, © United Nations Economic Commission for Europe, from unlocode.unece.org, licensed under CC BY 4.0.
 
-`x-changes`: "Meridian selected columns and sorted the entries." The licence's URI is the entry's `path`, which is enough; no licence text is carried.
+`x-changes`, as `unece/unlocode`'s descriptor carries it: "Meridian kept one row per code, taking the names of a code's other lines as its alternative names; added a row for each country; added columns derived from UNECE's (the code as data carries it, the parent code, the subdivision's name from UNECE's subdivision list, a true or false column for each function, the entry date as a year and month, and latitude and longitude in decimal degrees); left out the reference entries, which carry no code, and the IATA column; and sorted the rows by code." The licensing review's shorter line ("Meridian selected columns and sorted the entries") was written before the table was built, and would understate the changes the licence asks a copy to indicate. The licence's URI is the entry's `path`, which is enough; no licence text is carried. The descriptor was built on 2026-12-09, the first under CC BY 4.0, and is published after its change merges.
 
 ## Decisions
 
