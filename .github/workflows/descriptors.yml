@@ -137,7 +137,7 @@ env:
   # move all three literals together; `arc-manifest-load` refuses a Cargo.lock whose
   # arcform sources are not all at this rev, and `--locked` refuses a Cargo.toml the lock
   # does not match.
-  ARC_REV: "f821e51bc8bde008a11f4d1677767e729eed7121"
+  ARC_REV: "7386d40c693c8e36e5214e41c852f937caec2bc4"
   # The toolchain and the DuckDB C library arcform's own CI builds `arc` with at
   # `ARC_REV`, and they move with it. The loader calls no DuckDB function; it links the
   # library because `arc` does. This is a separate literal from `DUCKDB_VERSION`, which
@@ -181,7 +181,7 @@ jobs:
         run: python scripts/test_stamp_descriptor.py
 
   emit-descriptor-self-test:
-    name: a descriptor is emitted from the lake and the manifest
+    name: a descriptor is emitted from the lake
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -190,7 +190,9 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: install duckdb and pyyaml
         run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}"
-      - name: the descriptor round-trips, a missing entry is refused, the tree is laid out
+      - name: each table's publication is found from the catalogue, its Run logs and its readable copy
+        run: python scripts/test_lake_catalogue.py
+      - name: the descriptor round-trips, an unpublished table is refused, the tree is laid out
         run: python scripts/test_emit_descriptor.py
 
   description-needs-no-repository:

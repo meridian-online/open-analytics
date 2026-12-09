@@ -104,13 +104,13 @@ jobs:
       - name: every published descriptor, emitted from the lake
         run: |
           python scripts/emit_descriptor.py --all --tree "$RUNNER_TEMP/tree" --bypass-edge \
-            --catalog "ducklake:https://openlake.meridian.online/catalog/open.ducklake?v=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
-            --manifest "https://openlake.meridian.online/manifest.json?v=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            --runs "$RUNNER_TEMP/lake_runs.json" \
+            --catalog "ducklake:https://openlake.meridian.online/catalog/open.ducklake?v=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
       - name: the lake against itself and against main
         run: |
           python scripts/lake_check.py --tree "$RUNNER_TEMP/tree" --repo . --json lake-check.json \
             --alert lake-alert.md --report lake-report.md \
-            --manifest "https://openlake.meridian.online/manifest.json?v=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            --runs "$RUNNER_TEMP/lake_runs.json"
       - name: upload the findings
         if: always()
         uses: actions/upload-artifact@v4

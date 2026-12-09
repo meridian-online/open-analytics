@@ -84,13 +84,13 @@ Line dating reads HEAD's lines, so a checkout whose README.md or reasons file di
 from HEAD, or a range git cannot follow, is dated by the whole file instead. The engine pin a table is held to is the DuckDB that wrote its published Parquet in the
 Run that published it: the `duckdb==` its `stamp_descriptor.py` steps resolved, or, for
 a Run that stamped with arc's `parquet_export`, the DuckDB the record says arc links. It is
-read from the lake's run record (`manifest.json`'s `run.record`,
-a relative reference resolved against the manifest's URL); a mismatch is drift. A table
+read from the log of the Run that published the table, as `emit_descriptor.py --runs`
+found it in the catalogue; a mismatch is drift. A table
 whose record is missing or unreadable is held to its Protocol's `arcform.yaml` at HEAD
 instead, and a mismatch is sorted by when that file changed; the step summary names
 each such table in its notes.
 
-    lake_check.py --tree DIR --repo . --json FILE [--manifest URL] [--check NAME ...]
+    lake_check.py --tree DIR --repo . --json FILE [--runs FILE] [--check NAME ...]
                   [--alert FILE] [--report FILE]
 
 `--alert` writes the drift as Markdown, the body of the alert issue the workflow opens
@@ -557,9 +557,6 @@ def packages_view(tree: Tree, work: Path) -> Path:
     return tree.packages if tree.packages is not None else tree.lay_out_packages(work)
 
 
-PUBLIC_MANIFEST = "https://openlake.meridian.online/manifest.json"
-
-
 def read_source(where: str) -> Any:
     """JSON from a URL or a local path."""
     import urllib.request
@@ -571,24 +568,6 @@ def read_source(where: str) -> Any:
     return json.loads(Path(where).read_text(encoding="utf-8"))
 
 
-PUBLIC_ORIGIN = "https://openlake.meridian.online/"
-
-
-def record_url(reference: str, manifest_source: str) -> str:
-    """A run record's address: absolute as written, else against the manifest's URL.
-
-    A relative reference is never read as a local path. A manifest read from a file has
-    no URL to resolve against, so the public lake's origin stands in, as it does for
-    `publish_dataset.py trace`.
-    """
-    from urllib.parse import urljoin
-
-    if "://" in reference:
-        return reference
-    base = manifest_source if manifest_source.startswith(("http://", "https://")) else PUBLIC_ORIGIN
-    return urljoin(base, reference)
-
-
 @dataclass
 class Snapshot:
     """The stamp pins of the Run that published a table, or why they are not known."""
@@ -597,23 +576,21 @@ class Snapshot:
     where: str  # the phrase a finding or a note uses for where the pin came from
 
 
-def snapshot_pins(manifest: dict[str, Any], plain_url: str, manifest_source: str) -> Snapshot:
+def snapshot_pins(runs: dict[str, Any], plain_url: str) -> Snapshot:
     """The `duckdb==` deps the stamp steps resolved in the Run that published this object.
 
-    Read from the lake's own record of that Run (`manifest.json`'s `run.record`), so the
-    pin is the one that wrote the object, not `main`'s. `pins` is None when the manifest
-    has no entry or names no record for it, the record cannot be read, or it names no
-    stamp step's `duckdb==` pin.
+    Read from the log of that Run, as `emit_descriptor.py --runs` found it in the
+    catalogue, so the pin is the one that wrote the object, not `main`'s. `pins` is None
+    when no table publishes the object or its Run's log is unknown, the log cannot be
+    read, or it names no stamp step's `duckdb==` pin.
     """
-    for entry in (manifest.get("datasets") or {}).values():
-        if str(entry.get("url", "")).split("?", 1)[0] != plain_url:
+    for entry in runs.values():
+        if not isinstance(entry, dict) or str(entry.get("url", "")).split("?", 1)[0] != plain_url:
             continue
-        run_ref = entry.get("run")
-        run_ref = run_ref if isinstance(run_ref, dict) else {}  # as publish_dataset.py's trace_entry reads it
-        reference = run_ref.get("record")
-        if not isinstance(reference, str) or not reference.strip():
-            return Snapshot(None, "the manifest names no run record for it")
-        url = record_url(reference.strip(), manifest_source)
+        url = entry.get("run_log")
+        if not isinstance(url, str) or not url.strip():
+            return Snapshot(None, "the catalogue names no run log for it")
+        url = url.strip()
         try:
             record = read_source(url)
             steps = record.get("steps") or []
@@ -629,14 +606,15 @@ def snapshot_pins(manifest: dict[str, Any], plain_url: str, manifest_source: str
                     if isinstance(linked, str) and linked.strip():
                         pins.append(f"duckdb=={linked.strip().removeprefix('v')}")
         except (OSError, ValueError, AttributeError, TypeError) as exc:
-            return Snapshot(None, f"its run record {url} could not be read: {exc}")
+            return Snapshot(None, f"its run log {url} could not be read: {exc}")
         if not pins:
-            return Snapshot(None, f"its run record {url} names no stamp step's duckdb pin")
-        return Snapshot(pins, f"in run {run_ref.get('id') or url}")
-    return Snapshot(None, "the manifest has no entry for it")
+            return Snapshot(None, f"its run log {url} names no stamp step's duckdb pin")
+        run_id = ((record.get("run") or {}).get("run_id")) if isinstance(record, dict) else None
+        return Snapshot(pins, f"in run {run_id or url}")
+    return Snapshot(None, "no table in the catalogue publishes it")
 
 
-def check_engine(tree: Tree, work: Path, manifest_source: str) -> tuple[Ran, list[Finding], list[str]]:
+def check_engine(tree: Tree, work: Path, runs_source: str) -> tuple[Ran, list[Finding], list[str]]:
     """Each footer against the DuckDB the Run that published it pinned for its stamp steps.
 
     Each descriptor is laid in a directory of its own beside an `arcform.yaml` holding that
@@ -648,10 +626,12 @@ def check_engine(tree: Tree, work: Path, manifest_source: str) -> tuple[Ran, lis
     step summary, so a missing record is visible rather than silently downgraded.
     """
     try:
-        manifest = read_source(manifest_source)
+        runs = read_source(runs_source)
+        if not isinstance(runs, dict):
+            raise ValueError("it is not a JSON object")
     except (OSError, ValueError) as exc:
-        return Ran("engine", EXIT_ERROR, f"cannot read the manifest {manifest_source}: {exc}"), [
-            Finding("engine", f"cannot read the manifest {manifest_source}: {exc}", crash=True)
+        return Ran("engine", EXIT_ERROR, f"cannot read the runs file {runs_source}: {exc}"), [
+            Finding("engine", f"cannot read the runs file {runs_source}: {exc}", crash=True)
         ], []
     engine = work / "engine"
     laid: dict[str, tuple[Subject, Snapshot]] = {}
@@ -667,7 +647,7 @@ def check_engine(tree: Tree, work: Path, manifest_source: str) -> tuple[Ran, lis
                 resource["path"] = str((tree.datasets / slug / path).resolve())  # a local path moves with it
         (folder / name).write_text(json.dumps(relaid), encoding="utf-8")
         plain = str((document.get("resources") or [{}])[0].get("path", "")).split("?", 1)[0]
-        snapshot = snapshot_pins(manifest, plain, manifest_source)
+        snapshot = snapshot_pins(runs, plain)
         if snapshot.pins is not None:
             steps = "".join(
                 f"  - name: stamp_{i}\n    with:\n      script: stamp_descriptor.py\n      deps:\n        - {pin}\n"
@@ -980,12 +960,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tree", type=Path, required=True, help="the directory emit_descriptor.py --tree wrote")
     ap.add_argument("--repo", type=Path, default=ROOT, help="the checkout: README.md, examples/, overrides and git history")
     ap.add_argument("--json", type=Path, help="write every finding, sorted, as JSON")
-    ap.add_argument("--manifest", default=PUBLIC_MANIFEST, help="the lake's manifest.json, a URL or a path, for each table's run record")
+    ap.add_argument("--runs", help="each table's readable copy and the log of the Run that published it, as `emit_descriptor.py --runs` writes it; the engine check needs it")
     ap.add_argument("--check", action="append", choices=CHECKS, help="run only this check (repeatable; default every one)")
     ap.add_argument("--alert", type=Path, help="write the drift as Markdown, the alert issue's body")
     ap.add_argument("--report", type=Path, help="write the other findings as Markdown, the weekly report issue's body")
     args = ap.parse_args(argv)
     wanted = args.check or list(CHECKS)
+    if "engine" in wanted and not args.runs:
+        ap.error("the engine check needs --runs")
     repo = args.repo.resolve()
 
     try:
@@ -1011,7 +993,7 @@ def main(argv: list[str] | None = None) -> int:
             work = Path(tmp)
             steps = {
                 "descriptors": lambda: check_descriptors(tree, repo, work, protocol_tables(repo)),
-                "engine": lambda: engine_with_notes(check_engine(tree, work, args.manifest)),
+                "engine": lambda: engine_with_notes(check_engine(tree, work, args.runs)),
                 "labels": lambda: check_labels(tree, work, repo),
                 "frictionless": lambda: check_frictionless(tree, work),
                 "code_list": lambda: check_code_list(tree, work),

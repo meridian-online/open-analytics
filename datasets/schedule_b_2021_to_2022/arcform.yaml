@@ -217,7 +217,6 @@ steps:
     op: lake_descriptor@1
     with:
       catalog: https://openlake.meridian.online/catalog/open.ducklake
-      manifest: https://openlake.meridian.online/manifest.json
       table: census.schedule_b_2021_to_2022
       out: build/published/census.schedule_b_2021_to_2022.datapackage.json
       all: build/lake_descriptors.json

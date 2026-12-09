@@ -204,7 +204,7 @@ class EndToEndTest(unittest.TestCase):
     def test_a_tree_with_no_descriptor_cannot_pass(self) -> None:
         (self.root / "empty" / "datasets").mkdir(parents=True)
         done = subprocess.run(
-            [sys.executable, str(SCRIPT), "--tree", str(self.root / "empty"), "--repo", str(self.repo)],
+            [sys.executable, str(SCRIPT), "--tree", str(self.root / "empty"), "--repo", str(self.repo), "--runs", str(self.root / "unread.json")],
             capture_output=True,
             text=True,
             check=False,
@@ -283,14 +283,15 @@ class AdapterTest(unittest.TestCase):
 
     RECORD = "https://openlake.meridian.online/runs/run-1.json"
 
-    def published_by(self, pin: str | None, *, record: object = "runs/run-1.json") -> str:
-        """A local manifest whose entry names `record`; the record's stamp step pinned `pin`.
+    def published_by(self, pin: str | None, *, record: object = RECORD) -> str:
+        """A runs file, as `emit_descriptor.py --runs` writes it, naming `record` as the log of
+        the Run that published widgets; that log's stamp step pinned `pin`.
 
         Run records are fetched, never read from disk, so `read_source` is replaced for the
         case: it serves the one record URL and refuses any other address.
         """
         steps = [{"name": "stamp", "resolved_with": {"script": "../../scripts/stamp_descriptor.py", "deps": [f"duckdb=={pin}"]}}]
-        served = {self.RECORD: {"steps": steps}}
+        served = {self.RECORD: {"run": {"run_id": "run-1"}, "steps": steps}}
         self.requested: list[str] = []
         original = lc.read_source
 
@@ -304,12 +305,9 @@ class AdapterTest(unittest.TestCase):
 
         lc.read_source = read_source
         self.addCleanup(setattr, lc, "read_source", original)
-        entry: dict = {"url": "widgets.parquet", "published": "2026-02-01T00:00:00Z"}
-        if record is not None:
-            entry["run"] = {"id": "run-1", "record": record}
-        manifest = self.root / "manifest.json"
-        manifest.write_text(json.dumps({"datasets": {"t/widgets": entry}}), encoding="utf-8")
-        return str(manifest)
+        runs = self.root / "lake_runs.json"
+        runs.write_text(json.dumps({"t.widgets": {"url": "widgets.parquet", "run_log": record}}), encoding="utf-8")
+        return str(runs)
 
     STAMP = "steps:\n  - name: stamp\n    op: uv@1\n    with:\n      script: ../../scripts/stamp_descriptor.py\n      deps:\n        - duckdb=={}\n"
 
@@ -328,7 +326,7 @@ class AdapterTest(unittest.TestCase):
         self.assertIn("pinned 1.0.0", found[0].detail)
         self.assertIn("in run run-1", found[0].detail)
         self.assertEqual(notes, [])
-        self.assertEqual(self.requested, [self.RECORD], "a relative record resolves against the lake's origin")
+        self.assertEqual(self.requested, [self.RECORD])
         commit(self.repo, MAR, {"datasets/widgets/arcform.yaml": "a commit after the publish\n"})
         self.assertEqual(self.sorted_kinds(found), [lc.DRIFT])
 
@@ -346,10 +344,10 @@ class AdapterTest(unittest.TestCase):
         self.head_pin("9.9.9")
         ran, found, notes = lc.check_engine(self.tree(), self.work, self.published_by(None, record=None))
         self.assertEqual(len(found), 1, ran.log)
-        self.assertIn("at HEAD, because the manifest names no run record for it", found[0].detail)
+        self.assertIn("at HEAD, because the catalogue names no run log for it", found[0].detail)
         self.assertFalse(found[0].lake_only)
         self.assertEqual(found[0].inputs, ["datasets/widgets/arcform.yaml"])
-        self.assertEqual(notes, ["engine: widgets/datapackage.json is held to its Protocol's pin at HEAD, because the manifest names no run record for it"])
+        self.assertEqual(notes, ["engine: widgets/datapackage.json is held to its Protocol's pin at HEAD, because the catalogue names no run log for it"])
         commit(self.repo, JAN, {"datasets/widgets/arcform.yaml": self.STAMP.format("1.0.0")})
         self.assertEqual(self.sorted_kinds(found), [lc.MAIN])
         commit(self.repo, MAR, {"datasets/widgets/arcform.yaml": self.STAMP.format("9.9.9")})
@@ -358,7 +356,7 @@ class AdapterTest(unittest.TestCase):
     def test_engine_with_an_unreadable_run_record_says_so(self) -> None:
         self.package("widgets", [{"name": "n", "type": "integer"}], "SELECT 1 AS n")
         self.head_pin("9.9.9")
-        ran, found, notes = lc.check_engine(self.tree(), self.work, self.published_by("9.9.9", record="runs/missing.json"))
+        ran, found, notes = lc.check_engine(self.tree(), self.work, self.published_by("9.9.9", record="https://openlake.meridian.online/runs/missing.json"))
         self.assertEqual(self.requested, ["https://openlake.meridian.online/runs/missing.json"])
         self.assertEqual(len(notes), 1)
         self.assertIn("widgets/datapackage.json", notes[0])
@@ -368,33 +366,29 @@ class AdapterTest(unittest.TestCase):
         text = lc.summary([], [], {"engine": 1}, notes)
         self.assertIn("widgets/datapackage.json is held to its Protocol's pin at HEAD", text)
 
-    def test_a_run_that_is_not_an_object_takes_the_head_pin_path(self) -> None:
+    def test_a_run_log_that_is_not_a_string_takes_the_head_pin_path(self) -> None:
         self.package("widgets", [{"name": "n", "type": "integer"}], "SELECT 1 AS n")
         self.head_pin("9.9.9")
-        manifest = Path(self.published_by("9.9.9"))
-        document = json.loads(manifest.read_text())
-        document["datasets"]["t/widgets"]["run"] = "x"
-        manifest.write_text(json.dumps(document))
-        ran, found, notes = lc.check_engine(self.tree(), self.work, str(manifest))
+        ran, found, notes = lc.check_engine(self.tree(), self.work, self.published_by("9.9.9", record={"x": 1}))
         self.assertEqual(len(notes), 1, ran.log)
-        self.assertIn("names no run record", notes[0])
+        self.assertIn("names no run log", notes[0])
         self.assertEqual(found[0].inputs, ["datasets/widgets/arcform.yaml"])
 
     def test_a_run_record_naming_no_stamp_pin_takes_the_head_pin_path(self) -> None:
         self.package("widgets", [{"name": "n", "type": "integer"}], "SELECT 1 AS n")
         self.head_pin("9.9.9")
-        manifest = self.published_by("9.9.9")
+        runs = self.published_by("9.9.9")
         original = lc.read_source
         lc.read_source = lambda where: {"steps": []} if where == self.RECORD else original(where)
-        ran, found, notes = lc.check_engine(self.tree(), self.work, manifest)
+        ran, found, notes = lc.check_engine(self.tree(), self.work, runs)
         self.assertEqual(len(notes), 1, ran.log)
         self.assertIn("names no stamp step's duckdb pin", notes[0])
         self.assertFalse(found[0].lake_only)
         self.assertEqual(found[0].inputs, ["datasets/widgets/arcform.yaml"])
 
     def arc_stamped(self, linked: str, *, descriptor: bool = True) -> str:
-        """A manifest whose record shows arc's own stamp: a parquet_export writing a descriptor."""
-        manifest = self.published_by("unused")
+        """A runs file whose Run log shows arc's own stamp: a parquet_export writing a descriptor."""
+        runs = self.published_by("unused")
         resolved = {"input": "widgets_out", "dest": "build/widgets.parquet"}
         if descriptor:
             resolved["descriptor"] = "build/stage/described.json"
@@ -404,7 +398,7 @@ class AdapterTest(unittest.TestCase):
         }
         original = lc.read_source
         lc.read_source = lambda where: record if where == self.RECORD else original(where)
-        return manifest
+        return runs
 
     def test_an_arc_stamped_footer_is_held_to_the_duckdb_arc_linked(self) -> None:
         """No stamp script ran, so the record's own engine names the writer: drift, not a note."""
@@ -431,11 +425,6 @@ class AdapterTest(unittest.TestCase):
         ran, found, notes = lc.check_engine(self.tree(), self.work, self.arc_stamped("v1.0.0", descriptor=False))
         self.assertEqual(len(notes), 1, ran.log)
         self.assertIn("names no stamp step's duckdb pin", notes[0])
-
-    def test_a_relative_record_resolves_against_the_manifest_url_never_a_local_path(self) -> None:
-        self.assertEqual(lc.record_url("runs/a.json", "https://lake.example/manifest.json?v=1"), "https://lake.example/runs/a.json")
-        self.assertEqual(lc.record_url("runs/a.json", "/some/local/manifest.json"), "https://openlake.meridian.online/runs/a.json")
-        self.assertEqual(lc.record_url("https://x.example/r.json", "/some/local/manifest.json"), "https://x.example/r.json")
 
     def labelled(self, slug: str, label: str) -> None:
         self.package(slug, [{"name": "code", "type": "string", "x-finetype-label": label}], "SELECT '01' AS code")
