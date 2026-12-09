@@ -1,0 +1,287 @@
+{
+  "name": "states_provinces_10m",
+  "title": "States and provinces at 1:10m — Natural Earth",
+  "description": "Natural Earth's states and provinces at 1:10m scale (admin_1_states_provinces, release 5.1.1): one row per first-level division of a country Natural Earth draws, 4,596 in all, such as the states of Australia, the oblasts of Russia and the provinces of China, with its ISO 3166-2 code, the iso_a3 of its country, its names in every language Natural Earth carries, and its outline as GeoJSON text, so a map can fill a choropleth by division with no spatial extension and no network. 1:10m is the one scale at which Natural Earth draws divisions for the whole world: its 1:110m file covers only the United States and its 1:50m file nine large countries. The key is adm1_code, Natural Earth's own code, because ISO 3166-2 repeats and has gaps here: 60 codes are carried by more than one row (the 17 cities of Metro Manila all carry PH-MNL), and 189 rows have none, where Natural Earth gives a code of its own making. Data keyed on ISO 3166-2 joins on iso_3166_2, and a code that repeats joins to each of its rows. iso_a3 joins every row to its country in naturalearth/countries_10m. Borders are Natural Earth's de facto view, not a statement by Meridian on any dispute. Natural Earth's data is in the public domain; Meridian prepared this table from Natural Earth's files, and Natural Earth does not endorse it. Made with Natural Earth.",
+  "homepage": "https://meridian.online/datasets/naturalearth/states_provinces_10m",
+  "licenses": [
+    {
+      "name": "other-pd",
+      "title": "Public domain (Natural Earth)",
+      "path": "https://www.naturalearthdata.com/about/terms-of-use/"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Admin 1 – States, Provinces, 1:10m cultural vectors — Natural Earth",
+      "path": "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/"
+    },
+    {
+      "title": "ne_10m_admin_1_states_provinces.zip, release 5.1.1 — Natural Earth",
+      "path": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_1_states_provinces.zip"
+    }
+  ],
+  "contributors": [
+    {
+      "path": "https://www.naturalearthdata.com/",
+      "roles": [
+        "author"
+      ],
+      "title": "Natural Earth (North American Cartographic Information Society)"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "resource": {
+    "name": "states_provinces_10m",
+    "path": "https://openlake.meridian.online/naturalearth/states_provinces_10m.parquet"
+  },
+  "primaryKey": [
+    "adm1_code"
+  ],
+  "fields": {
+    "adm1_code": {
+      "description": "Natural Earth's own code for the division, the key (AUS-2654 for New South Wales, USA-3521 for California). It is unique in this release and never NULL, but it is Natural Earth's code, not ISO's, and a new release may change it. Seven slivers with no name carry codes ending +99? (ATA+99?, a piece of Antarctica). The primary key rules out NULLs, so no constraint repeats it."
+    },
+    "iso_3166_2": {
+      "description": "The division's ISO 3166-2 code as Natural Earth gives it (AU-NSW, US-CA, CN-XJ). NULL for the 189 rows where Natural Earth gives a code of its own making instead: one ending in ~ (XK-X01~ and the like for the 30 municipalities of Kosovo, -99-X04~ for Northern Cyprus) or AI-X00. It is not unique: 60 codes are carried by more than one row, 155 rows in all, where Natural Earth draws finer pieces than ISO names (the 17 cities of Metro Manila all carry PH-MNL, Bosnia's nine cantons BA-BIH, Lord Howe Island New South Wales's AU-NSW). Its country prefix is ISO's view of whose division it is: Crimea and Sevastopol carry UA-43 and UA-40 beside iso_a3 RUS, Natural Earth's de facto view.",
+      "constraints": {
+        "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
+      }
+    },
+    "iso_a3": {
+      "description": "The iso_a3 key of the division's country in naturalearth/countries_10m, found through Natural Earth's ADM0_A3, which both files carry, so every row joins to a 1:10m country. It is ISO 3166-1 alpha-3 where the country has one (AUS, FRA), and Natural Earth's own three letters where countries_10m uses them (IOA for Christmas Island and the Cocos (Keeling) Islands, CYN for Northern Cyprus). 251 of the 258 countries have divisions here; Bir Tawil, Brazilian Island and five other small areas do not.",
+      "constraints": {
+        "required": true,
+        "minLength": 3,
+        "maxLength": 3,
+        "pattern": "^[A-Z]{3}$"
+      }
+    },
+    "name": {
+      "description": "Natural Earth's name for the division, as a map labels it (New South Wales, Îles Loyauté), with its accents. NULL for seven slivers Natural Earth names in no language.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_alt": {
+      "description": "Other names Natural Earth gives the division, separated by | (Oumm al Qaïwaïn|Umm al Qaiwain|...), including postal abbreviations such as UT for Utah and Roman numerals such as IX for La Araucanía. The longest is 127 characters. NULL where it gives none, which is most rows.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 65536
+      }
+    },
+    "name_local": {
+      "description": "The division's name in its own country's language and script, where Natural Earth gives one (430 rows), with more than one form separated by | (新疆維吾爾自治區|新疆维吾尔自治区 for Xinjiang). NULL otherwise.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "type": {
+      "description": "The kind of division in the country's own terms (State, Région, Oblast, Zìzhìqu), as Natural Earth gives it, with more than one separated by |. NULL for 360 rows.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 65536
+      }
+    },
+    "type_en": {
+      "description": "The kind of division in English (State, Province, Region, Autonomous Region, Municipality), as Natural Earth gives it. NULL for 372 rows.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 65536
+      }
+    },
+    "name_ar": {
+      "description": "The division's name in Arabic, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_bn": {
+      "description": "The division's name in Bengali, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_de": {
+      "description": "The division's name in German, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_el": {
+      "description": "The division's name in Greek, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_en": {
+      "description": "The division's name in English, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_es": {
+      "description": "The division's name in Spanish, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_fa": {
+      "description": "The division's name in Persian, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_fr": {
+      "description": "The division's name in French, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_he": {
+      "description": "The division's name in Hebrew, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_hi": {
+      "description": "The division's name in Hindi, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_hu": {
+      "description": "The division's name in Hungarian, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_id": {
+      "description": "The division's name in Indonesian, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_it": {
+      "description": "The division's name in Italian, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_ja": {
+      "description": "The division's name in Japanese, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_ko": {
+      "description": "The division's name in Korean, as Natural Earth gives it; some are one syllable (빈 for Wien). NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_nl": {
+      "description": "The division's name in Dutch, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_pl": {
+      "description": "The division's name in Polish, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_pt": {
+      "description": "The division's name in Portuguese, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_ru": {
+      "description": "The division's name in Russian, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_sv": {
+      "description": "The division's name in Swedish, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_tr": {
+      "description": "The division's name in Turkish, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_uk": {
+      "description": "The division's name in Ukrainian, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_ur": {
+      "description": "The division's name in Urdu, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_vi": {
+      "description": "The division's name in Vietnamese, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_zh": {
+      "description": "The division's name in Chinese, in simplified characters, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "name_zht": {
+      "description": "The division's name in Chinese, in traditional characters, as Natural Earth gives it. NULL where it gives none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "geom": {
+      "description": "The division's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as Natural Earth draws it at 1:10m. The longest, Nunavut's, is about 1.5 million characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON."
+    }
+  }
+}

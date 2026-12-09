@@ -379,6 +379,16 @@
       "protocol": "datasets/naturalearth/arcform.yaml"
     },
     {
+      "uid": "0478f44f-281c-47c2-924e-fd7b1325717e",
+      "schema": "naturalearth",
+      "name": "states_provinces_10m",
+      "title": "States and provinces at 1:10m — Natural Earth",
+      "aliases": [],
+      "manifest": "https://openlake.meridian.online/manifest.json",
+      "doi": null,
+      "protocol": "datasets/naturalearth/arcform.yaml"
+    },
+    {
       "uid": "3d96ed99-6db6-4f03-a86c-7e60f919d92a",
       "schema": "naturalearth",
       "name": "country_names",

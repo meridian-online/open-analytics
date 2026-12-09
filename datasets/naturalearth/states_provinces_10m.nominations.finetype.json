@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "resources": {
+    "states_provinces_10m": {
+      "adm1_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "Natural Earth's own code for the division (AUS-2654), the key. finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "iso_3166_2": {
+        "label": "geography.location.region",
+        "why": "The division's ISO 3166-2 code (AU-NSW, US-CA), labelled as library/ourairports labels its iso_region, the same kind of code. finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "iso_a3": {
+        "label": "geography.location.country_code",
+        "why": "The iso_a3 key of the division's country in countries_10m: ISO 3166-1 alpha-3 (AUS, FRA), or Natural Earth's ADM0_A3 where countries_10m uses it. Nominated as in the countries tables, so it carries the same label as the column it joins to."
+      },
+      "name": {
+        "label": "geography.location.region",
+        "why": "The division's name, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_local": {
+        "label": "geography.location.region",
+        "why": "The division's name in its own language, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_ar": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_bn": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_de": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_el": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_en": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_es": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_fa": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_fr": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_he": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_hi": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_hu": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_id": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_it": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_ja": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_ko": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_nl": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_pl": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_pt": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_ru": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_sv": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_tr": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_uk": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_ur": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_vi": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_zh": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_zht": {
+        "label": "geography.location.region",
+        "why": "The division's name in one of Natural Earth's languages, a state or province, labelled as library/ourairports labels its region_name. finetype reads names of divisions as cities, continents or countries, and Japanese ones as an era date, depending on the language; nominated so every name column carries the label of what it names."
+      },
+      "name_alt": {
+        "label": "representation.text.plain_text",
+        "why": "A list of other names separated by |, free text, not one name. finetype reads it as a city."
+      },
+      "type": {
+        "label": "representation.text.plain_text",
+        "why": "The kind of division in the country's own terms (State, Région, Zìzhìqu), free text of one or more words with accents and spaces, which the word label's pattern does not admit."
+      },
+      "type_en": {
+        "label": "representation.text.plain_text",
+        "why": "The kind of division in English (State, Autonomous Region), free text of one or more words with spaces, which the word label's pattern does not admit."
+      }
+    }
+  }
+}
