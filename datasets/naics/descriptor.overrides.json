@@ -104,7 +104,7 @@
       "description": "Census's title for the code, the same as description, under the name this table gave it before it took the shared code-list columns."
     },
     "definition": {
-      "description": "Census's definition of the industry, the paragraph its descriptions workbook gives, with runs of whitespace collapsed to one space. NULL where Census gives none: an industry group whose definition is that of the one NAICS industry under it."
+      "description": "Census's definition of the industry, the paragraph its descriptions workbook gives, with runs of whitespace collapsed to one space. NULL where Census's workbook gives no definition, as for about half the industry groups."
     },
     "sector_code": {
       "description": "The code of the sector the row falls under (11, or 31-33 for manufacturing), so data coded to any level rolls up to its sector in one GROUP BY. NULL on a sector's own row.",
