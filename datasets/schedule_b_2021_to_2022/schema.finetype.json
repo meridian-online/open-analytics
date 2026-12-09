@@ -1,0 +1,104 @@
+{
+  "$comment": "Self-derived finetype drift contract for census/schedule_b_2021_to_2022, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro: `finetype_validate` from finetype 0.6.69 on, and `ft_validate` before it, which is the name the pinned arc still calls). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the ten-digit `pattern` on from_code and to_code, the shape descriptor.overrides.json publishes; the closed `enum` on from_edition, to_edition, release and the two footnotes; the units' one to three capitals or digits; group_number's digits; and `minLength`/`maxLength` envelopes on the descriptions, which Census cuts at 150 characters. NOT ENFORCED, by design: NULLs (invisible to finetype_validate) and object-level `required` (documentation only); the edition crosswalk contract checks in ../../contracts/crosswalk/*.sql refuse a NULL code, edition or release. Derived from build/stage/schedule_b_2021_to_2022.parquet on Census's table of 2026-12-09: a pass-through on today's rows, a fail-closed tripwire for future drift.",
+  "$id": "finetype://schedule_b_2021_to_2022.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "census/schedule_b_2021_to_2022",
+  "type": "object",
+  "properties": {
+    "from_code": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 10,
+      "pattern": "^[0-9]{10}$"
+    },
+    "from_description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "to_code": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 10,
+      "pattern": "^[0-9]{10}$"
+    },
+    "to_description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "from_edition": {
+      "type": "string",
+      "enum": [
+        "2021"
+      ]
+    },
+    "to_edition": {
+      "type": "string",
+      "enum": [
+        "2022"
+      ]
+    },
+    "release": {
+      "type": "string",
+      "enum": [
+        "2022-01/2022-03-01"
+      ]
+    },
+    "group_number": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$"
+    },
+    "from_footnote": {
+      "type": "string",
+      "enum": [
+        "DESCRIPTION CHANGE ONLY",
+        "484(F) STATISTICAL BREAKOUT",
+        "ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE",
+        "484(F) UNIT OF QUANTITY CHANGE",
+        "PARENT CODE NOT RENUMBERED AND REMAINS VALID"
+      ]
+    },
+    "to_footnote": {
+      "type": "string",
+      "enum": [
+        "DESCRIPTION CHANGE ONLY",
+        "484(F) STATISTICAL BREAKOUT",
+        "ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE",
+        "484(F) UNIT OF QUANTITY CHANGE",
+        "PARENT CODE NOT RENUMBERED AND REMAINS VALID"
+      ]
+    },
+    "from_unit_1": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3,
+      "pattern": "^[A-Z0-9]{1,3}$"
+    },
+    "from_unit_2": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3,
+      "pattern": "^[A-Z0-9]{1,3}$"
+    },
+    "to_unit_1": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3,
+      "pattern": "^[A-Z0-9]{1,3}$"
+    },
+    "to_unit_2": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3,
+      "pattern": "^[A-Z0-9]{1,3}$"
+    }
+  },
+  "required": [
+    "from_code",
+    "to_code",
+    "from_edition",
+    "to_edition",
+    "release"
+  ]
+}

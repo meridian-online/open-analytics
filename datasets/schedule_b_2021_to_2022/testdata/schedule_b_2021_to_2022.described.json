@@ -1,0 +1,337 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.census.gov/foreign-trade/",
+      "roles": [
+        "author"
+      ],
+      "title": "U.S. Census Bureau"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-12-09T02:35:41Z",
+  "description": "The U.S. Census Bureau's table relating the Schedule B export codes it retired on 1 January 2022, when the 2022 edition of the Harmonized System took effect, to the codes that replaced them, for bridging export data coded to the 2021 schedule onto the 2022 one. Census lists the codes in groups, each a set of retired codes and the new codes it relates them to; the table has one row for every retired code and new code of the same group, with group_number naming the group, since Census does not say which new code takes which part of a retired one. Footnotes say when a group is a one-to-one renumber, a description change only, a unit of quantity change or a statistical breakout, and Census gives no weights for apportioning trade between codes. Census states that the table is not an official publication of the U.S. Census Bureau: it represents only its Economic Indicators Division's opinion of how the new classifications relate to those being end dated, is not reviewed by any other agency, and is intended to be used only as a guide for trade data users; for reporting, refer to Schedule B itself. Every 2022 code is checked against Census's 2022 schedule, the 2021 codes by their shape only, and one pairing Census prints whose new code that schedule does not list (2844400020 with itself) is left out. Census publishes the table as a PDF, which Meridian read into this table. The data is credited to the U.S. Census Bureau; Census's files are U.S. Government works in the public domain.",
+  "homepage": "https://meridian.online/datasets/census/schedule_b_2021_to_2022",
+  "licenses": [
+    {
+      "name": "other-pd",
+      "path": "https://www.census.gov/about/policies/open-gov/open-data.html",
+      "title": "Public domain (U.S. Census Bureau)"
+    }
+  ],
+  "name": "schedule_b_2021_to_2022",
+  "resources": [
+    {
+      "bytes": 43878,
+      "format": "parquet",
+      "hash": "sha256:87bdbf7072c3fd01112dc51f8bf68fda72a07472272b9687bbd97bc911fee725",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "schedule_b_2021_to_2022",
+      "path": "https://openlake.meridian.online/census/schedule_b_2021_to_2022.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 10,
+              "minLength": 10,
+              "pattern": "^[0-9]{10}$"
+            },
+            "description": "A ten-digit Schedule B code Census retired on 1 January 2022, as Census prints it in the table (0305100000). Some codes are listed as retired and new at once, where only their description or unit of quantity changed.",
+            "name": "from_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.numeric_code",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "The retired code's description as Census prints it in the table, cut by Census at 150 characters; Schedule B itself gives the full text.",
+            "name": "from_description",
+            "type": "string",
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 10,
+              "minLength": 10,
+              "pattern": "^[0-9]{10}$"
+            },
+            "description": "A ten-digit Schedule B code of the 2022 schedule, a code in Census's 2022 bulk file, related to from_code by Census's table (0309100000). It need not be in census/schedule_b, which holds the current year's schedule.",
+            "name": "to_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.numeric_code",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "The new code's description as Census prints it in the table, cut by Census at 150 characters.",
+            "name": "to_description",
+            "type": "string",
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "2021"
+              ]
+            },
+            "description": "The Schedule B edition from_code belongs to: always 2021, the schedule in force until the changes of January 2022.",
+            "name": "from_edition",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 1,
+              "domain": [
+                "2021"
+              ],
+              "open": true,
+              "rows": 3043
+            },
+            "x-finetype-label": "representation.text.word",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "2022"
+              ]
+            },
+            "description": "The Schedule B edition to_code belongs to: always 2022.",
+            "name": "to_edition",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 1,
+              "domain": [
+                "2022"
+              ],
+              "open": true,
+              "rows": 3043
+            },
+            "x-finetype-label": "representation.text.word",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "2022-01/2022-03-01"
+              ]
+            },
+            "description": "The table's own release: the month its changes take effect and the date Census printed it, 2022-01/2022-03-01, from the heading on every page.",
+            "name": "release",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true,
+            "x-finetype-pattern-fit": {
+              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
+              "outcome": "widened"
+            }
+          },
+          {
+            "description": "The group of Census's table the pairing comes from, numbered from 1 in the order Census prints them. Census relates every retired code of a group to every new code of it, so the rows sharing a group_number are all the pairings of one set of retired codes with one set of new codes: a group with one row is a one-to-one change, and a group of several retired and new codes is a many-to-many one.",
+            "name": "group_number",
+            "type": "integer",
+            "x-finetype-confidence": 0.9993,
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "The footnote Census prints on the retired code's line, as the table's legend words it (ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE, DESCRIPTION CHANGE ONLY, 484(F) STATISTICAL BREAKOUT, 484(F) UNIT OF QUANTITY CHANGE, PARENT CODE NOT RENUMBERED AND REMAINS VALID). NULL where the line has none.",
+            "name": "from_footnote",
+            "type": "string",
+            "x-finetype-enum-domain": {
+              "cohesion": 0.20000000298023224,
+              "distinct": 5,
+              "domain": [
+                "484(F) STATISTICAL BREAKOUT",
+                "484(F) UNIT OF QUANTITY CHANGE",
+                "DESCRIPTION CHANGE ONLY",
+                "ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE",
+                "PARENT CODE NOT RENUMBERED AND REMAINS VALID"
+              ],
+              "open": true,
+              "rows": 133
+            },
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "The footnote Census prints on the new code's line, as the table's legend words it, one of the five phrases from_footnote can hold. NULL where the line has none. Census footnotes whole groups, both sides alike, except where a code it lists stays valid.",
+            "name": "to_footnote",
+            "type": "string",
+            "x-finetype-enum-domain": {
+              "cohesion": 0.20000000298023224,
+              "distinct": 5,
+              "domain": [
+                "484(F) STATISTICAL BREAKOUT",
+                "484(F) UNIT OF QUANTITY CHANGE",
+                "DESCRIPTION CHANGE ONLY",
+                "ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE",
+                "PARENT CODE NOT RENUMBERED AND REMAINS VALID"
+              ],
+              "open": true,
+              "rows": 125
+            },
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 3,
+              "minLength": 1,
+              "pattern": "^[A-Z0-9]{1,3}$"
+            },
+            "description": "Census's abbreviation for the retired code's first unit of quantity (for example KG or NO), as printed in the table.",
+            "name": "from_unit_1",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true,
+            "x-finetype-pattern-fit": {
+              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
+              "outcome": "widened"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 3,
+              "minLength": 1,
+              "pattern": "^[A-Z0-9]{1,3}$"
+            },
+            "description": "Census's abbreviation for the retired code's second unit of quantity, as printed. NULL where Census prints none.",
+            "name": "from_unit_2",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true,
+            "x-finetype-pattern-fit": {
+              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
+              "outcome": "widened"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 3,
+              "minLength": 1,
+              "pattern": "^[A-Z0-9]{1,3}$"
+            },
+            "description": "Census's abbreviation for the new code's first unit of quantity, as printed in the table.",
+            "name": "to_unit_1",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true,
+            "x-finetype-pattern-fit": {
+              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
+              "outcome": "widened"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 3,
+              "minLength": 1,
+              "pattern": "^[A-Z0-9]{1,3}$"
+            },
+            "description": "Census's abbreviation for the new code's second unit of quantity, as printed. NULL where Census prints none.",
+            "name": "to_unit_2",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true,
+            "x-finetype-pattern-fit": {
+              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
+              "outcome": "widened"
+            }
+          }
+        ],
+        "primaryKey": [
+          "from_code",
+          "to_code"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "https://www.census.gov/foreign-trade/schedules/b/index.html",
+      "title": "Schedule B — U.S. Census Bureau"
+    },
+    {
+      "path": "https://www.census.gov/foreign-trade/schedules/b/2022/jan_obsoletetonew.pdf",
+      "title": "Export Schedule B changes effective January 2022, obsolete to new (jan_obsoletetonew.pdf) — U.S. Census Bureau"
+    },
+    {
+      "path": "https://www.census.gov/foreign-trade/schedules/b/2022/sbsdf.zip",
+      "title": "Schedule B 2022 bulk file (sbsdf.zip, econcord.txt) — U.S. Census Bureau"
+    }
+  ],
+  "title": "Schedule B 2021 to 2022 obsolete-to-new table",
+  "x-finetype-version": "0.6.67",
+  "x-meridian-crosswalk": {
+    "from": "2021",
+    "to": "2022"
+  }
+}
