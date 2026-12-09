@@ -21,8 +21,8 @@
 #
 # THE NEXT TABLE. The January 2028 table, for the 2028 edition of the Harmonized System,
 # is a new table and a new Protocol beside this one (see README.md, "The next edition").
-# It runs this Protocol's script and models by relative path, as census/schedule_b runs
-# ../hts/models/outline.sql, so the parser is the one tested here.
+# It keeps its own copy of this Protocol's script and models rather than running them
+# from here by relative path, since a Protocol reads nothing from a sibling's folder.
 #
 # TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs
 # against Census's PDF and a cut-down 2022 schedule in testdata/, with no network and no
