@@ -81,6 +81,8 @@ An edition crosswalk is a table of the issuer's own pairings between the codes o
 "x-meridian-crosswalk": {"from": "2010", "to": "2018", "toCodeList": "bls/soc_2018"}
 ```
 
+`toCodeList` names a hosted table that holds the `to` edition. When none does, it is left out: `census/schedule_b_2021_to_2022`'s `to_code` is held to Census's 2022 schedule, which no hosted table keeps (`census/schedule_b` is the current year's, from which many 2022 codes have since been retired), so its descriptor gives `from` and `to` only.
+
 Shared single-rule `check:` SQL files under `contracts/crosswalk/` fail the run on no rows; a missing or misordered core column; a repeated `(from_code, to_code)` pair; a NULL `from_code`, `to_code`, `from_edition`, `to_edition` or `release`; a `to_code` that is not a `code` in the code list built in the same Run, or is one at a level other than the crosswalk's (detailed for BLS, unit for ONS, national industry for NAICS, commodity for Schedule B); a `from_code` that does not fully match the earlier edition's code pattern; or more than one `release`. The earlier edition is not hosted, so `from_code` is checked by its shape alone.
 
 Every crosswalk row is a pairing the issuer published. A crosswalk Meridian inferred, such as one drawn from the job titles two editions' indexes share, would read as an official concordance and would not be one, so none is built.

@@ -47,8 +47,7 @@
   },
   "x-meridian-crosswalk": {
     "from": "2021",
-    "to": "2022",
-    "toCodeList": "census/schedule_b"
+    "to": "2022"
   },
   "fields": {
     "from_code": {

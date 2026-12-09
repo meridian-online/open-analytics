@@ -17,7 +17,7 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-12-09T02:21:01Z",
+  "created": "2026-12-09T02:35:41Z",
   "description": "The U.S. Census Bureau's table relating the Schedule B export codes it retired on 1 January 2022, when the 2022 edition of the Harmonized System took effect, to the codes that replaced them, for bridging export data coded to the 2021 schedule onto the 2022 one. Census lists the codes in groups, each a set of retired codes and the new codes it relates them to; the table has one row for every retired code and new code of the same group, with group_number naming the group, since Census does not say which new code takes which part of a retired one. Footnotes say when a group is a one-to-one renumber, a description change only, a unit of quantity change or a statistical breakout, and Census gives no weights for apportioning trade between codes. Census states that the table is not an official publication of the U.S. Census Bureau: it represents only its Economic Indicators Division's opinion of how the new classifications relate to those being end dated, is not reviewed by any other agency, and is intended to be used only as a guide for trade data users; for reporting, refer to Schedule B itself. Every 2022 code is checked against Census's 2022 schedule, the 2021 codes by their shape only, and one pairing Census prints whose new code that schedule does not list (2844400020 with itself) is left out. Census publishes the table as a PDF, which Meridian read into this table. The data is credited to the U.S. Census Bureau; Census's files are U.S. Government works in the public domain.",
   "homepage": "https://meridian.online/datasets/census/schedule_b_2021_to_2022",
   "licenses": [
@@ -30,9 +30,9 @@
   "name": "schedule_b_2021_to_2022",
   "resources": [
     {
-      "bytes": 58325,
+      "bytes": 58286,
       "format": "parquet",
-      "hash": "sha256:9be8ffd5a4c89738a8931c8cbd70baca8343312f563df86cf8d1ab7ecc33752c",
+      "hash": "sha256:0ab4f456373f551c33eded31551f98ec98168c0c036157b13f833456813d1914",
       "mediatype": "application/vnd.apache.parquet",
       "name": "schedule_b_2021_to_2022",
       "path": "https://openlake.meridian.online/census/schedule_b_2021_to_2022.parquet",
@@ -332,7 +332,6 @@
   "x-finetype-version": "0.6.67",
   "x-meridian-crosswalk": {
     "from": "2021",
-    "to": "2022",
-    "toCodeList": "census/schedule_b"
+    "to": "2022"
   }
 }

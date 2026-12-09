@@ -95,8 +95,8 @@ steps:
       script: scripts/obsolete_to_new.py
       sha256: a3670b5563cffa3c4bc003207b17c39558d02897f9ba52951a9c66dd930a0958
       deps:
-        - pdfplumber==0.11.4
-        - pdfminer.six==20231228
+        - pdfplumber==0.11.9
+        - pdfminer.six==20251230
         - pypdfium2==5.15.2
         - Pillow==13.0.0
         - charset-normalizer==3.5.3
