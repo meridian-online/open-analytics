@@ -13,8 +13,9 @@
 #   `frictionless_validate@1` validates each built descriptor through the Frictionless
 #   reference implementation, shared `contracts/licence/` `check:` steps enforce the
 #   licence and licence-notice rules, and shared `contracts/label_agreement/` `check:`
-#   steps enforce strict label agreement against the lake bundle. A refusal stops the
-#   Run before anything is written.
+#   steps enforce strict label agreement against the lake bundle, and the shared
+#   `contracts/row_count/` `check:` step holds each published table's row count within
+#   10% of the last successful run's. A refusal stops the Run before anything is written.
 #
 #   After a publish, in `lake.yml` (weekly and on demand, never on a push). It emits every
 #   stored descriptor and runs over them the descriptor check with the README catalogue,
@@ -28,8 +29,8 @@
 # What stays here is what can be judged without the lake, and it is mostly self-tests.
 # Each builds scratch inputs with a deliberate disagreement and asserts the exit status
 # and the message, so a check that runs elsewhere is known to be able to fail:
-# `self-test` for the descriptor check, `engine-version-self-test` for the engine pin and
-# the lake's shape rule, `join-self-test` for declared joins, `code-list-self-test`,
+# `self-test` for the descriptor check, `engine-version-self-test` for the engine pin,
+# `join-self-test` for declared joins, `code-list-self-test`,
 # `label-agreement-self-test`, `constraint-ratchet-self-test`, `frictionless-self-test`,
 # `emit-descriptor-self-test` for the emitter, `lake-check-self-test` for how the
 # lake check sorts what it finds, and `edge-check-self-test` for the check a publisher
