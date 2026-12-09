@@ -42,6 +42,8 @@ foreign keys with their resolution evidence, the licence and the sources. It is 
 **range read of the footer**, not a download: DuckDB fetches the last few
 kilobytes and stops.
 
+From its next publish, the descriptor of each dataset with a page on meridian.online also carries the prose that page shows: its title, description, topic keywords, the notes on how to read it (`x-meridian-notes`) and how each join was established. [`docs/descriptor-prose.md`](docs/descriptor-prose.md) says which key holds each.
+
 The same descriptor, without the SQL:
 
 ```sh

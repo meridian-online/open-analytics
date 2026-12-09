@@ -2,6 +2,16 @@
   "name": "schedule_b",
   "title": "Schedule B — U.S. Export Classification Codes",
   "description": "Schedule B, the U.S. Census Bureau's classification of exported goods: every ten-digit commodity Census publishes, with a row for each chapter, heading and subheading its codes imply and a parent for every row. Each commodity carries Census's units of quantity, SITC, end-use, agricultural, NAICS and high-technology codes. Chapter titles and commodity text are Census's; heading and subheading text is the U.S. International Trade Commission's, from the HTS revision named in hts_release. The data is credited to the U.S. Census Bureau; Census's bulk file carries no endorsement notice.",
+  "keywords": [
+    "classification",
+    "trade",
+    "exports",
+    "reference",
+    "US"
+  ],
+  "x-meridian-notes": [
+    "Source: U.S. Census Bureau, Schedule B. Heading and subheading text: U.S. International Trade Commission, Harmonized Tariff Schedule."
+  ],
   "homepage": "https://meridian.online/datasets/census/schedule_b",
   "licenses": [
     {

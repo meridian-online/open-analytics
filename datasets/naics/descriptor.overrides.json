@@ -2,6 +2,16 @@
   "name": "naics",
   "title": "NAICS — Industry Classification (2022)",
   "description": "The 2022 North American Industry Classification System, the standard for classifying business establishments by industry: one row per sector, subsector, industry group, NAICS industry and national industry, each under the level above it, with Census's title and its definition of the industry. Every row also carries the code of each level above it, so a national industry rolls up to its sector with one GROUP BY. Codes are as Census prints them, digits from two to six, and the three sectors Census numbers as ranges keep their range as their code (31-33 Manufacturing, 44-45 Retail Trade, 48-49 Transportation and Warehousing), the form sector-level data carries; a subsector's parent is the sector whose range covers its first two digits, so 311 sits under 31-33. Read from the U.S. Census Bureau's 2022 NAICS descriptions workbook; Census's files are U.S. Government works in the public domain. census/naics_2022_titles codes Census's index of business descriptions to these industries, and census/naics_2017_to_2022 pairs the 2017 edition's codes with them. Since the table took the shared code-list columns, description holds Census's title, as title does, and Census's paragraph about the industry, which description held before, is definition.",
+  "keywords": [
+    "classification",
+    "industry",
+    "reference"
+  ],
+  "x-meridian-notes": [
+    "description and title both hold Census's title for the code; Census's paragraph defining the industry is in definition. Census gives no definition for some industry groups, and there definition is empty.",
+    "Codes are as Census prints them, two to six digits, and the three sectors Census numbers as ranges keep the range as their code (31-33, 44-45, 48-49). Roll up on parent_code, or on sector_code, subsector_code, industry_group_code and naics_industry_code, rather than on leading digits, since 311 sits under 31-33.",
+    "corpus, the field to search, holds the titles of the row and of the levels above it (description_full, lowercased), not the words of a definition. Census's index of business descriptions, for coding free text to an industry, is published beside this list as census.naics_2022_titles."
+  ],
   "homepage": "https://meridian.online/datasets/naics",
   "licenses": [
     {

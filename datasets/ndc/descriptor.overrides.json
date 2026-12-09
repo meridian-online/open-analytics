@@ -2,6 +2,19 @@
   "name": "ndc",
   "title": "NDC Directory — National Drug Code",
   "description": "The FDA's National Drug Code directory: the codes that identify each finished drug sold in the United States, as one row per labeler, product and package, with each package under its product and each product under its labeler. Each product row carries the FDA's fields for it: brand and generic name, dosage form, routes, active ingredients and strengths, pharmacologic classes, DEA schedule, marketing category and application number, and marketing dates; each package row carries its description and dates, and its product's fields. Read from openFDA's NDC download, which the FDA releases under CC0; unfinished drugs (bulk ingredients and drugs for further processing) are not included. The FDA updates the directory daily and Meridian refreshes this dataset fortnightly, so release gives the date the data is as of. The listings are submitted by the labelers, and the FDA does not verify them: a code's presence in the directory does not mean the FDA has approved the drug. Brand names can be trademarks, which CC0 does not waive.",
+  "keywords": [
+    "classification",
+    "healthcare",
+    "drugs",
+    "reference",
+    "US"
+  ],
+  "x-meridian-notes": [
+    "The data is as of the date in its release column, the date openFDA last updated the directory. The FDA updates the directory daily, and Meridian refreshes this dataset fortnightly, in place under the same name.",
+    "Labelers submit the listings and the FDA does not verify them: a code being in the directory does not mean the FDA has approved the drug.",
+    "Codes come in three levels, each a prefix of the codes under it: a labeler (five digits), a product (nine) and a package (eleven). A package's code is the eleven-digit form claims carry, each of the FDA's three segments padded with zeros to 5-4-2, and its code_display is the FDA's hyphenated ten-digit form; a product's or labeler's code is the first nine or five of those digits. Package rows carry their product's fields, so a join on a claims NDC gets the drug's names, ingredients and classes on one row.",
+    "Unfinished drugs (bulk ingredients and drugs for further processing) are left out, and so is the openfda block openFDA adds from other sources. The FDA releases the data under CC0; brand names can be trademarks, which CC0 does not waive."
+  ],
   "homepage": "https://meridian.online/datasets/fda/ndc",
   "licenses": [
     {

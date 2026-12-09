@@ -1,7 +1,18 @@
 {
   "name": "hts",
   "title": "HTS — Harmonized Tariff Schedule of the United States",
-  "description": "The Harmonized Tariff Schedule of the United States, issued by the U.S. International Trade Commission: every chapter, heading, subheading, tariff line and statistical line as a row with its parent, with each line's duty rates, units and footnotes as USITC prints them.",
+  "description": "The Harmonized Tariff Schedule of the United States, issued by the U.S. International Trade Commission (USITC): every chapter, heading, subheading, tariff line and statistical line as a row with its parent, so a ten-digit import code rolls up to its chapter. Each line carries its duty rates, units and footnotes as USITC prints them, and release names USITC's revision of the schedule the row comes from.",
+  "keywords": [
+    "classification",
+    "trade",
+    "tariffs",
+    "reference",
+    "US"
+  ],
+  "x-meridian-notes": [
+    "The duty rates are USITC's text as it prints it, not numbers: \"26.4%\", \"1¢/kg\" and \"Free (BH,CL,CO,…)\" are kept as written, with their units and programme codes.",
+    "A rate shown here is not always the whole duty: provisions in chapter 99 of the schedule can add duties to a line. A line's footnotes point to some of them, so read chapter 99 before taking a rate as the duty owed."
+  ],
   "homepage": "https://meridian.online/datasets/usitc/hts",
   "licenses": [
     {

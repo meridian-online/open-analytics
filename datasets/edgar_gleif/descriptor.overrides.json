@@ -1,6 +1,12 @@
 {
   "title": "EDGAR \u2194 GLEIF \u2014 company-to-LEI crosswalk",
-  "description": "A resolved crosswalk linking SEC EDGAR registrants (CIK / ticker / fund series) to their GLEIF Legal Entity Identifier (LEI) \u2014 one row per link between an EDGAR identifier and an LEI, each carrying its provenance tier, method and confidence. Authoritative edges come from official SEC/GLEIF registration (no guessing); the operating-company tail is linked by probabilistic name resolution (Fellegi-Sunter / Splink): exact normalized-name matches are confirmed (98% of them agree with GLEIF's own SEC registrations, measured on the filers those name, whose name matches the crosswalk replaces with the registration), while name-only fuzzy matches are surfaced as candidates rather than auto-confirmed. A point-in-time snapshot, with an as-of date on every row.",
+  "description": "The resolved link between SEC EDGAR entities (the CIK for companies, the series ID for funds) and their GLEIF Legal Entity Identifier (LEI): one row per link between an EDGAR identifier and an LEI, keyed by a typed identifier (key_type = cik | series), each carrying its provenance tier, method and confidence. Every edge is built from official sources only, the SEC's and GLEIF's, and its tier says how: authoritative where an official registration record links them (SEC Form N-CEN, as reported by the registrant, or GLEIF's registration-authority cross-reference), with no guessing; confirmed for an exact normalized-name match from probabilistic name resolution (Fellegi-Sunter / Splink), 98% of which agree with GLEIF's own SEC registrations, measured on the filers those name, whose name matches the crosswalk replaces with the registration; candidate for a name-only fuzzy match, surfaced rather than asserted; and ambiguous for an exact name that matched more than one entity. A point-in-time snapshot, with an as-of date on every row.",
+  "keywords": [
+    "companies",
+    "crosswalk",
+    "entity-resolution",
+    "finance"
+  ],
   "homepage": "https://meridian.online/datasets/edgar_gleif",
   "licenses": [
     {
@@ -138,6 +144,7 @@
           "method": "Fellegi-Sunter probabilistic record linkage (Splink), frozen model, for the operating-company tail; official SEC/GLEIF registration for authoritative edges",
           "precision": "exact normalized-name matches auto-confirmed; name-only fuzzy matches surfaced as candidate, not confirmed. Measured in November 2026 against GLEIF's own SEC registrations (RA000665), on the filers they name: 98% of exact-name confirmations and 20% of fuzzy candidates are the registered LEI. The crosswalk replaces those filers' name matches with the registration, so the published name-matched rows are other filers; scripts/measure_precision.sql reproduces the figures",
           "status": "per-row (see the tier column)",
+          "summary": "Official (SEC N-CEN or GLEIF's registration-authority cross-reference) where authoritative; otherwise Splink name resolution: exact-name matches confirmed (98% agree with GLEIF's own SEC registrations, on the filers those name), fuzzy matches surfaced as candidate.",
           "tie_break": "the same legal form, then ISSUED > LAPSED > RETIRED, then US jurisdiction, then the lower LEI"
         },
         "fields": [

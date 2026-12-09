@@ -1,7 +1,18 @@
 {
   "name": "hcpcs",
   "title": "HCPCS Level II — Healthcare Common Procedure Coding System",
-  "description": "HCPCS Level II, the alpha-numeric codes the Centers for Medicare & Medicaid Services (CMS) maintain for billing supplies, drugs, equipment and services that CPT does not cover: one row per code in CMS's quarterly file, current and terminated, with its long and short description, the dates CMS added, last changed and terminated it, and CMS's pricing, coverage, BETOS and type-of-service fields. Two parts of CMS's file are not CMS's own work and are left out: the American Dental Association's dental codes (the D series, CDT) and every CPT code of the American Medical Association, including CPT codes CMS cites in a cross-reference or a description; where a description cited one, the number is replaced by '[CPT code]' and text_source says so. Modifiers are not included.",
+  "description": "HCPCS Level II, the alpha-numeric codes the Centers for Medicare & Medicaid Services (CMS) maintain for billing supplies, drugs, equipment and services that CPT does not cover: one row per code in CMS's quarterly file, current and terminated, with its long and short description, the dates CMS added, last changed and terminated it, and CMS's pricing, coverage, BETOS and type-of-service fields. release gives CMS's quarter and the date of its file. Two parts of CMS's file are not CMS's own work and are left out: the American Dental Association's dental codes (the D series, CDT) and every CPT code of the American Medical Association, including CPT codes CMS cites in a cross-reference or a description; where a description cited one, the number is replaced by '[CPT code]' and text_source says so. Modifiers are not included.",
+  "keywords": [
+    "classification",
+    "healthcare",
+    "billing",
+    "reference",
+    "US"
+  ],
+  "x-meridian-notes": [
+    "Two parts of CMS's file are not CMS's own work and are left out. The dental codes (the D series) are the American Dental Association's Current Dental Terminology (CDT), and CPT is the American Medical Association's: no CPT code appears, the cross-references CMS points at CPT codes are dropped, and where one of CMS's descriptions cites a CPT code by number, the number reads [CPT code] and text_source is cms_cpt_redacted.",
+    "The list keeps terminated codes. A code can be used on a date when its added_date is on or before that date and its termination_date, the last date it may be used, is empty or on or after it. Modifiers are not included."
+  ],
   "homepage": "https://meridian.online/datasets/cms/hcpcs",
   "licenses": [
     {

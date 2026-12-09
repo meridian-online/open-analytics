@@ -2,6 +2,11 @@
   "name": "gleif",
   "title": "GLEIF \u2014 Legal Entity Identifiers",
   "description": "The Global Legal Entity Identifier Foundation's public register of legal entities \u2014 every entity with its 20-character LEI, legal name, country, jurisdiction and registration status.",
+  "keywords": [
+    "companies",
+    "finance",
+    "entity-resolution"
+  ],
   "homepage": "https://meridian.online/datasets/gleif",
   "licenses": [
     {

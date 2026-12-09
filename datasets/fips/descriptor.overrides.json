@@ -1,7 +1,19 @@
 {
   "name": "fips",
-  "title": "FIPS state and county codes — U.S. Census Bureau",
+  "title": "FIPS codes — U.S. states and counties",
   "description": "The Census Bureau's FIPS codes (ANSI/INCITS 38 and 31) for US states and counties: one row per state or state-equivalent and per county or county-equivalent, with Census's name, the USPS abbreviation, the GNIS code, Census's class and functional-status codes, and whether the code is in Census's current vintage. The two-digit state code and the five-digit county code are the keys most US government data is joined on. Built from Census's ANSI code lists (2020 vintage, the latest Census publishes), which cover the 50 states, DC, Puerto Rico, the Island Areas and the U.S. Minor Outlying Islands, and from its 2026 Gazetteer county file, which adds the nine Connecticut planning regions that replaced Connecticut's eight counties as county-equivalents in 2022. The eight counties are kept, marked as no longer current, since data from before 2022 uses them. U.S. Census Bureau data, a US Government work in the public domain; Meridian prepared this table from Census's files, and Census does not endorse it.",
+  "keywords": [
+    "classification",
+    "geography",
+    "government",
+    "reference",
+    "US"
+  ],
+  "x-meridian-notes": [
+    "Codes are text, so a leading zero is kept: two digits for a state (01 for Alabama), five for a county, the state's two and the county's three (01001 for Autauga County). Join other data on code.",
+    "The base is Census's 2020 ANSI code lists, the latest Census publishes. Census's 2026 Gazetteer county file adds Connecticut's nine planning regions (09110 to 09190), which replaced its eight counties as county-equivalents in 2022. The eight old counties are kept with current = false, since data from before 2022 uses them.",
+    "current is NULL for the Island Areas and the U.S. Minor Outlying Islands, which the Gazetteer does not cover. The Gazetteer's land and water areas and its coordinates are not included."
+  ],
   "homepage": "https://meridian.online/datasets/census/fips",
   "licenses": [
     {

@@ -2,6 +2,18 @@
   "name": "soc_2018",
   "title": "SOC 2018 — Standard Occupational Classification (U.S.)",
   "description": "The 2018 Standard Occupational Classification, the U.S. federal statistical standard for classifying workers by occupation: one row per major group, minor group, broad occupation and detailed occupation, each under the group above it, with BLS's definition of each detailed occupation. Every row also carries the code of each group above it, so a detailed occupation rolls up to its major group with one GROUP BY. Codes keep BLS's hyphen (11-1011), the form the Occupational Employment and Wage Statistics, O*NET and the Department of Labor's filings carry. Read from the definitions workbook the U.S. Bureau of Labor Statistics publishes on behalf of the Office of Management and Budget and the Standard Occupational Classification Policy Committee; BLS's files are U.S. Government works in the public domain. bls/soc_2018_titles codes BLS's job titles to these occupations, and bls/soc_2010_to_2018 pairs the 2010 edition's codes with them.",
+  "keywords": [
+    "classification",
+    "occupations",
+    "labour",
+    "reference",
+    "US"
+  ],
+  "x-meridian-notes": [
+    "Codes keep BLS's hyphen (11-1011), the form the Occupational Employment and Wage Statistics, O*NET and the Department of Labor's filings carry. O*NET adds a two-digit suffix (11-1011.00), so join O*NET data on its first seven characters.",
+    "SOC codes are not plain prefixes: the broad occupation 15-1210 sits under the minor group 15-1200, and the detailed occupation 29-1221 under the broad occupation 29-1210. Roll up on parent_code, or on major_code, minor_code and broad_code, rather than on leading digits.",
+    "BLS gives a definition for detailed occupations only. Its job titles and its SOC 2010 to 2018 crosswalk are published beside this list as bls.soc_2018_titles and bls.soc_2010_to_2018."
+  ],
   "homepage": "https://meridian.online/datasets/bls/soc_2018",
   "licenses": [
     {
