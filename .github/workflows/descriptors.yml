@@ -79,6 +79,15 @@
 # loader refuses either, a test reddens and this paragraph is due for an edit. Running
 # the pipeline is `protocol-tests`' job, on fixtures, for the Protocols with a tests.yaml.
 #
+# `protocol-tests` also holds each Protocol to running from its own folder, as a copy
+# published on its own does. It runs `arc test` in a scratch tree holding only that
+# folder and Meridian's policy inputs at their repository paths: `contracts/` and the
+# four policy files under `datasets/` (`registry.json`, `label-agreement.json`,
+# `licence-notices.json`, `frictionless-rejections.json`). A step that reads any other
+# file outside its folder fails there. Three Protocols still run a model from a sibling
+# Protocol's folder, until one Protocol can run another as a step: the matrix's
+# `shares` names those files, and each entry's list empties when its Protocol moves.
+#
 # `publish-seam` holds `publish_dataset.py` to declaring what it uploaded, against a
 # scratch HTTP object store and scratch Run records.
 name: descriptors
@@ -439,12 +448,12 @@ jobs:
           - { name: hcpcs, dir: datasets/hcpcs }
           - { name: hts, dir: datasets/hts }
           - { name: naics, dir: datasets/naics }
-          - { name: naics_2017_to_2022, dir: datasets/naics_2017_to_2022 }
-          - { name: naics_2022_titles, dir: datasets/naics_2022_titles }
+          - { name: naics_2017_to_2022, dir: datasets/naics_2017_to_2022, shares: datasets/naics/models/load.sql }
+          - { name: naics_2022_titles, dir: datasets/naics_2022_titles, shares: datasets/naics/models/load.sql }
           - { name: naturalearth, dir: datasets/naturalearth }
           - { name: ndc, dir: datasets/ndc }
           - { name: ourairports, dir: datasets/ourairports }
-          - { name: schedule_b, dir: datasets/schedule_b }
+          - { name: schedule_b, dir: datasets/schedule_b, shares: datasets/hts/models/outline.sql }
           - { name: schedule_b_2021_to_2022, dir: datasets/schedule_b_2021_to_2022 }
           - { name: soc_2018, dir: datasets/soc_2018 }
           - { name: soc_2020, dir: datasets/soc_2020 }
@@ -503,12 +512,32 @@ jobs:
             --rev "${ARC_REV}" --bin arc --root "$HOME/arc"
       - name: put arc on PATH
         run: echo "$HOME/arc/bin" >> "$GITHUB_PATH"
+      # The Protocol alone, beside Meridian's policy inputs and any sibling file the matrix
+      # names in `shares`, so a step reading anything else outside its folder fails.
+      - name: copy the Protocol out on its own
+        shell: bash
+        env:
+          DIR: ${{ matrix.dir }}
+          SHARES: ${{ matrix.shares }}
+        run: |
+          set -euo pipefail
+          alone="$RUNNER_TEMP/alone"
+          mkdir -p "$alone/datasets" "$alone/$(dirname "$DIR")"
+          cp -R "$DIR" "$alone/$DIR"
+          [ -e "$alone/contracts" ] || cp -R contracts "$alone/contracts"
+          cp datasets/registry.json datasets/label-agreement.json \
+            datasets/licence-notices.json datasets/frictionless-rejections.json "$alone/datasets/"
+          for f in $SHARES; do
+            mkdir -p "$alone/$(dirname "$f")"
+            cp "$f" "$alone/$f"
+          done
+          find "$alone" -maxdepth 2 | sort
       # Run east of UTC: GitHub's runners are on UTC, so a Protocol that reads a UTC
       # timestamp as local time would pass there. OurAirports' "a commit late in the UTC
       # day takes its UTC date" test fails under this zone if the release date is read
       # in local time, and only then.
       - name: arc test
-        working-directory: ${{ matrix.dir }}
+        working-directory: ${{ runner.temp }}/alone/${{ matrix.dir }}
         shell: bash
         env:
           TZ: Pacific/Auckland
