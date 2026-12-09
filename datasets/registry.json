@@ -200,6 +200,16 @@
       "protocol": "datasets/naics_2017_to_2022/arcform.yaml"
     },
     {
+      "uid": "4259fdd8-9c4e-4697-84fb-995a146875eb",
+      "schema": "census",
+      "name": "schedule_b_2021_to_2022",
+      "title": "Schedule B 2021 to 2022 obsolete-to-new table — U.S. Census Bureau",
+      "aliases": [],
+      "manifest": "https://openlake.meridian.online/manifest.json",
+      "doi": null,
+      "protocol": "datasets/schedule_b_2021_to_2022/arcform.yaml"
+    },
+    {
       "uid": "6520e0af-63ce-4958-81f9-c3431ceeef7f",
       "schema": "census",
       "name": "naics_2022_titles",

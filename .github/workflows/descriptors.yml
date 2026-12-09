@@ -445,6 +445,7 @@ jobs:
           - { name: ndc, dir: datasets/ndc }
           - { name: ourairports, dir: datasets/ourairports }
           - { name: schedule_b, dir: datasets/schedule_b }
+          - { name: schedule_b_2021_to_2022, dir: datasets/schedule_b_2021_to_2022 }
           - { name: soc_2018, dir: datasets/soc_2018 }
           - { name: soc_2020, dir: datasets/soc_2020 }
     steps:

@@ -1,0 +1,333 @@
+# The `census/schedule_b_2021_to_2022` Protocol — the reproducible *definition* of how the
+# U.S. Census Bureau's 'obsolete to new' table for the Schedule B changes effective
+# January 2022, the change to the 2022 edition of the Harmonized System, is ingested: one
+# row per pairing of a retired 2021 export code with a 2022 code, as Census groups them.
+# `arc run` executes this manifest; one Run → one Dataset version. See ./README.md.
+#
+# CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
+# arcform catalog). Census publishes the table only as a PDF, and no operator reads a PDF,
+# so `extract` runs the Python script this Protocol carries (scripts/obsolete_to_new.py)
+# through uv@1, pinned by its SHA-256 with every requirement pinned to one version. The
+# script only lays the PDF's printed lines out as a CSV; models/load.sql decides what is a
+# pairing and refuses what it does not recognise. The rest is as the NAICS concordance's:
+# parquet_export, datapackage_describe, the shared edition crosswalk contract in
+# ../../contracts/, finetype_validate and the stamp.
+#
+# THE CODE LIST. The contract holds every 2022 code to a code list built in the same Run.
+# census/schedule_b publishes the current year's schedule, not 2022's, so this Protocol
+# reads Census's own 2022 schedule, econcord.txt in the 2022 folder's sbsdf.zip, with
+# models/code_list.sql. The 2021 edition is not hosted: its codes are checked by their
+# shape, and its descriptions ride on the crosswalk.
+#
+# THE NEXT TABLE. The January 2028 table, for the 2028 edition of the Harmonized System,
+# is a new table and a new Protocol beside this one (see README.md, "The next edition").
+# It runs this Protocol's script and models by relative path, as census/schedule_b runs
+# ../hts/models/outline.sql, so the parser is the one tested here.
+#
+# TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs
+# against Census's PDF and a cut-down 2022 schedule in testdata/, with no network and no
+# publish.
+#
+# ONE WRITER PER FILE. The export and describe work on build/stage/; stamp_descriptor
+# alone writes the published build/schedule_b_2021_to_2022.parquet and
+# build/datapackage.json.
+#
+# THE RELEASE. The table's own: the month its changes take effect and the date Census
+# printed it, from the heading on every page (`2022-01/2022-03-01`). load.sql refuses a
+# table whose pages disagree, or that is for any change but January 2022, so a URL moved
+# to another table without the rest of the Protocol fails rather than publishing it under
+# this one's editions.
+#
+# PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
+# open lake as one snapshot: the catalog, the data file and the table's readable Parquet
+# copy on R2 (public at https://openlake.meridian.online/). With all three R2 variables
+# set, from .env or the environment, EVERY `arc run` publishes into the live lake;
+# `arc run --publish` only makes a missing credential fail the run instead of publishing
+# into build/lake/. For local work keep .env absent and the variables unset. Keep the
+# credential outside this folder and export it for the publishing command only. Readers
+# need DuckDB 2.0 or later. It reads only what stamp_descriptor wrote, so it runs after it.
+#
+# Produces: build/schedule_b_2021_to_2022.parquet  →  published as census/schedule_b_2021_to_2022
+name: schedule_b_2021_to_2022
+engine: duckdb
+# Kept in step with ../soc_2018, which pins the DuckDB that arc links (2.0), the writer of its published Parquet.
+engine_version: ">=2.0"
+db: build/schedule_b_2021_to_2022.db
+# The R2 write credential, if a .env is present (see .env.example); the process environment also counts.
+dotenv: [.env]
+
+defaults:
+  retry:
+    max_attempts: 3
+    backoff_sec: 2.0
+
+steps:
+  # ── Fetch: Census's table, and the 2022 schedule its new codes are held to ──────
+  - name: fetch_table
+    op: http_fetch@1
+    with:
+      url: https://www.census.gov/foreign-trade/schedules/b/2022/jan_obsoletetonew.pdf
+      out: build/census/obsoletetonew.pdf
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_schedule_b
+    op: http_fetch@1
+    with:
+      url: https://www.census.gov/foreign-trade/schedules/b/2022/sbsdf.zip
+      out: build/census/sbsdf.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: extract_schedule_b
+    op: archive_extract@1
+    with:
+      archive: build/census/sbsdf.zip
+      members: [econcord.txt]
+      dest: build/census/sbsdf
+
+  # ── Extract: the PDF's printed lines, as a CSV ──────────────────────────────────
+  # Layout only: see the script's header. Its sha256 is the file's; editing the script
+  # means editing this digest too, and arc refuses the step until they agree.
+  - name: extract
+    op: uv@1
+    with:
+      script: scripts/obsolete_to_new.py
+      sha256: a3670b5563cffa3c4bc003207b17c39558d02897f9ba52951a9c66dd930a0958
+      deps:
+        - pdfplumber==0.11.4
+        - pdfminer.six==20231228
+        - pypdfium2==5.15.2
+        - Pillow==13.0.0
+        - charset-normalizer==3.5.3
+        - cryptography==51.0.1
+        - cffi==2.1.1
+        - pycparser==3.12
+      args: [build/census/obsoletetonew.pdf, build/census/obsoletetonew.csv]
+      reads: [build/census/obsoletetonew.pdf]
+      produces: [build/census/obsoletetonew.csv]
+
+  # ── Code list: Census's 2022 schedule, the ten-digit codes the contract reads ───
+  - name: code_list
+    sql: models/code_list.sql
+    depends_on: [build/census/sbsdf/econcord.txt]
+    produces: [schedule_b_2022_codes]
+
+  # ── Load: stage Census's lines, groups and release ──────────────────────────────
+  # Fails the run on a heading, column header or line it does not recognise, a table for
+  # another change than January 2022, a footnote the legend does not give, and a group
+  # with no new code. See the model's header.
+  - name: load
+    sql: models/load.sql
+    depends_on: [build/census/obsoletetonew.csv]
+    produces: [obsolete_to_new_lines, obsolete_to_new_release]
+
+  # ── Build: the crosswalk in the contract's columns ──────────────────────────────
+  - name: crosswalk
+    sql: models/crosswalk.sql
+    depends_on: [obsolete_to_new_lines, obsolete_to_new_release, schedule_b_2022_codes]
+    produces: [schedule_b_2021_to_2022_out]
+
+  # ── Export: write the Parquet the later steps read ──────────────────────────────
+  # order_by the primary key (from_code, to_code) is a total order → reproducible bytes.
+  - name: export_schedule_b_2021_to_2022
+    op: parquet_export@1
+    with:
+      input: schedule_b_2021_to_2022_out
+      dest: build/stage/schedule_b_2021_to_2022.parquet
+      compression: zstd
+      order_by: "from_code, to_code"
+
+  # ── Describe: EMIT the descriptor from the built Parquet ────────────────────────
+  - name: describe
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/schedule_b_2021_to_2022.parquet
+      overrides: descriptor.overrides.json
+      nominations: nominations.finetype.json
+      out: build/stage/described.json
+
+  # ── Contract: hold the crosswalk to the edition crosswalk contract ──────────────
+  # check_inputs points the shared check at the exported crosswalk and Census's 2022
+  # schedule, at the ten-digit commodity level Census pairs; the check fails the run on
+  # any broken rule (see contracts/README.md).
+  - name: check_inputs
+    sql: models/check_inputs.sql
+    depends_on: [build/stage/schedule_b_2021_to_2022.parquet, schedule_b_2022_codes]
+    produces: [contract_code_list, contract_crosswalk, contract_crosswalk_shape]
+
+  - name: check_crosswalk_core_columns
+    check: ../../contracts/crosswalk/core_columns.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk core columns are missing or out of order
+
+  - name: check_crosswalk_non_empty
+    check: ../../contracts/crosswalk/non_empty.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes with no rows
+
+  - name: check_crosswalk_shape_config
+    check: ../../contracts/crosswalk/shape_config.sql
+    depends_on: [contract_crosswalk_shape]
+    risk: crosswalk shape configuration does not name exactly one non-NULL from_pattern and level
+
+  - name: check_crosswalk_pair_unique
+    check: ../../contracts/crosswalk/pair_unique.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes duplicate (from_code, to_code) pairings
+
+  - name: check_crosswalk_required_not_null
+    check: ../../contracts/crosswalk/required_not_null.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk publishes rows missing from_code, to_code, editions or release
+
+  - name: check_crosswalk_to_code_in_list
+    check: ../../contracts/crosswalk/to_code_in_list.sql
+    depends_on: [contract_crosswalk, contract_code_list]
+    risk: crosswalk points to a to_code not present in the code list
+
+  - name: check_crosswalk_to_code_level
+    check: ../../contracts/crosswalk/to_code_level.sql
+    depends_on: [contract_crosswalk, contract_code_list, contract_crosswalk_shape]
+    risk: crosswalk points to a to_code at the wrong level
+
+  - name: check_crosswalk_from_code_shape
+    check: ../../contracts/crosswalk/from_code_shape.sql
+    depends_on: [contract_crosswalk, contract_crosswalk_shape]
+    risk: crosswalk carries a from_code that does not match the earlier edition's pattern
+
+  - name: check_crosswalk_single_release
+    check: ../../contracts/crosswalk/single_release.sql
+    depends_on: [contract_crosswalk]
+    risk: crosswalk mixes rows from more than one release
+
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/stage/schedule_b_2021_to_2022.parquet
+      schema: schema.finetype.json
+
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # As in ../naics_2017_to_2022: `out` is this table's, which the stamp reads to keep the
+  # lake's `created`; a table the lake does not hold yet is a first publish, and `out` is
+  # left unwritten. `all` is every table's, which the check before publish compares
+  # against.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      manifest: https://openlake.meridian.online/manifest.json
+      table: census.schedule_b_2021_to_2022
+      out: build/published/census.schedule_b_2021_to_2022.datapackage.json
+      all: build/lake_descriptors.json
+
+  # ── Self-describe: write the published Parquet with its descriptor inside ───────
+  - name: stamp_descriptor
+    op: parquet_export@1
+    with:
+      input: schedule_b_2021_to_2022_out
+      dest: build/schedule_b_2021_to_2022.parquet
+      compression: zstd
+      order_by: "from_code, to_code"
+      descriptor: build/stage/described.json
+      descriptor_out: build/datapackage.json
+      carry_created_from: build/published/census.schedule_b_2021_to_2022.datapackage.json
+
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
+  - name: validate_descriptor
+    op: frictionless_validate@1
+    with:
+      descriptor: build/datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+
+  - name: check_inputs_licence
+    sql: models/check_inputs_licence.sql
+    depends_on:
+      - build/datapackage.json
+      - ../../datasets/licence-notices.json
+    produces: [contract_licence_descriptors, contract_licence_notices]
+
+  - name: check_licence_identifier
+    check: ../../contracts/licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: ../../contracts/licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: ../../contracts/licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: ../../contracts/licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
+
+  # ── Publish: the table into the open lake, one snapshot ─────────────────────────
+  # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
+  # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`
+  # fails instead.
+  - name: publish
+    op: ducklake_write@1
+    with:
+      public_base: https://openlake.meridian.online/
+      catalog: catalog/open.ducklake
+      data_path: lake/
+      runs: runs/
+      manifest: manifest.json
+      local_catalog: build/lake/open.ducklake
+      # on_descriptor_change: fail refuses the publish, writing nothing, when a field's FineType
+      # label moved against the descriptor the lake holds and the field is not nominated;
+      # every other difference is reported.
+      tables:
+        - table: census.schedule_b_2021_to_2022
+          from: build/schedule_b_2021_to_2022.parquet
+          descriptor: build/datapackage.json
+          on_descriptor_change: fail
+          readable_copy: census/schedule_b_2021_to_2022.parquet
+      credential:
+        type: r2
+        bucket: meridian-open
+        env:
+          key_id: R2_ACCESS_KEY_ID
+          secret: R2_SECRET_ACCESS_KEY
+          account_id: R2_ACCOUNT_ID
