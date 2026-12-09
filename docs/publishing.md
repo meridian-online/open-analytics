@@ -52,7 +52,7 @@ Three things a publisher must do first:
 
 ### What `manifest.json` still says
 
-`manifest.json` stays, in the shape the website reads today, until the website reads the catalogue. arc's manifest writer sets only `catalog.url`. The top-level `updated`, `catalog.sha256_16` and `catalog.published` were written by infra's publish pipeline and stopped moving at the cutover; nothing on the website reads them, and infra's uptime monitor now checks freshness from the catalogue's newest snapshot and the pointer from `catalog.url` alone. A reader who pins the catalogue by `catalog.sha256_16` sees a stale hash. The fields retire with the manifest.
+`manifest.json` stays, in its old shape, until its last readers move: infra's uptime monitor and reheader script, and `publish_dataset.py trace` and `check_edge.py` here (see "What is left"). The website, the emitter, the lake check and `lake_descriptor@1` read the catalogue instead. arc's manifest writer sets only `catalog.url`. The top-level `updated`, `catalog.sha256_16` and `catalog.published` were written by infra's publish pipeline and stopped moving at the cutover; nothing on the website reads them, and infra's uptime monitor now checks freshness from the catalogue's newest snapshot and the pointer from `catalog.url` alone. A reader who pins the catalogue by `catalog.sha256_16` sees a stale hash. The fields retire with the manifest.
 
 ## From a branch to the lake
 

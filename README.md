@@ -303,8 +303,8 @@ rather than from the published object's footer because a restamp moves the foote
 ```sh
 pip install duckdb pyyaml
 pip install frictionless==5.19.0                # the reference implementation
-python scripts/emit_descriptor.py --all --tree /tmp/oa-tree --bypass-edge   # every stored descriptor, laid out like datasets/
-python scripts/lake_check.py --tree /tmp/oa-tree --repo .   # every check above over it, verify included (--check NAME for one)
+python scripts/emit_descriptor.py --all --tree /tmp/oa-tree --bypass-edge --runs /tmp/oa-runs.json   # every stored descriptor, laid out like datasets/, and each table's Run log
+python scripts/lake_check.py --tree /tmp/oa-tree --repo . --runs /tmp/oa-runs.json   # every check above over it, verify included (--check NAME for one)
 python scripts/check_descriptors.py --datasets-dir /tmp/oa-tree/datasets --readme README.md --write-catalogue   # rewrite the Rows column from the counted rows
 python scripts/test_check_descriptors.py       # the self-test: the check on deliberately broken fixtures
 python scripts/test_stamp_descriptor.py        # the self-test: the footer reader, and the script's own stamp
