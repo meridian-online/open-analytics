@@ -11,7 +11,7 @@
 # which bytes this recipe was written against.
 #
 # Produces: build/trips.parquet + datapackage.json
-name: nyc_yellow_taxi
+name: yellow_taxi
 engine: duckdb
 engine_version: ">=1.2"
 db: build/trips.db

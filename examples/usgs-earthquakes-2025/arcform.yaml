@@ -23,7 +23,7 @@
 # for, and a row count far enough from 8,502 to mean something other than revisions.
 #
 # Produces: build/earthquakes.parquet + datapackage.json
-name: usgs_earthquakes_2025
+name: earthquakes_2025
 engine: duckdb
 engine_version: ">=1.2"
 db: build/earthquakes.db

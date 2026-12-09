@@ -18,7 +18,7 @@
 # does check is in `models/01_raw_models.sql`.
 #
 # Produces: build/models.parquet + datapackage.json
-name: epoch_ai_models
+name: notable_ai_models
 engine: duckdb
 engine_version: ">=1.2"
 db: build/models.db
