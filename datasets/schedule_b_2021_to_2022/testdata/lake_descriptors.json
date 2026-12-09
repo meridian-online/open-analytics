@@ -1218,7 +1218,7 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-18T00:05:55Z",
+    "created": "2026-11-17T22:59:59Z",
     "description": "The 2022 North American Industry Classification System, the standard for classifying business establishments by industry: one row per sector, subsector, industry group, NAICS industry and national industry, each under the level above it, with Census's title and its definition of the industry. Every row also carries the code of each level above it, so a national industry rolls up to its sector with one GROUP BY. Codes are as Census prints them, digits from two to six, and the three sectors Census numbers as ranges keep their range as their code (31-33 Manufacturing, 44-45 Retail Trade, 48-49 Transportation and Warehousing), the form sector-level data carries; a subsector's parent is the sector whose range covers its first two digits, so 311 sits under 31-33. Read from the U.S. Census Bureau's 2022 NAICS descriptions workbook; Census's files are U.S. Government works in the public domain. census/naics_2022_titles codes Census's index of business descriptions to these industries, and census/naics_2017_to_2022 pairs the 2017 edition's codes with them. Since the table took the shared code-list columns, description holds Census's title, as title does, and Census's paragraph about the industry, which description held before, is definition.",
     "homepage": "https://meridian.online/datasets/naics",
     "licenses": [
@@ -3526,8 +3526,8 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-18T03:58:59Z",
-    "description": "A resolved crosswalk linking SEC EDGAR registrants (CIK / ticker / fund series) to their GLEIF Legal Entity Identifier (LEI) — one row per link between an EDGAR identifier and an LEI, each carrying its provenance tier, method and confidence. Authoritative edges come from official SEC/GLEIF registration (no guessing); the operating-company tail is linked by probabilistic name resolution (Fellegi-Sunter / Splink): exact normalized-name matches are confirmed (98% of them agree with GLEIF's own SEC registrations, measured on the filers those name, whose name matches the crosswalk replaces with the registration), while name-only fuzzy matches are surfaced as candidates rather than auto-confirmed. A point-in-time snapshot, with an as-of date on every row.",
+    "created": "2026-11-17T01:36:55Z",
+    "description": "A resolved crosswalk linking SEC EDGAR registrants (CIK / ticker / fund series) to their GLEIF Legal Entity Identifier (LEI) — one row per link between an EDGAR identifier and an LEI, each carrying its provenance tier, method and confidence. Authoritative edges come from official SEC/GLEIF registration (no guessing); the operating-company tail is linked by probabilistic name resolution (Fellegi-Sunter / Splink): exact normalized-name matches are confirmed (~95% precision), while name-only fuzzy matches are surfaced as candidates rather than auto-confirmed. A point-in-time snapshot, with an as-of date on every row.",
     "homepage": "https://meridian.online/datasets/edgar_gleif",
     "licenses": [
       {
@@ -3539,9 +3539,9 @@
     "name": "edgar_gleif",
     "resources": [
       {
-        "bytes": 10594575,
+        "bytes": 10636721,
         "format": "parquet",
-        "hash": "sha256:ad533c8710f69fde261091bf0148be090b4be972536a9d876c37d9065b6ff663",
+        "hash": "sha256:77e8ce57fbd500e5045cf2fb3bd429fbd2c8569861985a3d2bc140f70be562be",
         "mediatype": "application/vnd.apache.parquet",
         "name": "edgar_gleif",
         "path": "https://openlake.meridian.online/library/edgar_lei.parquet",
@@ -3565,7 +3565,7 @@
                   "series"
                 ],
                 "open": true,
-                "rows": 210302
+                "rows": 213033
               },
               "x-finetype-label": "representation.text.word"
             },
@@ -3578,7 +3578,7 @@
               "description": "The SEC-side identifier this edge is keyed on, read according to `key_type`: for cik rows an EDGAR Central Index Key in decimal digits with no leading zeros; for series rows an SEC fund identifier — an uppercase letter prefix followed by digits (S…, CEF…). Text, not a number: the two schemes share one column, so the pattern above is their union and no arithmetic type describes it. To join it to `edgar.cik`, render that integer column as text — see `x-joins`.",
               "name": "key",
               "type": "string",
-              "x-finetype-confidence": 0.7,
+              "x-finetype-confidence": 0.5676,
               "x-finetype-display": {
                 "number": ",d"
               },
@@ -3629,7 +3629,7 @@
               "description": "The entity's official legal name — GLEIF's own `legal_name` column, carried through the join unchanged (`models/package.sql` selects `g.legal_name`), so it is the same register element `gleif.legal_name` describes and takes the same bounds. LEI-CDF v3.1 types this element NameType, a complexType whose simpleContent extends Tokenized500Type, restricting the text to between 1 and 500 characters — the value space `gleif.legal_name`'s own description names for the same element, not a bound measured off one build. A snapshot narrower than the register at either end would be true of today's rows and false of the element a consumer is validating against.",
               "name": "legal_name",
               "type": "string",
-              "x-finetype-confidence": 0.6478,
+              "x-finetype-confidence": 0.9399,
               "x-finetype-label": "representation.text.entity_name"
             },
             {
@@ -3641,7 +3641,7 @@
               "description": "GLEIF's authoritative entity category (e.g. GENERAL, FUND, BRANCH); GENERAL when unknown.",
               "name": "category",
               "type": "string",
-              "x-finetype-confidence": 0.8063,
+              "x-finetype-confidence": 0.9095,
               "x-finetype-enum-domain": {
                 "cohesion": 0.5,
                 "distinct": 4,
@@ -3652,7 +3652,7 @@
                   "SOLE_PROPRIETOR"
                 ],
                 "open": true,
-                "rows": 210302
+                "rows": 213033
               },
               "x-finetype-label": "representation.text.word"
             },
@@ -3691,7 +3691,7 @@
                   "RETIRED"
                 ],
                 "open": true,
-                "rows": 210296
+                "rows": 213033
               },
               "x-finetype-label": "representation.text.word",
               "x-finetype-nominated": true
@@ -3705,7 +3705,7 @@
               "description": "How the edge was established. Authoritative: sec-registration (GLEIF RA000665) or sec-ncen (SEC Form N-CEN). Probabilistic: exact_name (identical normalized company name) or jaro_winkler (fuzzy name).",
               "name": "method",
               "type": "string",
-              "x-finetype-confidence": 0.6544,
+              "x-finetype-confidence": 0.4714,
               "x-finetype-enum-domain": {
                 "cohesion": 0.5,
                 "distinct": 4,
@@ -3716,7 +3716,7 @@
                   "sec-registration"
                 ],
                 "open": true,
-                "rows": 210302
+                "rows": 213033
               },
               "x-finetype-label": "representation.text.word"
             },
@@ -3726,7 +3726,7 @@
                 "minLength": 1,
                 "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\-_]*[a-zA-Z0-9])?$"
               },
-              "description": "Provenance tier, in precedence order: authoritative (deterministic SEC/GLEIF registration — no guessing), confirmed (exact normalized-name Splink match; 98% agree with GLEIF's own SEC registrations, measured on the filers those name, whose name matches the crosswalk replaces with the registration), candidate (name-only fuzzy match, surfaced NOT asserted), ambiguous (one exact name matched more than one entity). A deterministic edge always wins over a name match for the same key. The type on this field is declared, not inferred: `nominations.finetype.json` beside this descriptor nominates `representation.text.word` and says why, so the field carries `x-finetype-nominated` and no confidence. Inferred, the label is a draw: finetype returned it on 193 of 300 independent 100-value samples of this column and datetime.component.month_name on 107.",
+              "description": "Provenance tier, in precedence order: authoritative (deterministic SEC/GLEIF registration — no guessing), confirmed (exact normalized-name Splink match, ~95% precision), candidate (name-only fuzzy match, surfaced NOT asserted), ambiguous (one exact name matched more than one entity). A deterministic edge always wins over a name match for the same key. The type on this field is declared, not inferred: `nominations.finetype.json` beside this descriptor nominates `representation.text.word` and says why, so the field carries `x-finetype-nominated` and no confidence. Inferred, the label is a draw: finetype returned it on 193 of 300 independent 100-value samples of this column and datetime.component.month_name on 107.",
               "name": "tier",
               "type": "string",
               "x-finetype-enum-domain": {
@@ -3739,7 +3739,7 @@
                   "confirmed"
                 ],
                 "open": true,
-                "rows": 210302
+                "rows": 213033
               },
               "x-finetype-label": "representation.text.word",
               "x-finetype-nominated": true
@@ -3748,7 +3748,7 @@
               "description": "Edge confidence in [0, 1]: 1.0 for authoritative edges; the Fellegi-Sunter posterior match probability under the frozen resolution model for probabilistic edges.",
               "name": "confidence",
               "type": "number",
-              "x-finetype-confidence": 0.9997,
+              "x-finetype-confidence": 0.9998,
               "x-finetype-display": {
                 "number": ","
               },
@@ -3806,14 +3806,14 @@
     "title": "EDGAR ↔ GLEIF — company-to-LEI crosswalk",
     "x-finetype-version": "0.6.67",
     "x-joins": {
-      "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither of these joins satisfies that against the published bytes — see each `cardinality` and (in the built descriptor) `coverage`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. `coverage` does NOT live in this file: a hand-typed row count decays as soon as an upstream source grows, which is exactly what happened here (four weeks stale on 2026-08-13). `crosswalk_join.py --write` measures it from the build and writes it into the built descriptor instead, which publish stores in the lake.",
+      "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither of these joins satisfies that against the published bytes — see each `cardinality` and (in the built descriptor) `coverage`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. `coverage` does NOT live in this file: a hand-typed row count decays as soon as an upstream source grows, which is exactly what happened here (four weeks stale on 2026-08-13). `crosswalk_join.py --write` measures it from the build and writes it into the generated `datapackage.json` instead.",
       "joins": [
         {
-          "cardinality": "partial — 6,530 of 186,467 rows match. Neither side contains the other.",
+          "cardinality": "partial — 6,357 of 189,204 rows match. Neither side contains the other.",
           "compareAs": "text",
           "coverage": {
-            "matched": 6530,
-            "rows": 186467
+            "matched": 6357,
+            "rows": 189204
           },
           "description": "SEC-side identity: a cik-typed edge to the EDGAR company-ticker table. `edgar` is a ticker/exchange listing, not the CIK universe, so it covers a small part of the registrants this crosswalk keys on; the direction of containment runs neither way. Join by rendering `edgar.cik` (an integer) as text and comparing it to `key` (text) — the rendering is exact, because no published CIK carries a leading zero.",
           "evidence": "For key_type='cik' rows, `key` is the EDGAR Central Index Key as reported to SEC EDGAR. Where both sides hold the same registrant the values agree exactly; the shortfall is coverage, not disagreement — `edgar` is built from the SEC's company-tickers file, so its reach follows that file rather than the registrant population.",
@@ -3822,7 +3822,7 @@
           ],
           "measuredAgainst": "sha256:c9ad5a7d87de9389e25c3f1bbc44fe08411aa3cc61433cb8f4a05bff4996c5a0",
           "name": "edgar",
-          "package": "https://meridian.online/datasets/sec/company_tickers_exchange/datapackage.json",
+          "package": "https://github.com/meridian-online/open-analytics/blob/main/datasets/edgar/datapackage.json",
           "reference": {
             "fields": [
               "cik"
@@ -3835,11 +3835,11 @@
           }
         },
         {
-          "cardinality": "partial — 210,296 of 210,302 rows match. `coverage` is written into the built descriptor, not into this file — see `verifiedBy` below.",
+          "cardinality": "complete — all 213,033 rows match. `coverage` is written into the built descriptor, not into this file — see `verifiedBy` below.",
           "compareAs": "exact",
           "coverage": {
-            "matched": 210296,
-            "rows": 210302
+            "matched": 213033,
+            "rows": 213033
           },
           "description": "GLEIF-side identity: the LEI each edge resolved to. Join `lei` to `gleif.lei` directly — both sides are text and no rendering is involved.",
           "evidence": {
@@ -3855,16 +3855,16 @@
               "RETIRED"
             ],
             "method": "Fellegi-Sunter probabilistic record linkage (Splink), frozen model, for the operating-company tail; official SEC/GLEIF registration for authoritative edges",
-            "precision": "exact normalized-name matches auto-confirmed; name-only fuzzy matches surfaced as candidate, not confirmed. Measured in November 2026 against GLEIF's own SEC registrations (RA000665), on the filers they name: 98% of exact-name confirmations and 20% of fuzzy candidates are the registered LEI. The crosswalk replaces those filers' name matches with the registration, so the published name-matched rows are other filers; scripts/measure_precision.sql reproduces the figures",
+            "precision": "exact normalized-name matches auto-confirmed (~95% precision, spot-checked); name-only fuzzy matches surfaced as candidate, not confirmed",
             "status": "per-row (see the tier column)",
-            "tie_break": "the same legal form, then ISSUED > LAPSED > RETIRED, then US jurisdiction, then the lower LEI"
+            "tie_break": "ISSUED > LAPSED > RETIRED, then US jurisdiction"
           },
           "fields": [
             "lei"
           ],
           "measuredAgainst": "sha256:6ad646994c5874854bacec92fb07029280a5f430e223632605b78941225ba74a",
           "name": "gleif",
-          "package": "https://meridian.online/datasets/gleif/lei/datapackage.json",
+          "package": "https://github.com/meridian-online/open-analytics/blob/main/datasets/gleif/datapackage.json",
           "reference": {
             "fields": [
               "lei"
@@ -3873,7 +3873,7 @@
           }
         }
       ],
-      "verifiedBy": "datasets/edgar_gleif/scripts/crosswalk_join.py — the same script both writes and checks `coverage`. Run with `--write`, right after `describe`, it measures each join above against this build's own Parquet and writes `coverage` into the built descriptor (arcform.yaml step `derive_join_coverage`). Run with no flags, it re-measures against the published objects instead and fails if the published `coverage` disagrees."
+      "verifiedBy": "datasets/edgar_gleif/scripts/crosswalk_join.py — the same script both writes and checks `coverage`. Run with `--write`, right after `describe`, it measures each join above against this build's own Parquet and writes `coverage` into datapackage.json (arcform.yaml step `derive_join_coverage`). Run with no flags, it re-measures against the published objects instead and fails if the committed `coverage` disagrees."
     }
   },
   "library.ourairports": {
