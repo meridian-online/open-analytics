@@ -112,7 +112,7 @@ env:
   # engine check holds each published footer's `created_by` to its own Protocol's stamp
   # pin, the one writer statement that travels with the bytes, rather than comparing
   # literals. Bump the two files together.
-  DUCKDB_VERSION: "2.0.0"
+  DUCKDB_VERSION: "2.0.1"
   PYTHON_VERSION: "3.12"
   # `arcform.yaml` is read as YAML by scripts/check_protocol_readme.py. Pinned for the
   # same reason every other version on this page is: a resolver picking the version of
@@ -149,7 +149,7 @@ env:
   # line, which `arc test` runs a break's SQL on.
   FINETYPE_VERSION: "0.6.67"
   UV_VERSION: "0.13.8"
-  ARC_LIBDUCKDB_VERSION: "v2.0.0"
+  ARC_LIBDUCKDB_VERSION: "v2.0.1"
 
 jobs:
   self-test:
