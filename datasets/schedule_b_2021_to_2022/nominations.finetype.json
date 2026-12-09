@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "resources": {
+    "schedule_b_2021_to_2022": {
+      "from_code": {
+        "label": "representation.identifier.numeric_code",
+        "why": "A ten-digit Schedule B code of the 2021 schedule (0305100000), stored as text so its leading zero is kept. Nominated the label every edition crosswalk's codes carry (census/naics_2017_to_2022, bls/soc_2010_to_2018, ons/soc_2010_to_2020), a classification code whose digits carry meaning, so one label holds from_code across the crosswalks; inferred from ten digits alone, finetype may read the column as a number or a phone number."
+      },
+      "from_description": {
+        "label": "representation.text.plain_text",
+        "why": "The retired code's description as Census prints it (FISH MEAL FIT FOR HUMAN CONSUMPTION). Inferred, finetype may label capitalised text an entity or organisation name, which it is not; it is prose naming a kind of goods."
+      },
+      "to_code": {
+        "label": "representation.identifier.numeric_code",
+        "why": "A ten-digit Schedule B code of the 2022 schedule (0309100000), stored as text so its leading zero is kept, nominated as from_code is and as every edition crosswalk's to_code is."
+      },
+      "to_description": {
+        "label": "representation.text.plain_text",
+        "why": "The new code's description as Census prints it. Inferred, finetype may label capitalised text an entity name, which it is not; it is prose naming a kind of goods."
+      },
+      "from_edition": {
+        "label": "representation.text.word",
+        "why": "A closed set of one edition name, 2021, stored as text. Inferred, finetype labels it a year and the descriptor would type the column as a year; it names an edition of the schedule, and is one short token. census/naics_2017_to_2022 nominates its editions the same way."
+      },
+      "to_edition": {
+        "label": "representation.text.word",
+        "why": "A closed set of one edition name, 2022, stored as text. Inferred, finetype labels it a year; it names an edition of the schedule, and is one short token."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The table's release, the month its changes take effect and the date Census printed it (2022-01/2022-03-01), stored as text as every release is. Inferred, finetype may read the leading part as a date; the value names one printing of the table."
+      },
+      "from_footnote": {
+        "label": "representation.text.plain_text",
+        "why": "The footnote on the retired code's line in Census's words (ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE), one of five phrases. Inferred, finetype may label a phrase this short and repeated a category or an entity name; it is a sentence of Census's prose."
+      },
+      "to_footnote": {
+        "label": "representation.text.plain_text",
+        "why": "The footnote on the new code's line in Census's words (ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE), one of five phrases. Inferred, finetype may label a phrase this short and repeated a category or an entity name; it is a sentence of Census's prose."
+      },
+      "from_unit_1": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "Census's abbreviation for the retired code's first unit of quantity (KG, NO, DOZ), one to three capitals or digits, as census/schedule_b's unit_1 and unit_2 are nominated. Inferred from so few distinct values, finetype may read the column as a word or a country code, which it is not."
+      },
+      "from_unit_2": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "Census's abbreviation for the retired code's second unit of quantity (KG, NO, DOZ), one to three capitals or digits, as census/schedule_b's unit_1 and unit_2 are nominated. Inferred from so few distinct values, finetype may read the column as a word or a country code, which it is not."
+      },
+      "to_unit_1": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "Census's abbreviation for the new code's first unit of quantity (KG, NO, DOZ), one to three capitals or digits, as census/schedule_b's unit_1 and unit_2 are nominated. Inferred from so few distinct values, finetype may read the column as a word or a country code, which it is not."
+      },
+      "to_unit_2": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "Census's abbreviation for the new code's second unit of quantity (KG, NO, DOZ), one to three capitals or digits, as census/schedule_b's unit_1 and unit_2 are nominated. Inferred from so few distinct values, finetype may read the column as a word or a country code, which it is not."
+      }
+    }
+  }
+}

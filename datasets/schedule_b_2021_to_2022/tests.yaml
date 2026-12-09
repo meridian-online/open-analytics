@@ -1,0 +1,249 @@
+# The census/schedule_b_2021_to_2022 Protocol's tests, run by `arc test` from this folder
+# (see README.md).
+#
+# Fixtures, in testdata/ (see testdata/README.md): Census's January 2022 PDF whole, so
+# the pass case runs the real extract script over every page; Census's January 2026 PDF,
+# the latest layout; a cut-down 2022 schedule zip holding the 812 new codes the table
+# names that the schedule lists; and obsoletetonew.csv, the extract step's output for
+# pages 1 to 5 of the 2022 PDF (152 lines), which the break tests rewrite with SQL. A
+# break on the CSV sees it as a table `fixture`, every column text.
+#
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/lake_descriptors.json, the shared copy of
+# scripts/testdata/lake_descriptors.json that test_emit_descriptor.py holds every
+# Protocol to, which does not hold this table, and testdata/published/, this table's descriptor as the branch built it, standing in for
+# the copy the lake will hold.
+#
+# The tests that fixture `extract` keep `fetch_table`'s fixture too: arc asks every fetch
+# for one, and the extract step it feeds is not run.
+
+# This case runs the extract script over Census's whole PDF and describe on the full
+# table, then the real pre-publish checks.
+- name: Census's January 2022 table builds the crosswalk
+  risk: a crosswalk published with pairings lost or invented, groups merged or split, footnotes on the wrong codes, or new codes Census's 2022 schedule lacks
+  fixtures: &whole
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b_2021_to_2022.datapackage.json: testdata/published/census.schedule_b_2021_to_2022.datapackage.json
+    fetch_table: testdata/jan_obsoletetonew.pdf
+    fetch_schedule_b: testdata/sbsdf.zip
+  checks:
+    # Every line read: 1,348 lines, 535 retired and 813 new, in 401 groups.
+    - SELECT * FROM (SELECT count(*) AS n FROM obsolete_to_new_lines) WHERE n <> 1348
+    - SELECT * FROM (SELECT count(*) FILTER (WHERE side = 'obsolete') AS o, count(*) FILTER (WHERE side = 'new') AS n FROM obsolete_to_new_lines) WHERE o <> 535 OR n <> 813
+    - SELECT * FROM (SELECT max(group_number) AS g FROM obsolete_to_new_lines) WHERE g <> 401
+    # Every pairing in a group, and each once: 3,043 rows over 400 groups (group 41 is
+    # 2844400020's dropped pairing alone).
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT group_number) AS g FROM schedule_b_2021_to_2022_out) WHERE n <> 3043 OR g <> 400
+    - SELECT * FROM (SELECT count(DISTINCT from_code) AS f, count(DISTINCT to_code) AS t FROM schedule_b_2021_to_2022_out) WHERE f <> 534 OR t <> 812
+    # A group of nine retired and ten new codes is all 90 pairings; a one-to-one group is one.
+    - >-
+      SELECT group_number, count(*) FROM schedule_b_2021_to_2022_out WHERE group_number IN (4, 5) GROUP BY ALL
+      EXCEPT SELECT * FROM (VALUES (4, 1), (5, 90))
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_2021_to_2022_out
+        WHERE from_code = '0305100000' AND to_code = '0309100000' AND group_number = 4)
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_2021_to_2022_out
+        WHERE from_code = '0308900000' AND to_code = '0306190110' AND group_number = 5)
+    # Footnotes in the legend's words, on the side Census prints them.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_2021_to_2022_out
+        WHERE from_code = '1202420020' AND to_code = '1202427020'
+          AND from_footnote IS NOT DISTINCT FROM 'ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE'
+          AND to_footnote IS NOT DISTINCT FROM 'ONE-TO-ONE RENUMBER; LITTLE TO NO CHANGE IN COVERAGE')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_2021_to_2022_out
+        WHERE from_code = '8475290000' AND to_code = '8485300000'
+          AND from_footnote IS NOT DISTINCT FROM 'PARENT CODE NOT RENUMBERED AND REMAINS VALID' AND to_footnote IS NULL)
+    - SELECT from_code, to_code FROM schedule_b_2021_to_2022_out WHERE from_code = '0305100000' AND (from_footnote IS NOT NULL OR to_footnote IS NOT NULL)
+    # Census's descriptions as printed, and both units where Census prints two.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_2021_to_2022_out
+        WHERE from_code = '0302330000' AND to_code = '0302330000'
+          AND from_description IS NOT DISTINCT FROM 'SKIPJACK OR STRIPE-BELLIED BONITO TUNAS (EUTHYNNUS (KATSUWONUS) PELAMIS), FRESH OR CHILLED, EXCEPT FILLETS, LIVERS AND ROES'
+          AND to_description IS NOT DISTINCT FROM 'SKIPJACK TUNA (STRIPE-BELLIED BONITO) (KATSUWONUS PELAMIS), FRESH OR CHILLED, EXCLUDING FISH FILLETS AND OTHER FISH MEAT OF HEADING 0304')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schedule_b_2021_to_2022_out
+        WHERE from_code = '5703200000' AND to_code = '5703210000'
+          AND (from_unit_1, from_unit_2, to_unit_1, to_unit_2) IS NOT DISTINCT FROM ('M2', 'KG', 'M2', 'KG'))
+    # 2844400020's pairing with itself is dropped; its split in the next group is kept.
+    - SELECT from_code, to_code FROM schedule_b_2021_to_2022_out WHERE to_code = '2844400020'
+    - >-
+      SELECT * FROM (VALUES ('2844420000'), ('2844430020')) v(to_code)
+      WHERE NOT EXISTS (SELECT 1 FROM schedule_b_2021_to_2022_out x WHERE x.from_code = '2844400020' AND x.to_code = v.to_code)
+    # Editions and release on every row, and every new code in Census's 2022 schedule.
+    - >-
+      SELECT from_code FROM schedule_b_2021_to_2022_out
+      WHERE from_edition IS DISTINCT FROM '2021' OR to_edition IS DISTINCT FROM '2022'
+         OR release IS DISTINCT FROM '2022-01/2022-03-01'
+    - SELECT to_code FROM schedule_b_2021_to_2022_out WHERE to_code NOT IN (SELECT code FROM schedule_b_2022_codes)
+
+# The extract step reads Census's latest layout (January 2026: OBSOLETE B / NEW B / UOM 1
+# column headers, a different legend, and a repeat of the table with short descriptions
+# and concordance codes) through to load's edition guard, which refuses it for this
+# Protocol. The Protocol for the January 2028 table starts from a parser that reads it.
+- name: the January 2026 layout is read and refused as another table
+  risk: a URL moved to another year's table publishes its pairings under 2021 and 2022, or the parser fails on Census's current layout before any guard runs
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b_2021_to_2022.datapackage.json: testdata/published/census.schedule_b_2021_to_2022.datapackage.json
+    fetch_table: testdata/jan_obsoletetonew_2026.pdf
+    fetch_schedule_b: testdata/sbsdf.zip
+  expect:
+    fails_with: "obsolete-to-new table is for the changes effective JANUARY 2026, not JANUARY 2022"
+
+- name: a table for another change is refused
+  risk: Census's July table, or a later January's, publishes under 2021 and 2022
+  fixtures: &lines
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b_2021_to_2022.datapackage.json: testdata/published/census.schedule_b_2021_to_2022.datapackage.json
+    fetch_table: testdata/jan_obsoletetonew.pdf
+    fetch_schedule_b: testdata/sbsdf.zip
+    extract: testdata/obsoletetonew.csv
+  break:
+    extract: UPDATE fixture SET text = replace(text, 'EFFECTIVE JANUARY 2022', 'EFFECTIVE JULY 2022') WHERE kind = 'heading'
+  expect:
+    fails_with: "obsolete-to-new table is for the changes effective JULY 2022, not JANUARY 2022"
+
+- name: pages that disagree on their heading are refused
+  risk: two printings of the table merged into one file publish under one release
+  fixtures: *lines
+  break:
+    extract: UPDATE fixture SET text = replace(text, 'MARCH 1, 2022', 'MARCH 8, 2022') WHERE kind = 'heading' AND page = '3'
+  expect:
+    fails_with: "obsolete-to-new pages disagree on their heading"
+
+- name: a heading that is not Census's is refused
+  risk: a page of another document is read as part of the table
+  fixtures: *lines
+  break:
+    extract: UPDATE fixture SET text = 'IMPORT HTS CHANGES PAGE 2 OF 37' WHERE kind = 'heading' AND page = '2'
+  expect:
+    fails_with: "obsolete-to-new page 2 heading is not Census's: IMPORT HTS CHANGES PAGE 2 OF 37"
+
+- name: a table without its disclaimer is refused
+  risk: the descriptor says Census calls the table a guide when Census no longer says so
+  fixtures: *lines
+  break:
+    extract: DELETE FROM fixture WHERE kind = 'note' AND text LIKE '2.THIS%'
+  expect:
+    fails_with: "no longer says it is not an official publication"
+
+- name: a footnote the legend gives twice is refused
+  risk: a pairing's footnote is published in the words of the wrong legend line
+  fixtures: *lines
+  break:
+    extract: UPDATE fixture SET footnote = '1' WHERE kind = 'footnote' AND footnote = '2'
+  expect:
+    fails_with: "obsolete-to-new footnote legend gives number 1 twice"
+
+- name: a footnote the legend does not give is refused
+  risk: a line's footnote is published as NULL, or as the wrong text, when Census adds one to the table and not the legend
+  fixtures: *lines
+  break:
+    extract: UPDATE fixture SET footnote = '9', text = '9' || substr(text, 2) WHERE kind = 'row' AND seq = '1'
+  expect:
+    fails_with: "has footnote 9, which the legend does not give"
+
+- name: an unknown column header is refused
+  risk: Census reorders the table's columns and retired codes load as new ones
+  fixtures: *lines
+  break:
+    extract: UPDATE fixture SET text = 'FOOT NEW OBSOLETE NOTES SCHEDULE B SCHEDULE B NOTES UQ1 UQ2' WHERE kind = 'columns' AND page = '4'
+  expect:
+    fails_with: "obsolete-to-new page 4 has a column header this Protocol does not read"
+
+- name: a line with no code is refused
+  risk: a description wrapped onto a second line, or a code the script missed, is dropped unseen
+  fixtures: *lines
+  break:
+    extract: UPDATE fixture SET obsolete_code = NULL, text = description || ' KG' WHERE kind = 'row' AND seq = '7'
+  expect:
+    fails_with: "obsolete-to-new line on page 2 has no code: FISH MEAL FIT FOR HUMAN CONSUMPTION KG"
+
+- name: a line that does not split into its cells is refused
+  risk: a third unit, or a word the script put in the wrong cell, is published inside a description or lost
+  fixtures: *lines
+  break:
+    extract: UPDATE fixture SET text = text || ' NO' WHERE kind = 'row' AND seq = '7'
+  expect:
+    fails_with: "does not split into a code, a description and up to two units"
+
+- name: a unit of quantity of the wrong shape is refused
+  risk: a word of the description read as a unit is published as one
+  fixtures: *lines
+  break:
+    extract: UPDATE fixture SET uq1 = 'kg', text = replace(text, ' KG', ' kg') WHERE kind = 'row' AND seq = '7'
+  expect:
+    fails_with: "has a unit of quantity that is not one to three capitals or digits: kg"
+
+- name: a table that starts with a new code is refused
+  risk: new codes before the first retired one are published paired with nothing, or with the wrong group
+  fixtures: *lines
+  break:
+    extract: DELETE FROM fixture WHERE kind = 'row' AND seq = '1'
+  expect:
+    fails_with: "obsolete-to-new table starts with a new code, which no retired code precedes: 0302330000"
+
+- name: a group with no new code is refused
+  risk: a retired code whose replacements were lost is published with none, and an analyst's 2021 data drops out of the bridge
+  fixtures: *lines
+  break:
+    extract: DELETE FROM fixture WHERE kind = 'row' AND seq = '152'
+  expect:
+    fails_with: "has no new code: retired 2903310000"
+
+- name: a dropped pairing that is no longer printed is refused
+  risk: the named exception for 2844400020 outlives the line it was written for and hides a later defect
+  fixtures: *lines
+  break:
+    extract: DELETE FROM fixture WHERE kind = 'row' AND seq IN ('137', '138')
+  expect:
+    fails_with: "new code 2844400020 is no longer printed in the table"
+
+- name: a dropped pairing whose new code the 2022 schedule now lists is refused
+  risk: the named exception for 2844400020 outlives its reason and leaves out a pairing the schedule can hold
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b_2021_to_2022.datapackage.json: testdata/published/census.schedule_b_2021_to_2022.datapackage.json
+    fetch_table: testdata/jan_obsoletetonew.pdf
+    fetch_schedule_b: testdata/sbsdf_listed.zip
+    extract: testdata/obsoletetonew.csv
+  expect:
+    fails_with: "new code 2844400020 is in Census's 2022 schedule now"
+
+- name: a new code missing from the 2022 schedule is refused
+  risk: a pairing is published to a code that was never valid in 2022
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b_2021_to_2022.datapackage.json: testdata/published/census.schedule_b_2021_to_2022.datapackage.json
+    fetch_table: testdata/jan_obsoletetonew.pdf
+    fetch_schedule_b: testdata/sbsdf.zip
+    extract: testdata/obsoletetonew.csv
+    describe: testdata/schedule_b_2021_to_2022.described.json
+  break:
+    extract: UPDATE fixture SET new_code = '0309100009', text = replace(text, '0309100000', '0309100009') WHERE kind = 'row' AND seq = '8'
+  expect:
+    fails_with: "check_crosswalk_to_code_in_list"
+
+- name: a 2022 schedule line without a ten-digit code is refused
+  risk: Census's schedule changes shape and the crosswalk is held to codes misread from it
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b_2021_to_2022.datapackage.json: testdata/published/census.schedule_b_2021_to_2022.datapackage.json
+    fetch_table: testdata/jan_obsoletetonew.pdf
+    fetch_schedule_b: testdata/sbsdf_bad_line.zip
+    extract: testdata/obsoletetonew.csv
+  expect:
+    fails_with: "Census 2022 schedule has a line that does not start with a ten-digit code: 03091X0000"
+
+- name: a code the 2022 schedule lists twice is refused
+  risk: a schedule file with repeated lines is taken for the edition
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.schedule_b_2021_to_2022.datapackage.json: testdata/published/census.schedule_b_2021_to_2022.datapackage.json
+    fetch_table: testdata/jan_obsoletetonew.pdf
+    fetch_schedule_b: testdata/sbsdf_repeated.zip
+    extract: testdata/obsoletetonew.csv
+  expect:
+    fails_with: "Census 2022 schedule lists a code twice"
