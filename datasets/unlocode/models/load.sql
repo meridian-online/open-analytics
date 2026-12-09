@@ -117,8 +117,10 @@ locations AS (
     coordinates,
     CASE WHEN regexp_full_match(coordinates, '[0-9]{4}[NS] [0-9]{5}[EW]')
           AND substr(coordinates, 3, 2)::INTEGER < 60 AND substr(coordinates, 10, 2)::INTEGER < 60
-          AND (substr(coordinates, 1, 2)::INTEGER < 90 OR substr(coordinates, 3, 2) = '00')
-          AND (substr(coordinates, 7, 3)::INTEGER < 180 OR substr(coordinates, 10, 2) = '00')
+          AND (substr(coordinates, 1, 2)::INTEGER < 90
+               OR (substr(coordinates, 1, 2) = '90' AND substr(coordinates, 3, 2) = '00'))
+          AND (substr(coordinates, 7, 3)::INTEGER < 180
+               OR (substr(coordinates, 7, 3) = '180' AND substr(coordinates, 10, 2) = '00'))
          THEN true ELSE false END AS coordinates_ok
   FROM lines
   WHERE kind = 'location'
