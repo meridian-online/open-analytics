@@ -17,7 +17,7 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-12-09T08:18:26Z",
+  "created": "2026-12-09T09:15:04Z",
   "description": "UNECE's UN/LOCODE, the United Nations Code for Trade and Transport Locations (UN/CEFACT Recommendation 16): one row per country and per location code, the five-character codes (USNYC, NLRTM, SGSIN) that shipping, customs, trade and logistics data use for ports, airports, rail and road terminals, inland clearance depots, border crossings and other places goods move through. Each location carries UNECE's name, with and without diacritics, the subdivision it is in, its functions, its status, the date of its entry, its coordinates and UNECE's remarks. Built from UNECE's official release, which is published twice a year; reference entries that only point one name at another are left out, and UNECE's IATA column is not carried. UN/LOCODE, release 2025-1, © United Nations Economic Commission for Europe, from unlocode.unece.org, licensed under CC BY 4.0. Meridian prepared this table from UNECE's files; UNECE does not endorse it.",
   "homepage": "https://meridian.online/datasets/unece/unlocode",
   "licenses": [
@@ -32,9 +32,9 @@
   "name": "unlocode",
   "resources": [
     {
-      "bytes": 5105214,
+      "bytes": 5105289,
       "format": "parquet",
-      "hash": "sha256:f8759c069b7563b7aad7d1b5a485192bccceb493fd88b3ef3787547601de4dc2",
+      "hash": "sha256:8426a94ff04502c9d1d5bde87108cb25e2f4f8af85892961caded2cfdadfd548",
       "mediatype": "application/vnd.apache.parquet",
       "name": "unlocode",
       "path": "https://openlake.meridian.online/unece/unlocode.parquet",
@@ -789,7 +789,7 @@
               "maximum": 90.0,
               "minimum": -90.0
             },
-            "description": "The latitude in decimal degrees, south negative, from coordinates. NULL where coordinates is NULL or does not read as degrees and whole minutes under 60 (UNECE's 2025-1 release prints 278 coordinates with 60 minutes or more, such as 3360S, which are kept in coordinates and not converted).",
+            "description": "The latitude in decimal degrees, south negative, from coordinates. NULL where coordinates is NULL or does not read as degrees and whole minutes under 60 with a hemisphere letter: in the 2025-1 table, 277 coordinates print 60 minutes or more (such as 3360S) and one has no hemisphere letter on its longitude, and these 278 are kept in coordinates and not converted.",
             "name": "latitude",
             "type": "number",
             "x-finetype-confidence": 1.0,

@@ -550,6 +550,29 @@ class DescriptorCheckSelfTest(unittest.TestCase):
             "declared 'string' is not coercible from Parquet physical type INTEGER",
         )
 
+    def test_type_yearmonth_over_varchar_column_passes(self) -> None:
+        write_package(
+            self.datasets,
+            "widgets",
+            select_sql="SELECT * FROM (VALUES ('2025-01'), ('1993-07')) t(entry_date)",
+            fields=[{"name": "entry_date", "type": "yearmonth"}],
+        )
+        self.assertOutcome(run_check(self.datasets), EXIT_OK)
+
+    def test_type_yearmonth_over_integer_column_fails(self) -> None:
+        write_package(
+            self.datasets,
+            "widgets",
+            select_sql="SELECT * FROM (VALUES (202501), (199307)) t(entry_date)",
+            fields=[{"name": "entry_date", "type": "yearmonth"}],
+        )
+        self.assertOutcome(
+            run_check(self.datasets),
+            EXIT_VIOLATIONS,
+            "widgets.entry_date",
+            "declared 'yearmonth' is not coercible from Parquet physical type INTEGER",
+        )
+
     def test_type_boolean_over_varchar_column_fails(self) -> None:
         write_package(
             self.datasets,

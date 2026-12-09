@@ -195,7 +195,7 @@
       }
     },
     "latitude": {
-      "description": "The latitude in decimal degrees, south negative, from coordinates. NULL where coordinates is NULL or does not read as degrees and whole minutes under 60 (UNECE's 2025-1 release prints 278 coordinates with 60 minutes or more, such as 3360S, which are kept in coordinates and not converted)."
+      "description": "The latitude in decimal degrees, south negative, from coordinates. NULL where coordinates is NULL or does not read as degrees and whole minutes under 60 with a hemisphere letter: in the 2025-1 table, 277 coordinates print 60 minutes or more (such as 3360S) and one has no hemisphere letter on its longitude, and these 278 are kept in coordinates and not converted."
     },
     "longitude": {
       "description": "The longitude in decimal degrees, west negative, from coordinates. NULL where latitude is."

@@ -30,8 +30,10 @@
 -- under the wrong name. A subdivision, IATA code or coordinate pair of the wrong shape is
 -- read as missing (coordinates are kept as printed, with no latitude or longitude), and
 -- more than 1% of the values present of any of them fails the run, so a change of format
--- is refused rather than published as gaps. In 2025-1: 278 of 93,170 coordinates (minutes
--- of 60 or more, such as 3360S), 4 subdivisions and 1 IATA code.
+-- is refused rather than published as gaps. The guard counts UNECE's lines, before one
+-- row per code. In 2025-1, over its lines: 278 of 93,170 coordinates (277 with minutes of
+-- 60 or more, such as 3360S, and one with no hemisphere letter on its longitude), 4
+-- subdivisions and 1 IATA code. Over the published rows: 278 of 93,067 coordinates.
 
 CREATE OR REPLACE TABLE unlocode AS
 WITH fetched AS (
@@ -114,8 +116,9 @@ locations AS (
               || substr(date, 1, 2) || '-' || substr(date, 3, 2) END AS entry_date,
     coordinates,
     CASE WHEN regexp_full_match(coordinates, '[0-9]{4}[NS] [0-9]{5}[EW]')
-          AND substr(coordinates, 1, 2)::INTEGER <= 90 AND substr(coordinates, 3, 2)::INTEGER < 60
-          AND substr(coordinates, 7, 3)::INTEGER <= 180 AND substr(coordinates, 10, 2)::INTEGER < 60
+          AND substr(coordinates, 3, 2)::INTEGER < 60 AND substr(coordinates, 10, 2)::INTEGER < 60
+          AND (substr(coordinates, 1, 2)::INTEGER < 90 OR substr(coordinates, 3, 2) = '00')
+          AND (substr(coordinates, 7, 3)::INTEGER < 180 OR substr(coordinates, 10, 2) = '00')
          THEN true ELSE false END AS coordinates_ok
   FROM lines
   WHERE kind = 'location'
