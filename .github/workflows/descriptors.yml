@@ -511,10 +511,6 @@ jobs:
             --rev "${ARC_REV}" --bin arc --root "$HOME/arc"
       - name: put arc on PATH
         run: echo "$HOME/arc/bin" >> "$GITHUB_PATH"
-      # Run east of UTC: GitHub's runners are on UTC, so a Protocol that reads a UTC
-      # timestamp as local time would pass there. OurAirports' "a commit late in the UTC
-      # day takes its UTC date" test fails under this zone if the release date is read
-      # in local time, and only then.
       # The Protocol alone, beside Meridian's policy inputs and any sibling file the matrix
       # names in `shares`, so a step reading anything else outside its folder fails.
       - name: copy the Protocol out on its own
@@ -535,6 +531,10 @@ jobs:
             cp "$f" "$alone/$f"
           done
           find "$alone" -maxdepth 2 | sort
+      # Run east of UTC: GitHub's runners are on UTC, so a Protocol that reads a UTC
+      # timestamp as local time would pass there. OurAirports' "a commit late in the UTC
+      # day takes its UTC date" test fails under this zone if the release date is read
+      # in local time, and only then.
       - name: arc test
         working-directory: ${{ runner.temp }}/alone/${{ matrix.dir }}
         shell: bash
