@@ -108,7 +108,7 @@ checked AS (
       WHEN shapeGroup IS DISTINCT FROM boundaryISO OR shapeType IS DISTINCT FROM level
         THEN error('geoBoundaries division ' || shapeID || ' is ' || coalesce(shapeGroup, 'NULL') || ' ' || coalesce(shapeType, 'NULL') || ' in the file of ' || boundaryISO || ' ' || level)
       WHEN geometry IS NULL
-           OR json_extract_string(geometry, '$.type') NOT IN ('Polygon', 'MultiPolygon')
+           OR coalesce(json_extract_string(geometry, '$.type'), '') NOT IN ('Polygon', 'MultiPolygon')
         THEN error('geoBoundaries division with no Polygon or MultiPolygon shape: ' || shapeID)
       ELSE true
     END AS ok,

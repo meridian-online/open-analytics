@@ -71,8 +71,8 @@
         WHERE shape_id = '25037944B88199537818715' AND name = 'Peppermint Grove' AND source = 'Australian Bureau of Statistics'
           AND boundary_id = 'AUS-ADM2-25037944' AND division_type = 'Local Government Areas')
     # Every outline is a GeoJSON Polygon or MultiPolygon, and the MultiPolygons stay so.
-    - SELECT shape_id FROM adm2_simplified_out WHERE json_extract_string(geom, '$.type') NOT IN ('Polygon', 'MultiPolygon')
-    - SELECT shape_id FROM adm3_simplified_out WHERE json_extract_string(geom, '$.type') NOT IN ('Polygon', 'MultiPolygon')
+    - SELECT shape_id FROM adm2_simplified_out WHERE coalesce(json_extract_string(geom, '$.type'), '') NOT IN ('Polygon', 'MultiPolygon')
+    - SELECT shape_id FROM adm3_simplified_out WHERE coalesce(json_extract_string(geom, '$.type'), '') NOT IN ('Polygon', 'MultiPolygon')
     - >-
       SELECT 1 WHERE (SELECT count(*) FROM adm2_simplified_out WHERE json_extract_string(geom, '$.type') = 'MultiPolygon') <> 3
         OR (SELECT count(*) FROM adm3_simplified_out WHERE json_extract_string(geom, '$.type') = 'MultiPolygon') <> 2
@@ -103,10 +103,19 @@
   break:
     build/geoboundaries/shapes.json:
       - >-
+        INSERT INTO fixture SELECT * REPLACE ('AUT-ADM2-14549572' AS boundaryID, '1B1' AS shapeID, 'AUT' AS shapeGroup) FROM fixture WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "whose licence is not published"
+
+- name: a division of no country file is refused
+  risk: a division whose country file was never fetched publishes with no source or licence
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
         INSERT INTO fixture SELECT * REPLACE ('AUT-ADM2-00000000' AS boundaryID, '1B1' AS shapeID, 'AUT' AS shapeGroup) FROM fixture WHERE shapeID = '25037944B88199537818715'
   expect:
     fails_with: "which is no country file at ADM2"
-
 - name: a repeated shape_id is refused
   risk: two divisions publish under one key and a join doubles them
   fixtures: *fixtures
@@ -134,6 +143,16 @@
     build/geoboundaries/shapes.json:
       - >-
         UPDATE fixture SET geometry = '{"type":"Point","coordinates":[115.8,-32.0]}' WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "geoBoundaries division with no Polygon or MultiPolygon shape: 25037944B88199537818715"
+
+- name: a shape with no geometry type is refused
+  risk: a GeoJSON object with no type passes the load's shape check, since its type reads as NULL
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        UPDATE fixture SET geometry = '{"coordinates":[[[115.8,-32.0],[115.9,-32.0],[115.8,-32.1],[115.8,-32.0]]]}' WHERE shapeID = '25037944B88199537818715'
   expect:
     fails_with: "geoBoundaries division with no Polygon or MultiPolygon shape: 25037944B88199537818715"
 

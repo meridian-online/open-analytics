@@ -1,7 +1,7 @@
 {
   "name": "adm3_simplified",
   "title": "Administrative divisions at the third level (ADM3), simplified — geoBoundaries",
-  "description": "geoBoundaries' third-level administrative divisions (ADM3), simplified, from geoBoundaries release 8.0: one row per division geoBoundaries draws at that level, 40,041 of them in 55 countries, such as the wards of Kenya, the arrondissements of France and the local units of Nepal, with its country's ISO 3166-1 alpha-3 code, its name, what the country calls divisions at that level, the source, licence and year of its country's boundary, and its outline as GeoJSON text, so a map can fill a choropleth below the first level with no spatial extension and no network. geoBoundaries gathers each country's boundaries from its government or a humanitarian source, and each boundary keeps the licence its source released it under, which each row's licence names. Only countries whose boundary at this level asks for attribution at most are published: 27 countries geoBoundaries draws at this level are left out, because their source's licence is share-alike (ODbL or CC BY-SA) or is not yet read, among them Austria, India, Japan and Poland at ADM2. The key is shape_id, geoBoundaries' own id for the division, which a new release may change. What a level holds differs by country: ADM2 is a county in one country and a district in another, and division_type says which. The outlines are geoBoundaries' simplified ones, meant for maps rather than measurement; geoBoundaries' borders are its sources', not a statement by Meridian on any dispute. Meridian prepared this table from geoBoundaries' files, and neither geoBoundaries nor any source endorses it. Administrative boundaries from geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866), © geoBoundaries and, for each row whose licence is CC-BY-4.0, the source that row names, licensed under CC BY 4.0. Rows whose licence is CC-BY-3.0: © the source each names, licensed under CC BY 3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is CC-BY-3.0-IGO: © the source each names, licensed under CC BY 3.0 IGO, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is DL-DE-BY-2.0: © the source each names (source, with the dataset at source_url), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is OGL-UK-3.0 contain information from the source each names, licensed under the Open Government Licence v3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is etalab-2.0: from the source each names (source, at source_url), as of the year in boundary_year, under the Licence Ouverte 2.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+  "description": "geoBoundaries' third-level administrative divisions (ADM3), simplified, from geoBoundaries release 8.0: one row per division geoBoundaries draws at that level, 40,041 of them in 55 countries, such as the wards of Kenya, the arrondissements of France and the local units of Nepal, with its country's ISO 3166-1 alpha-3 code, its name, what the country calls divisions at that level, the source, licence and year of its country's boundary, and its outline as GeoJSON text, so a map can fill a choropleth below the first level with no spatial extension and no network. geoBoundaries gathers each country's boundaries from its government or a humanitarian source, and each boundary keeps the licence its source released it under, which each row's licence names. Only countries whose boundary at this level asks for attribution at most are published: 27 countries geoBoundaries draws at this level are left out, because their source's licence is share-alike (ODbL or CC BY-SA) or is not yet read, among them Austria, Canada, China, India and Poland. The key is shape_id, geoBoundaries' own id for the division, which a new release may change. What a level holds differs by country: ADM3 is a ward in Kenya and an arrondissement in France, and division_type says which. The outlines are geoBoundaries' simplified ones, meant for maps rather than measurement; geoBoundaries' borders are its sources', not a statement by Meridian on any dispute. Meridian prepared this table from geoBoundaries' files, and neither geoBoundaries nor any source endorses it. Administrative boundaries from geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866), © geoBoundaries and, for each row whose licence is CC-BY-4.0, the source that row names, licensed under CC BY 4.0. Rows whose licence is CC-BY-3.0: © the source each names, licensed under CC BY 3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is CC-BY-3.0-IGO: © the source each names, licensed under CC BY 3.0 IGO, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is DL-DE-BY-2.0: © the source each names (source, with the dataset at source_url), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is OGL-UK-3.0 contain information from the source each names, licensed under the Open Government Licence v3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is etalab-2.0: from the source each names (source, at source_url), as of the year in boundary_year, under the Licence Ouverte 2.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
   "homepage": "https://meridian.online/datasets/geoboundaries/adm3_simplified",
   "licenses": [
     {
@@ -123,14 +123,14 @@
       }
     },
     "division_type": {
-      "description": "What the country calls its divisions at this level, as geoBoundaries records it (Local Government Areas, Sub-Counties, Arrondissement). NULL where geoBoundaries records none.",
+      "description": "What the country calls its divisions at this level, as geoBoundaries records it (Ward, Arrondissement, Local Units). NULL where geoBoundaries records none.",
       "constraints": {
         "minLength": 1,
         "maxLength": 65536
       }
     },
     "boundary_id": {
-      "description": "geoBoundaries' id for the country's boundary file at this level (AUS-ADM3-25037944), which every division of one country shares; the rows of one boundary_id have one source, licence and year.",
+      "description": "geoBoundaries' id for the country's boundary file at this level (KEN-ADM3-90231094), which every division of one country shares; the rows of one boundary_id have one source, licence and year.",
       "constraints": {
         "pattern": "^[A-Z]{3}-ADM3-[0-9]+$"
       }
@@ -144,14 +144,14 @@
       }
     },
     "source": {
-      "description": "Who made the boundary, as geoBoundaries records it (Australian Bureau of Statistics, or IEBC, OCHA ROSEA for Kenya), the creator a licence that asks for attribution asks a copy to name. Several are separated by commas.",
+      "description": "Who made the boundary, as geoBoundaries records it (Open Knowledge Nepal, or Institut national de l'information géographique et forestière (IGN-F) for France), the creator a licence that asks for attribution asks a copy to name. Several are separated by commas.",
       "constraints": {
         "minLength": 1,
         "maxLength": 65536
       }
     },
     "source_url": {
-      "description": "Where geoBoundaries took the boundary from: the first web address in its record. Sweden's records two, and the second is not kept."
+      "description": "Where geoBoundaries took the boundary from: the first web address in its record."
     },
     "licence": {
       "description": "The licence the division is published under, as an identifier of a licenses[] entry of this descriptor, which carries the notice it asks for: CC-BY-4.0, CC-BY-3.0-IGO, other-pd and so on. other-pd is a boundary geoBoundaries records as in the public domain.",
@@ -176,7 +176,7 @@
       }
     },
     "licence_url": {
-      "description": "Where the source states the licence: the first web address in geoBoundaries' record, which for Sweden is one of two. NULL for Côte d'Ivoire, whose record names Humdata without an address."
+      "description": "Where the source states the licence: the first web address in geoBoundaries' record. NULL for Côte d'Ivoire, whose record names Humdata without an address."
     },
     "geom": {
       "description": "The division's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as geoBoundaries simplifies it. The longest is about 2.1 million characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a division with no shape."
