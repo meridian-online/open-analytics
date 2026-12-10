@@ -156,9 +156,7 @@
     "boundary_year": {
       "description": "The year the country's boundary represents, as geoBoundaries records it.",
       "constraints": {
-        "required": true,
-        "minimum": 1900,
-        "maximum": 2100
+        "required": true
       }
     },
     "source": {
