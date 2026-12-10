@@ -1,0 +1,206 @@
+{
+  "name": "adm2_simplified",
+  "title": "Administrative divisions at the second level (ADM2), simplified — geoBoundaries",
+  "description": "geoBoundaries' second-level administrative divisions (ADM2), simplified, from geoBoundaries release 8.0: one row per division geoBoundaries draws at that level, 36,456 of them in 131 countries, such as the sub-counties of Kenya, the departments of France and the local government areas of Australia, with its country's ISO 3166-1 alpha-3 code, its name, what the country calls divisions at that level, the source, licence and year of its country's boundary, and its outline as GeoJSON text, so a map can fill a choropleth below the first level with no spatial extension and no network. geoBoundaries gathers each country's boundaries from its government or a humanitarian source, and each boundary keeps the licence its source released it under, which each row's licence names. Only countries whose boundary at this level asks for attribution at most are published: 49 countries geoBoundaries draws at this level are left out, because their source's licence is share-alike (ODbL or CC BY-SA) or is not yet read, among them Austria, India, Japan and Poland at ADM2. The key is shape_id, geoBoundaries' own id for the division, which a new release may change. What a level holds differs by country: ADM2 is a county in one country and a district in another, and division_type says which. The outlines are geoBoundaries' simplified ones, meant for maps rather than measurement; geoBoundaries' borders are its sources', not a statement by Meridian on any dispute. Meridian prepared this table from geoBoundaries' files, and neither geoBoundaries nor any source endorses it. Administrative boundaries from geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866), © geoBoundaries and, for each row whose licence is CC-BY-4.0, the source that row names, licensed under CC BY 4.0. Rows whose licence is CC-BY-2.5: © the source each names, licensed under CC BY 2.5, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is CC-BY-3.0: © the source each names, licensed under CC BY 3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is CC-BY-3.0-IGO: © the source each names, licensed under CC BY 3.0 IGO, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is DL-DE-BY-2.0: © the source each names (source, with the dataset at source_url), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Contains information licensed under the Open Government Licence – Canada: the rows whose licence is OGL-Canada-2.0, from the source each names, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is OGL-UK-3.0 contain information from the source each names, licensed under the Open Government Licence v3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is etalab-2.0: from the source each names (source, at source_url), as of the year in boundary_year, under the Licence Ouverte 2.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+  "homepage": "https://meridian.online/datasets/geoboundaries/adm2_simplified",
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "title": "Creative Commons Attribution 4.0 International",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "x-attribution": "Administrative boundaries from geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866), © geoBoundaries and, for each row whose licence is CC-BY-4.0, the source that row names, licensed under CC BY 4.0.",
+      "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence is share-alike or not yet read, and sorted the rows by shape_id."
+    },
+    {
+      "name": "CC-BY-2.5",
+      "title": "Creative Commons Attribution 2.5 Generic",
+      "path": "https://creativecommons.org/licenses/by/2.5/",
+      "x-attribution": "Rows whose licence is CC-BY-2.5: © the source each names, licensed under CC BY 2.5, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+      "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence is share-alike or not yet read, and sorted the rows by shape_id."
+    },
+    {
+      "name": "CC-BY-3.0",
+      "title": "Creative Commons Attribution 3.0",
+      "path": "https://creativecommons.org/licenses/by/3.0/",
+      "x-attribution": "Rows whose licence is CC-BY-3.0: © the source each names, licensed under CC BY 3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+      "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence is share-alike or not yet read, and sorted the rows by shape_id."
+    },
+    {
+      "name": "CC-BY-3.0-IGO",
+      "title": "Creative Commons Attribution 3.0 IGO",
+      "path": "https://creativecommons.org/licenses/by/3.0/igo/",
+      "x-attribution": "Rows whose licence is CC-BY-3.0-IGO: © the source each names, licensed under CC BY 3.0 IGO, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+      "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence is share-alike or not yet read, and sorted the rows by shape_id."
+    },
+    {
+      "name": "CC0-1.0",
+      "title": "Creative Commons Zero v1.0 Universal",
+      "path": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "name": "DL-DE-BY-2.0",
+      "title": "Datenlizenz Deutschland – Namensnennung – Version 2.0",
+      "path": "https://www.govdata.de/dl-de/by-2-0",
+      "x-attribution": "Rows whose licence is DL-DE-BY-2.0: © the source each names (source, with the dataset at source_url), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+      "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence is share-alike or not yet read, and sorted the rows by shape_id."
+    },
+    {
+      "name": "OGL-Canada-2.0",
+      "title": "Open Government Licence – Canada 2.0",
+      "path": "https://open.canada.ca/en/open-government-licence-canada",
+      "x-attribution": "Contains information licensed under the Open Government Licence – Canada: the rows whose licence is OGL-Canada-2.0, from the source each names, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+    },
+    {
+      "name": "OGL-UK-3.0",
+      "title": "Open Government Licence v3.0",
+      "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "x-attribution": "Rows whose licence is OGL-UK-3.0 contain information from the source each names, licensed under the Open Government Licence v3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+    },
+    {
+      "name": "PDDL-1.0",
+      "title": "Open Data Commons Public Domain Dedication and License v1.0",
+      "path": "https://opendatacommons.org/licenses/pddl/1-0/"
+    },
+    {
+      "name": "etalab-2.0",
+      "title": "Licence Ouverte / Open Licence 2.0 (Etalab)",
+      "path": "https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf",
+      "x-attribution": "Rows whose licence is etalab-2.0: from the source each names (source, at source_url), as of the year in boundary_year, under the Licence Ouverte 2.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+    },
+    {
+      "name": "other-pd",
+      "title": "Public domain (as geoBoundaries records the source's terms)",
+      "path": "https://www.geoboundaries.org/#usage"
+    }
+  ],
+  "sources": [
+    {
+      "title": "geoBoundaries: an open database of political administrative boundaries",
+      "path": "https://www.geoboundaries.org/"
+    },
+    {
+      "title": "geoBoundaries release 8.0 file manifest (files.json, snapshot 1c423398) — geoBoundaries",
+      "path": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/files.json"
+    },
+    {
+      "title": "Runfola, D. et al. (2020). geoBoundaries: A global database of political administrative boundaries. PLoS ONE 15(4): e0231866",
+      "path": "https://doi.org/10.1371/journal.pone.0231866"
+    }
+  ],
+  "contributors": [
+    {
+      "path": "https://www.geoboundaries.org/",
+      "roles": [
+        "author"
+      ],
+      "title": "geoBoundaries (William & Mary geoLab)"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "resource": {
+    "name": "adm2_simplified",
+    "path": "https://openlake.meridian.online/geoboundaries/adm2_simplified.parquet"
+  },
+  "primaryKey": [
+    "shape_id"
+  ],
+  "fields": {
+    "shape_id": {
+      "description": "geoBoundaries' own id for the division, the key: its country file's number, the letter B and a number for the shape (811477B26547766372806). It is unique in this table and never NULL, but a new geoBoundaries release may change it. The primary key rules out NULLs, so no constraint repeats it.",
+      "constraints": {
+        "pattern": "^[0-9]+B[0-9]+$"
+      }
+    },
+    "iso_a3": {
+      "description": "The ISO 3166-1 alpha-3 code of the division's country, as geoBoundaries gives it (AUS, KEN). It joins to the iso_a3 of naturalearth's countries tables where both use ISO's code.",
+      "constraints": {
+        "required": true,
+        "minLength": 3,
+        "maxLength": 3,
+        "pattern": "^[A-Z]{3}$"
+      }
+    },
+    "iso_3166_2": {
+      "description": "The ISO 3166-2 code geoBoundaries gives the division, where it has ISO's shape (TD-BA, SC-01); NULL otherwise, as for nearly every row, since ISO 3166-2 names few divisions below the first level. Below the first level the code is usually the first-level division's that contains it, so it repeats (Chad's 70 departments carry 23 province codes), and geoBoundaries does not guarantee it matches ISO's list.",
+      "constraints": {
+        "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
+      }
+    },
+    "name": {
+      "description": "The division's name as the source gives it, in the source's language and spelling, with its accents. NULL for one row the source does not name.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "division_type": {
+      "description": "What the country calls its divisions at this level, as geoBoundaries records it (Local Government Areas, Sub-Counties, Arrondissement). NULL where geoBoundaries records none.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 65536
+      }
+    },
+    "boundary_id": {
+      "description": "geoBoundaries' id for the country's boundary file at this level (AUS-ADM2-25037944), which every division of one country shares; the rows of one boundary_id have one source, licence and year.",
+      "constraints": {
+        "pattern": "^[A-Z]{3}-ADM2-[0-9]+$"
+      }
+    },
+    "boundary_year": {
+      "description": "The year the country's boundary represents, as geoBoundaries records it.",
+      "constraints": {
+        "required": true,
+        "minimum": 1900,
+        "maximum": 2100
+      }
+    },
+    "source": {
+      "description": "Who made the boundary, as geoBoundaries records it (Australian Bureau of Statistics, or IEBC, OCHA ROSEA for Kenya), the creator a licence that asks for attribution asks a copy to name. Several are separated by commas.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 65536
+      }
+    },
+    "source_url": {
+      "description": "Where geoBoundaries took the boundary from: the first web address in its record. Sweden's records two, and the second is not kept."
+    },
+    "licence": {
+      "description": "The licence the division is published under, as an identifier of a licenses[] entry of this descriptor, which carries the notice it asks for: CC-BY-4.0, CC-BY-3.0-IGO, other-pd and so on. other-pd is a boundary geoBoundaries records as in the public domain.",
+      "constraints": {
+        "enum": [
+          "CC-BY-2.5",
+          "CC-BY-3.0",
+          "CC-BY-3.0-IGO",
+          "CC-BY-4.0",
+          "CC0-1.0",
+          "DL-DE-BY-2.0",
+          "OGL-Canada-2.0",
+          "OGL-UK-3.0",
+          "PDDL-1.0",
+          "etalab-2.0",
+          "other-pd"
+        ]
+      }
+    },
+    "licence_title": {
+      "description": "The licence's name as geoBoundaries records it for the boundary (Creative Commons Attribution 4.0 International (CC BY 4.0)).",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 65536
+      }
+    },
+    "licence_url": {
+      "description": "Where the source states the licence: the first web address in geoBoundaries' record, which for the Federated States of Micronesia follows the word Data: and for Sweden is one of two."
+    },
+    "geom": {
+      "description": "The division's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as geoBoundaries simplifies it. The longest is Nunavut's, about 8 million characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a division with no shape."
+    }
+  }
+}

@@ -13,7 +13,8 @@
     "source": "Held for the compatibility views at the old names `source.gleif`, `source.edgar` and `source.naics`.",
     "crosswalk": "Held for the compatibility view at the old name `crosswalk.edgar_gleif`.",
     "naturalearth": "Datasets issued by Natural Earth, the public-domain map dataset of the North American Cartographic Information Society.",
-    "unece": "Datasets issued by the United Nations Economic Commission for Europe."
+    "unece": "Datasets issued by the United Nations Economic Commission for Europe.",
+    "geoboundaries": "Datasets issued by geoBoundaries, the open database of political administrative boundaries kept by William & Mary's geoLab."
   },
   "namespaces": {
     "gleif": {
@@ -87,6 +88,11 @@
       "kind": "held",
       "issuer": "United Nations Economic Commission for Europe",
       "claimed": false
+    },
+    "geoboundaries": {
+      "kind": "held",
+      "issuer": "geoBoundaries (William & Mary geoLab)",
+      "claimed": false
     }
   },
   "reserved": [
@@ -105,6 +111,7 @@
     "ons",
     "naturalearth",
     "unece",
+    "geoboundaries",
     "main",
     "source",
     "crosswalk",
@@ -407,6 +414,26 @@
       "manifest": "https://openlake.meridian.online/manifest.json",
       "doi": null,
       "protocol": "datasets/unlocode/arcform.yaml"
+    },
+    {
+      "uid": "3e40ffe7-b2af-4147-a9f0-8d4933790d02",
+      "schema": "geoboundaries",
+      "name": "adm2_simplified",
+      "title": "Administrative divisions at the second level (ADM2), simplified — geoBoundaries",
+      "aliases": [],
+      "manifest": "https://openlake.meridian.online/manifest.json",
+      "doi": null,
+      "protocol": "datasets/geoboundaries/arcform.yaml"
+    },
+    {
+      "uid": "64804a0f-b890-4986-b672-3bbef04f1d70",
+      "schema": "geoboundaries",
+      "name": "adm3_simplified",
+      "title": "Administrative divisions at the third level (ADM3), simplified — geoBoundaries",
+      "aliases": [],
+      "manifest": "https://openlake.meridian.online/manifest.json",
+      "doi": null,
+      "protocol": "datasets/geoboundaries/arcform.yaml"
     }
   ]
 }

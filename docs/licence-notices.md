@@ -1,6 +1,6 @@
 # How a hosted dataset carries its licence's notice
 
-Most hosted datasets are CC0 or public domain and ask nothing of a copy. Four licences do ask: the UK's Open Government Licence v3.0 (SOC 2020, from ONS), the Unicode License v3 (ISO 3166 country and subdivision codes and ISO 4217 currency codes, from Unicode CLDR), Apache License 2.0 (country calling codes, from Google's libphonenumber metadata) and CC BY 4.0 (UN/LOCODE, from UNECE). Each asks for something to travel with every copy, and a hosted dataset reaches a reader by three routes: the Parquet file, whose footer carries the descriptor; the lake's `meta.descriptors` table; and the dataset page on meridian.online. This guide says what each licence asks, how a descriptor carries it so that all three routes hold it, and the lines each source's descriptor carries.
+Most hosted datasets are CC0 or public domain and ask nothing of a copy. Four licences do ask of a single-source dataset, and geoBoundaries' divisions add seven more (below): the UK's Open Government Licence v3.0 (SOC 2020, from ONS), the Unicode License v3 (ISO 3166 country and subdivision codes and ISO 4217 currency codes, from Unicode CLDR), Apache License 2.0 (country calling codes, from Google's libphonenumber metadata) and CC BY 4.0 (UN/LOCODE, from UNECE). Each asks for something to travel with every copy, and a hosted dataset reaches a reader by three routes: the Parquet file, whose footer carries the descriptor; the lake's `meta.descriptors` table; and the dataset page on meridian.online. This guide says what each licence asks, how a descriptor carries it so that all three routes hold it, and the lines each source's descriptor carries.
 
 ## What each licence asks of a copy
 
@@ -12,8 +12,12 @@ Read from each licence's text.
 | Unicode License v3 (`Unicode-3.0`) | the copyright and permission notice to appear "with all copies of the Data Files or Software, or in associated Documentation": the licence's full text, which opens with Unicode's copyright line | a statement of changes |
 | Apache 2.0 (`Apache-2.0`) | section 4: a copy of the licence to every recipient; prominent notice that modified files were changed; the source's copyright and attribution notices retained (libphonenumber's is "Copyright (C) 2009 The Libphonenumber Authors"; it has no NOTICE file) | |
 | CC BY 4.0 (`CC-BY-4.0`) | section 3(a)(1)(A), where supplied by the licensor: identification of the creator, a copyright notice, a notice that refers to the licence, a notice that refers to the disclaimer of warranties, and a URI to the material; and an indication of changes (3(a)(1)(B)); and that it is under CC BY 4.0 with the licence's text or URI (3(a)(1)(C)) | a copy of the licence (a URI is enough) |
+| CC BY 2.5, 3.0 and 3.0 IGO (`CC-BY-2.5`, `CC-BY-3.0`, `CC-BY-3.0-IGO`) | section 4(b): the copyright notices kept intact, the original author's name, the work's title and URI where supplied, and for an adaptation a credit identifying the work's use in it; section 4(a): a copy of the licence or its URI with every copy | a statement of what changed beyond that credit |
+| DL-DE-BY 2.0 (`DL-DE-BY-2.0`) | the provider's designation, the annotation `dl-de/by-2-0` with a link to the licence, and a reference to the dataset; changes marked as such | a copy of the licence |
+| Licence Ouverte 2.0 (`etalab-2.0`) | the source (at least the producer's name) and the date of its last update, which a link may give | a statement of changes |
+| OGL Canada 2.0 (`OGL-Canada-2.0`) | the provider's attribution statement, or where none is given "Contains information licensed under the Open Government Licence – Canada", and where possible a link to the licence | a statement of changes |
 
-`CC0-1.0`, `other-pd` and `notspecified` ask nothing, and their descriptors carry no notice.
+`CC0-1.0`, `PDDL-1.0`, `other-pd` and `notspecified` ask nothing, and their descriptors carry no notice.
 
 ## How a descriptor carries it
 
@@ -66,6 +70,10 @@ For the currency codes, name SIX as the maintenance agency in place of the ISO 3
 > UN/LOCODE, release <release>, © United Nations Economic Commission for Europe, from unlocode.unece.org, licensed under CC BY 4.0.
 
 `x-changes`, as `unece/unlocode`'s descriptor carries it: "Meridian kept one row per code, taking the names of a code's other lines as its alternative names; added a row for each country; added columns derived from UNECE's (the code as data carries it, the parent code, the subdivision's name from UNECE's subdivision list, a true or false column for each function, the entry date as a year and month, and latitude and longitude in decimal degrees); left out the reference entries, which carry no code, and the IATA column; and sorted the rows by code." The licensing review's shorter line ("Meridian selected columns and sorted the entries") was written before the table was built, and would understate the changes the licence asks a copy to indicate. The licence's URI is the entry's `path`, which is enough; no licence text is carried. The descriptor was built on 2026-12-09, the first under CC BY 4.0, and is published after its change merges.
+
+### geoBoundaries divisions
+
+`geoboundaries/adm2_simplified` and `geoboundaries/adm3_simplified` carry one `licenses[]` entry for each licence their rows are under, and each row's `licence` names its entry. `x-attribution` names geoBoundaries' release and its citation, and says that the copyright is the source each row names in `source`, so one line covers every source under that licence; `CC-BY-4.0`'s also names geoBoundaries itself, whose own work is CC BY 4.0, and is on both tables whatever their rows. OGL Canada's line opens with the statement the licence gives where a provider specifies none, DL-DE-BY's names the licence by `dl-de/by-2-0` and points at each row's `source_url` for the dataset, and Etalab's points at `boundary_year` for the date. `x-changes`, on the CC BY and DL-DE-BY entries, is the same for each: "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence is share-alike or not yet read, and sorted the rows by shape_id." The licences' URIs are the entries' `path`; no licence text is carried. The descriptors were built on 2026-12-10 and are published after their change merges.
 
 ## Decisions
 

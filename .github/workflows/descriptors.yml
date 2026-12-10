@@ -448,6 +448,7 @@ jobs:
           - { name: contracts, dir: contracts }
           - { name: edgar_gleif, dir: datasets/edgar_gleif }
           - { name: fips, dir: datasets/fips }
+          - { name: geoboundaries, dir: datasets/geoboundaries }
           - { name: hcpcs, dir: datasets/hcpcs }
           - { name: hts, dir: datasets/hts }
           - { name: naics, dir: datasets/naics }

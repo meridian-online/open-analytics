@@ -1,0 +1,101 @@
+{
+  "$comment": "Self-derived finetype drift contract for geoboundaries/adm2_simplified, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the `pattern` on shape_id (digits, B, digits), iso_a3, iso_3166_2, boundary_id (the country, ADM2 and digits) and boundary_year (four digits); licence held to the identifiers this table's descriptor carries a notice for; a pattern that holds geom to a GeoJSON Polygon or MultiPolygon object; and `minLength`/`maxLength` envelopes on the text (geom up to 16,000,000 characters against today's longest, Nunavut's 8,001,538). NOT ENFORCED, by design: NULLs (invisible to finetype_validate) and object-level `required` (documentation only). Derived from build/stage/adm2_simplified.parquet on geoBoundaries release 8.0: a pass-through on today's rows, a fail-closed tripwire for future drift (a licence with no notice, a geometry of another kind, a key of another shape).",
+  "$id": "finetype://adm2_simplified.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "geoboundaries/adm2_simplified",
+  "type": "object",
+  "properties": {
+    "shape_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 32,
+      "pattern": "^[0-9]+B[0-9]+$"
+    },
+    "iso_a3": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "iso_3166_2": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 6,
+      "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "division_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "boundary_id": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 32,
+      "pattern": "^[A-Z]{3}-ADM2-[0-9]+$"
+    },
+    "boundary_year": {
+      "type": "string",
+      "pattern": "^(19|20)[0-9]{2}$"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "licence": {
+      "type": "string",
+      "enum": [
+        "CC-BY-2.5",
+        "CC-BY-3.0",
+        "CC-BY-3.0-IGO",
+        "CC-BY-4.0",
+        "CC0-1.0",
+        "DL-DE-BY-2.0",
+        "OGL-Canada-2.0",
+        "OGL-UK-3.0",
+        "PDDL-1.0",
+        "etalab-2.0",
+        "other-pd"
+      ]
+    },
+    "licence_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "licence_url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "geom": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 16000000,
+      "pattern": "^\\{\"type\":\"(Polygon|MultiPolygon)\",\"coordinates\":\\[.+\\]\\}$"
+    }
+  },
+  "required": [
+    "shape_id",
+    "iso_a3",
+    "boundary_id",
+    "boundary_year",
+    "source",
+    "source_url",
+    "licence",
+    "licence_title",
+    "licence_url",
+    "geom"
+  ]
+}
