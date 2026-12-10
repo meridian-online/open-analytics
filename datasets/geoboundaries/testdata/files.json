@@ -1,0 +1,14 @@
+[
+  {
+    "path": "gbOpen/AUS/ADM2/geoBoundaries-AUS-ADM2-metaData.json",
+    "bytes": 1567,
+    "sha256": "f1a3f073738066fd1cb761fc285efe67e42e9b717990777bcb2f36d3ded07603",
+    "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AUS/ADM2/geoBoundaries-AUS-ADM2-metaData.json"
+  },
+  {
+    "path": "gbOpen/AUS/ADM2/geoBoundaries-AUS-ADM2_simplified.geojson",
+    "bytes": 11066859,
+    "sha256": "04080958799c44af94945789db98f181b2e0911f2f1e5486de7d4efa4e14949a",
+    "url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AUS/ADM2/geoBoundaries-AUS-ADM2_simplified.geojson"
+  }
+]

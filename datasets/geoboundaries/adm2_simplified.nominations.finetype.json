@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "resources": {
+    "adm2_simplified": {
+      "shape_id": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "geoBoundaries' own id for the division (811477B26547766372806), the key. finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "iso_a3": {
+        "label": "geography.location.country_code",
+        "why": "The ISO 3166-1 alpha-3 code of the division's country. finetype reads it as country_code_alpha3; nominated as the iso_a3 columns of naturalearth's tables are, so it carries the same label as the columns it joins to."
+      },
+      "iso_3166_2": {
+        "label": "geography.location.region",
+        "why": "An ISO 3166-2 code (TD-BA, SC-01), labelled as naturalearth/states_provinces_10m labels its iso_3166_2, the same kind of code. finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "name": {
+        "label": "geography.location.region",
+        "why": "The division's name, a district, county or commune, labelled as naturalearth/states_provinces_10m labels the names of first-level divisions. finetype reads these names as cities at ADM2 and as free text at ADM3; nominated so both levels carry the label of what they name."
+      },
+      "division_type": {
+        "label": "representation.text.plain_text",
+        "why": "What the country calls its divisions at this level (Local Government Areas, Sub-Counties), free text of one or more words. finetype does not settle on a label (unknown at about 0.3)."
+      },
+      "boundary_id": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "geoBoundaries' id for the country's boundary file (AUS-ADM2-25037944). finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "boundary_year": {
+        "label": "datetime.component.year",
+        "why": "The year the boundary represents (2022). finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "source": {
+        "label": "representation.text.plain_text",
+        "why": "Who made the boundary (Australian Bureau of Statistics), free text naming one or more organisations. finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "source_url": {
+        "label": "technology.internet.url",
+        "why": "Where geoBoundaries took the boundary from, a URL. finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "licence": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "A licence identifier (CC-BY-4.0, other-pd) naming an entry of the descriptor's licenses[]. finetype reads the short list as an RNA sequence at ADM2 and as free text at ADM3; nominated as the identifier it is."
+      },
+      "licence_title": {
+        "label": "representation.text.plain_text",
+        "why": "The licence's name as geoBoundaries records it, free text. finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      },
+      "licence_url": {
+        "label": "technology.internet.url",
+        "why": "Where the source states its licence, a URL. finetype infers it at ADM3 and with low confidence (about 0.5) at ADM2; nominated so both levels carry it."
+      },
+      "geom": {
+        "label": "container.object.json",
+        "why": "The division's outline as GeoJSON text. finetype infers it already; nominated so that a sample that reads otherwise on a later build does not move it."
+      }
+    }
+  }
+}

@@ -1,0 +1,316 @@
+# The `geoboundaries` Protocol: the reproducible *definition* of how geoBoundaries'
+# simplified administrative divisions below the first level are ingested, as two tables:
+# the second-level divisions (geoboundaries/adm2_simplified) and the third-level
+# divisions (geoboundaries/adm3_simplified) of every country whose boundary at that level
+# is released under a licence that asks for attribution at most. `arc run` executes this
+# manifest; one Run → one version of each. See ./README.md.
+#
+# CONFIG ONLY, but for one script. The release's file manifest is fetched by http_fetch
+# and pinned by its SHA-256; the per-country files it lists (a metaData.json and a
+# simplified GeoJSON for each country and level, several hundred files) are fetched by
+# scripts/fetch_boundaries.py under uv@1, which checks each against the digest the
+# manifest gives, because no operator fetches a list of files. The SQL keys and checks
+# the divisions; the COPYs are parquet_export; datapackage_describe emits each
+# descriptor; finetype_validate gates each table; and stamp_descriptor writes each
+# published Parquet with its descriptor in the footer.
+#
+# ONE WRITER PER FILE. The exports and describes work on build/stage/; each table's
+# stamp step alone writes its published build/<table>.parquet and its
+# build/<table>.datapackage.json. Each table's descriptor inputs sit beside this file
+# under the same prefix (<table>.overrides.json, .nominations.finetype.json,
+# .schema.finetype.json).
+#
+# THE RELEASE. geoBoundaries publishes each formal release as an immutable snapshot with
+# a manifest, files.json, that gives every file's SHA-256. This Protocol reads release
+# 8.0 (snapshot 1c423398…), pinned by the manifest's own digest, so a new release is
+# taken by a person, who updates the URL, the digest and the descriptors together.
+#
+# THE LICENCES. Each boundary keeps the licence its source released it under.
+# licences.json maps each one to the identifier it publishes under, or to null where it
+# is not published: share-alike licences (ODbL, CC BY-SA) and licences not yet read. A
+# licence licences.json does not list fails the fetch.
+#
+# PUBLISH. The last step, `publish` (ducklake_write), writes the two tables into the
+# shared open lake as one snapshot. With all three R2 variables set, from .env or the
+# environment, EVERY `arc run` publishes into the live lake; `arc run --publish` only
+# makes a missing credential fail the run instead of publishing into build/lake/. For
+# local work keep .env absent and the variables unset. Keep the credential outside this
+# folder and export it for the publishing command only. Readers need DuckDB 2.0 or later.
+#
+# Produces: build/adm2_simplified.parquet  →  geoboundaries/adm2_simplified
+#           build/adm3_simplified.parquet  →  geoboundaries/adm3_simplified
+name: geoboundaries
+engine: duckdb
+# Kept in step with ../soc_2018, which pins the DuckDB that arc links (2.0), the writer of its published Parquet.
+engine_version: ">=2.0"
+db: build/geoboundaries.db
+# The R2 write credential, if a .env is present (see .env.example); the process environment also counts.
+dotenv: [.env]
+
+defaults:
+  retry:
+    max_attempts: 3
+    backoff_sec: 2.0
+
+steps:
+  # ── Fetch: release 8.0's file manifest, each file's path, size, SHA-256 and URL ──
+  - name: fetch_manifest
+    op: http_fetch@1
+    with:
+      url: https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/files.json
+      out: build/geoboundaries/files.json
+      sha256: 1c8c6d2950c745845a5829e0e2be829898f9bbcc1f311ae11c39ed0720ac5cee
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  # ── Fetch: each country's ADM2 and ADM3 metadata, and the simplified shapes of each
+  # one licences.json publishes, every file checked against the manifest's digest ──
+  # Its sha256 is the script's; editing the script means editing this digest too, and
+  # arc refuses the step until they agree. build/geoboundaries/cache keeps each file by
+  # its digest, so a second run fetches nothing it already holds.
+  - name: fetch_boundaries
+    op: uv@1
+    with:
+      script: scripts/fetch_boundaries.py
+      sha256: 742d43df4270662c34dec872aa18536809c6f1f4c6b24fe2f637dd7843a9666b
+      args: [build/geoboundaries/files.json, licences.json, build/geoboundaries/cache, build/geoboundaries/boundaries.json, build/geoboundaries/shapes.json]
+      reads: [build/geoboundaries/files.json, licences.json]
+      produces: [build/geoboundaries/boundaries.json, build/geoboundaries/shapes.json]
+
+  # ── Load: one row per country file and level, and one row per division, keyed on
+  # shape_id ──
+  # Fails the run on a licence that disagrees with licences.json, a repeated country
+  # file, a missing or repeated shape_id, a division of no published country file, or a
+  # shape that is missing or not a polygon. See the model's header.
+  - name: load
+    sql: models/load.sql
+    depends_on: [build/geoboundaries/boundaries.json, build/geoboundaries/shapes.json, licences.json]
+    produces: [gb_licences, gb_boundaries, gb_divisions]
+
+  # ── Build: one table per level, with each division's outline as GeoJSON text ──
+  - name: divisions
+    sql: models/divisions.sql
+    produces: [adm2_simplified_out, adm3_simplified_out]
+
+  # ── Export: write the Parquet the later steps read ──────────────────────────────
+  # Each order_by is the table's primary key, a total order → reproducible bytes.
+  - name: export_adm2_simplified
+    op: parquet_export@1
+    with:
+      input: adm2_simplified_out
+      dest: build/stage/adm2_simplified.parquet
+      compression: zstd
+      order_by: "shape_id"
+  - name: export_adm3_simplified
+    op: parquet_export@1
+    with:
+      input: adm3_simplified_out
+      dest: build/stage/adm3_simplified.parquet
+      compression: zstd
+      order_by: "shape_id"
+  # ── Describe: EMIT each descriptor from its built Parquet ───────────────────────
+  - name: describe_adm2_simplified
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/adm2_simplified.parquet
+      overrides: adm2_simplified.overrides.json
+      nominations: adm2_simplified.nominations.finetype.json
+      out: build/stage/adm2_simplified.described.json
+  - name: describe_adm3_simplified
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/adm3_simplified.parquet
+      overrides: adm3_simplified.overrides.json
+      nominations: adm3_simplified.nominations.finetype.json
+      out: build/stage/adm3_simplified.described.json
+  # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
+  - name: validate_adm2_simplified
+    op: finetype_validate@1
+    with:
+      parquet: build/stage/adm2_simplified.parquet
+      schema: adm2_simplified.schema.finetype.json
+  - name: validate_adm3_simplified
+    op: finetype_validate@1
+    with:
+      parquet: build/stage/adm3_simplified.parquet
+      schema: adm3_simplified.schema.finetype.json
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # The repository commits no descriptor: the lake's meta.descriptors holds the one
+  # stored copy, and lake_descriptor completes it into a table's full descriptor. `out`
+  # is each table's, which the stamp reads to keep the lake's `created`; a table the
+  # lake does not hold yet is a first publish, and `out` is left unwritten. `all`, on
+  # the first, is every table's, which the label check before publish compares this
+  # build against. It reads the public catalogue with no credential, so arc runs it on
+  # every run, and `arc test` fixtures its files by name.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: geoboundaries.adm2_simplified
+      out: build/published/geoboundaries.adm2_simplified.datapackage.json
+      all: build/lake_descriptors.json
+
+  - name: emit_adm3_simplified
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: geoboundaries.adm3_simplified
+      out: build/published/geoboundaries.adm3_simplified.datapackage.json
+
+  # ── Self-describe: write each published Parquet with its descriptor inside ──────
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `carry_created_from`
+  # keeps the `created` the lake's copy states when the file is the object the lake
+  # already serves; anything else, a first publish included, takes the one `describe`
+  # wrote.
+  - name: stamp_adm2_simplified
+    op: parquet_export@1
+    with:
+      input: adm2_simplified_out
+      dest: build/adm2_simplified.parquet
+      compression: zstd
+      order_by: shape_id
+      descriptor: build/stage/adm2_simplified.described.json
+      descriptor_out: build/adm2_simplified.datapackage.json
+      carry_created_from: build/published/geoboundaries.adm2_simplified.datapackage.json
+  - name: stamp_adm3_simplified
+    op: parquet_export@1
+    with:
+      input: adm3_simplified_out
+      dest: build/adm3_simplified.parquet
+      compression: zstd
+      order_by: shape_id
+      descriptor: build/stage/adm3_simplified.described.json
+      descriptor_out: build/adm3_simplified.datapackage.json
+      carry_created_from: build/published/geoboundaries.adm3_simplified.datapackage.json
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
+  # Holds each built descriptor to the Frictionless reference implementation and to
+  # the licence and licence-notice rules (with datasets/licence-notices.json), and
+  # each table's licences to the licences its rows carry. Strict label agreement holds
+  # each per-table descriptor, as a package named by its table, against the open lake
+  # bundle (with datasets/label-agreement.json).
+  - name: validate_descriptor_adm2_simplified
+    op: frictionless_validate@1
+    with:
+      descriptor: build/adm2_simplified.datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+  - name: validate_descriptor_adm3_simplified
+    op: frictionless_validate@1
+    with:
+      descriptor: build/adm3_simplified.datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+  - name: check_inputs_licence
+    sql: models/check_inputs_licence.sql
+    depends_on:
+      - build/adm2_simplified.datapackage.json
+      - build/adm3_simplified.datapackage.json
+      - ../../datasets/licence-notices.json
+    produces: [contract_licence_descriptors, contract_licence_notices, gb_descriptor_licences]
+
+  - name: check_licence_identifier
+    check: ../../contracts/licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: ../../contracts/licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: ../../contracts/licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: ../../contracts/licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_row_licences
+    check: models/check_row_licences.sql
+    depends_on: [gb_descriptor_licences, adm2_simplified_out, adm3_simplified_out]
+    risk: a division publishes under a licence its table's descriptor does not carry the notice for, or a descriptor names a licence no row is under
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/adm2_simplified.datapackage.json
+      - build/adm3_simplified.datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
+
+  # ── Row count: hold each published table to the last successful run's size ─────
+  # See contracts/README.md. It reads only `measures` and `measure_history`, which
+  # arc's ordering rule does not see, so it sits here, before the publish, by hand.
+  - name: measure_published_rows
+    measure: measures/published_rows.sql
+    depends_on: [adm2_simplified_out, adm3_simplified_out]
+
+  - name: check_row_count_bound
+    check: ../../contracts/row_count/within_bound.sql
+    depends_on: [adm2_simplified_out, adm3_simplified_out]
+    risk: a table publishes with a row count more than 10% from the last successful run's, from a truncated or doubled source
+
+  # ── Publish: the two tables into the open lake, one snapshot ──────────────────
+  # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
+  # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`
+  # fails instead.
+  - name: publish
+    op: ducklake_write@1
+    with:
+      public_base: https://openlake.meridian.online/
+      catalog: catalog/open.ducklake
+      data_path: lake/
+      runs: runs/
+      manifest: manifest.json
+      local_catalog: build/lake/open.ducklake
+      # on_descriptor_change: fail refuses the publish, writing nothing, when a field's FineType
+      # label moved against the descriptor the lake holds and the field is not nominated;
+      # every other difference is reported.
+      tables:
+        - table: geoboundaries.adm2_simplified
+          from: build/adm2_simplified.parquet
+          descriptor: build/adm2_simplified.datapackage.json
+          on_descriptor_change: fail
+          readable_copy: geoboundaries/adm2_simplified.parquet
+        - table: geoboundaries.adm3_simplified
+          from: build/adm3_simplified.parquet
+          descriptor: build/adm3_simplified.datapackage.json
+          on_descriptor_change: fail
+          readable_copy: geoboundaries/adm3_simplified.parquet
+      credential:
+        type: r2
+        bucket: meridian-open
+        env:
+          key_id: R2_ACCESS_KEY_ID
+          secret: R2_SECRET_ACCESS_KEY
+          account_id: R2_ACCOUNT_ID

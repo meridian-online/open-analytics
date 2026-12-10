@@ -1,0 +1,229 @@
+# The geoboundaries Protocol's tests, run by `arc test` from this folder.
+#
+# Fixtures in testdata/ (see testdata/README.md): rows cut from geoBoundaries release 8.0
+# as scripts/fetch_boundaries.py writes them, standing in for its two files: 25 country
+# files (16 at ADM2, 9 at ADM3), three of them not published (Austria at both levels,
+# share-alike, and Oman at ADM2, a permission given to geoBoundaries), and 47 divisions,
+# at least one under every licence each table publishes. The fetch script itself is not
+# run: it reads the network. The refusals break those two files.
+#
+# The stamp steps' outputs are fixtured with the descriptors a full build's describe
+# steps wrote, so each describe runs for real on the fixture's rows and the licence and
+# label checks read the full descriptors; the last test fixtures the describe steps
+# instead, so the stamps run for real.
+
+- name: the fixture keys every division and keeps its country's source and licence
+  risk: geoBoundaries' divisions publish with a broken key, a share-alike country, a licence the descriptor carries no notice for, a malformed ISO code or a URL that is not one
+  fixtures: &fixtures
+    build/adm2_simplified.datapackage.json: testdata/adm2_simplified.described.json
+    build/adm2_simplified.parquet: testdata/adm2_simplified.described.json
+    build/adm3_simplified.datapackage.json: testdata/adm3_simplified.described.json
+    build/adm3_simplified.parquet: testdata/adm3_simplified.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/geoboundaries.adm2_simplified.datapackage.json: testdata/published/geoboundaries.adm2_simplified.datapackage.json
+    build/published/geoboundaries.adm3_simplified.datapackage.json: testdata/published/geoboundaries.adm3_simplified.datapackage.json
+    fetch_manifest: testdata/files.json
+    build/geoboundaries/boundaries.json: testdata/boundaries.json
+    build/geoboundaries/shapes.json: testdata/shapes.json
+  checks:
+    # 30 divisions of 14 countries at ADM2 and 17 of 8 at ADM3, each shape_id once.
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT iso_a3) AS c FROM adm2_simplified_out) WHERE n <> 30 OR c <> 14
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT iso_a3) AS c FROM adm3_simplified_out) WHERE n <> 17 OR c <> 8
+    - SELECT shape_id, count(*) FROM adm2_simplified_out GROUP BY shape_id HAVING count(*) > 1
+    - SELECT shape_id, count(*) FROM adm3_simplified_out GROUP BY shape_id HAVING count(*) > 1
+    # No country whose licence is not published: Austria (share-alike) and Oman (direct permission).
+    - SELECT iso_a3 FROM adm2_simplified_out WHERE iso_a3 IN ('AUT', 'OMN')
+    - SELECT iso_a3 FROM adm3_simplified_out WHERE iso_a3 = 'AUT'
+    # Each country's licence, as licences.json gives its boundaryLicense.
+    - >-
+      SELECT * FROM (VALUES
+        ('ALB', 'CC-BY-2.5'), ('ITA', 'CC-BY-3.0'), ('KEN', 'CC-BY-3.0-IGO'), ('AUS', 'CC-BY-4.0'),
+        ('SWE', 'CC0-1.0'), ('DEU', 'DL-DE-BY-2.0'), ('CAN', 'OGL-Canada-2.0'), ('GBR', 'OGL-UK-3.0'),
+        ('CHN', 'PDDL-1.0'), ('FRA', 'etalab-2.0'), ('USA', 'other-pd')) v(a3, lic)
+      WHERE NOT EXISTS (SELECT 1 FROM adm2_simplified_out d WHERE d.iso_a3 = v.a3 AND d.licence = v.lic)
+         OR EXISTS (SELECT 1 FROM adm2_simplified_out d WHERE d.iso_a3 = v.a3 AND d.licence <> v.lic)
+    - >-
+      SELECT * FROM (VALUES ('SWE', 'other-pd'), ('KEN', 'CC-BY-4.0'), ('CIV', 'CC-BY-3.0-IGO')) v(a3, lic)
+      WHERE NOT EXISTS (SELECT 1 FROM adm3_simplified_out d WHERE d.iso_a3 = v.a3 AND d.licence = v.lic)
+    # Chad's departments keep the code of the province that holds them; codes not in
+    # ISO's shape (None, blank) are NULL.
+    - >-
+      SELECT * FROM (VALUES ('42740310B56181438696797', 'TD-BA'), ('42740310B97258931530987', 'TD-BA'),
+        ('25037944B37494903355321', NULL)) v(id, iso)
+      WHERE NOT EXISTS (SELECT 1 FROM adm2_simplified_out d WHERE d.shape_id = v.id AND d.iso_3166_2 IS NOT DISTINCT FROM v.iso)
+    - SELECT shape_id, iso_3166_2 FROM adm2_simplified_out WHERE iso_3166_2 IS NOT NULL AND iso_a3 <> 'TCD'
+    # The first web address of a record: after "Data:" for Micronesia, the first of two
+    # for Sweden, and NULL for Côte d'Ivoire's ADM3 licence, whose record holds none.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM adm2_simplified_out WHERE iso_a3 = 'FSM'
+        AND licence_url = 'https://data.humdata.org/dataset/fsm-2010-administrative-level-0-2-boundaries')
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM adm2_simplified_out WHERE iso_a3 = 'SWE'
+        AND source_url = 'https://commons.wikimedia.org/wiki/File:2017_Sweden_population_density_per_municipality-sv.svg')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM adm3_simplified_out WHERE iso_a3 = 'CIV' AND licence_url IS NULL)
+    - SELECT shape_id, source_url, licence_url FROM adm2_simplified_out WHERE NOT regexp_full_match(source_url, 'https?://\S+') OR NOT regexp_full_match(licence_url, 'https?://\S+')
+    # The unnamed division of China is kept, and its names, years and sources come through.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM adm2_simplified_out
+        WHERE shape_id = '17275852B34966799109471' AND name IS NULL AND division_type = 'County Level' AND boundary_year = 2017)
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM adm2_simplified_out
+        WHERE shape_id = '25037944B88199537818715' AND name = 'Peppermint Grove' AND source = 'Australian Bureau of Statistics'
+          AND boundary_id = 'AUS-ADM2-25037944' AND division_type = 'Local Government Areas')
+    # Every outline is a GeoJSON Polygon or MultiPolygon, and the MultiPolygons stay so.
+    - SELECT shape_id FROM adm2_simplified_out WHERE coalesce(json_extract_string(geom, '$.type'), '') NOT IN ('Polygon', 'MultiPolygon')
+    - SELECT shape_id FROM adm3_simplified_out WHERE coalesce(json_extract_string(geom, '$.type'), '') NOT IN ('Polygon', 'MultiPolygon')
+    - >-
+      SELECT 1 WHERE (SELECT count(*) FROM adm2_simplified_out WHERE json_extract_string(geom, '$.type') = 'MultiPolygon') <> 3
+        OR (SELECT count(*) FROM adm3_simplified_out WHERE json_extract_string(geom, '$.type') = 'MultiPolygon') <> 2
+
+- name: a licence licences.json does not list is refused
+  risk: a boundary under a licence no one has read publishes
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/boundaries.json:
+      - >-
+        UPDATE fixture SET boundaryLicense = 'Creative Commons Attribution 5.0' WHERE boundaryISO = 'AUS'
+  expect:
+    fails_with: "geoBoundaries licence not in licences.json: Creative Commons Attribution 5.0"
+
+- name: a licence that disagrees with licences.json is refused
+  risk: a share-alike boundary fetched under an old reading of licences.json publishes as attribution-only
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/boundaries.json:
+      - >-
+        UPDATE fixture SET licence = 'CC-BY-4.0' WHERE boundaryISO = 'AUT' AND level = 'ADM2'
+  expect:
+    fails_with: "licences.json now gives"
+
+- name: a division of a country that is not published is refused
+  risk: the shapes of a share-alike country reach the table
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        INSERT INTO fixture SELECT * REPLACE ('AUT-ADM2-14549572' AS boundaryID, '1B1' AS shapeID, 'AUT' AS shapeGroup) FROM fixture WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "whose licence is not published"
+
+- name: a division of no country file is refused
+  risk: a division whose country file was never fetched publishes with no source or licence
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        INSERT INTO fixture SELECT * REPLACE ('AUT-ADM2-00000000' AS boundaryID, '1B1' AS shapeID, 'AUT' AS shapeGroup) FROM fixture WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "which is no country file at ADM2"
+- name: a repeated shape_id is refused
+  risk: two divisions publish under one key and a join doubles them
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        INSERT INTO fixture SELECT * REPLACE ('Somewhere' AS shapeName) FROM fixture WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "geoBoundaries shapeID repeated at ADM2: 25037944B88199537818715"
+
+- name: a division with no shapeID is refused
+  risk: a division publishes with no key
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        UPDATE fixture SET shapeID = '' WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "geoBoundaries division without a shapeID"
+
+- name: a shape that is not a polygon is refused
+  risk: a point or line publishes as a division's outline and a choropleth draws nothing
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        UPDATE fixture SET geometry = '{"type":"Point","coordinates":[115.8,-32.0]}' WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "geoBoundaries division with no Polygon or MultiPolygon shape: 25037944B88199537818715"
+
+- name: a shape with no geometry type is refused
+  risk: a GeoJSON object with no type passes the load's shape check, since its type reads as NULL
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        UPDATE fixture SET geometry = '{"coordinates":[[[115.8,-32.0],[115.9,-32.0],[115.8,-32.1],[115.8,-32.0]]]}' WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "geoBoundaries division with no Polygon or MultiPolygon shape: 25037944B88199537818715"
+
+- name: a division filed under another country is refused
+  risk: a division publishes under the wrong country's code
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        UPDATE fixture SET shapeGroup = 'NZL' WHERE shapeID = '25037944B88199537818715'
+  expect:
+    fails_with: "is NZL ADM2 in the file of AUS ADM2"
+
+- name: a country file repeated at one level is refused
+  risk: a country's divisions publish twice, from two of its boundary files
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/boundaries.json:
+      - >-
+        INSERT INTO fixture SELECT * REPLACE ('AUS-ADM2-00000001' AS boundaryID) FROM fixture WHERE boundaryISO = 'AUS'
+  expect:
+    fails_with: "geoBoundaries country file repeated: AUS ADM2"
+
+- name: a published boundary with no source is refused
+  risk: a division publishes under an attribution licence with no one to attribute
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/boundaries.json:
+      - >-
+        UPDATE fixture SET boundarySource = '' WHERE boundaryISO = 'AUS'
+  expect:
+    fails_with: "names no source to attribute"
+
+- name: a boundary for a range of years is refused
+  risk: boundary_year cannot be read and the run fails without saying why
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/boundaries.json:
+      - >-
+        UPDATE fixture SET boundaryYearRepresented = '2019 TO 2022' WHERE boundaryISO = 'AUS'
+  expect:
+    fails_with: "represents 2019 TO 2022, not one year"
+
+- name: a licence the descriptor names but no row is under is refused
+  risk: a table's descriptor carries a licence notice that does not match its rows
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/shapes.json:
+      - >-
+        DELETE FROM fixture WHERE boundaryID LIKE 'CAN-%'
+  expect:
+    fails_with: "check_row_licences"
+
+- name: a division under a licence its table's descriptor carries no notice for is refused
+  risk: rows publish under a licence whose notice the descriptor lacks. The describe step's enum on licence refuses them first; check_row_licences and the drift contract's enum stand behind it
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/boundaries.json:
+      - >-
+        UPDATE fixture SET boundaryLicense = 'Creative Commons Attribution 2.5 Generic', licence = 'CC-BY-2.5' WHERE boundaryISO = 'ITA' AND level = 'ADM3'
+  expect:
+    fails_with: "does not hold over the data"
+
+- name: a build carrying the lake's descriptors passes the check before publish
+  risk: a build whose descriptors agree with the lake is refused by its own stamp, Frictionless, licence or label-agreement steps, and nothing can publish
+  fixtures:
+    describe_adm2_simplified: testdata/adm2_simplified.described.json
+    describe_adm3_simplified: testdata/adm3_simplified.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/geoboundaries.adm2_simplified.datapackage.json: testdata/published/geoboundaries.adm2_simplified.datapackage.json
+    build/published/geoboundaries.adm3_simplified.datapackage.json: testdata/published/geoboundaries.adm3_simplified.datapackage.json
+    fetch_manifest: testdata/files.json
+    build/geoboundaries/boundaries.json: testdata/boundaries.json
+    build/geoboundaries/shapes.json: testdata/shapes.json
