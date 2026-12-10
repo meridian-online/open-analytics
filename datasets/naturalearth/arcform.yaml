@@ -3,7 +3,7 @@
 # with their shapes at 1:110m (naturalearth/countries_110m), at 1:50m
 # (naturalearth/countries_50m) and at 1:10m (naturalearth/countries_10m), the land's
 # polygons at 1:50m (naturalearth/land_50m), the states and provinces at 1:10m
-# (naturalearth/states_provinces_10m), and the spellings of the 1:110m countries' names
+# (naturalearth/states_provinces_10m), and the spellings of the 1:50m countries' names
 # and codes, each folded to a key that means one country (naturalearth/country_names).
 # `arc run` executes this manifest; one Run → one version of each. See ./README.md.
 #
@@ -618,6 +618,10 @@ steps:
     check: ../../contracts/row_count/within_bound.sql
     depends_on: [countries_110m_out, countries_50m_out, countries_10m_out, land_50m_out, states_provinces_10m_out, country_names_out]
     risk: a table publishes with a row count more than 10% from the last successful run's, from a truncated or doubled source
+    # For one publish only: country_names now covers the 242 countries of 1:50m, not the
+    # 177 of 1:110m, so it moves from 3,875 rows to 5,330 (+38%), a move checked by hand.
+    # Take this line out once that publish has run (contracts/README.md, "Accepting a real move").
+    severity: warn
 
   # ── Publish: the six tables into the open lake, one snapshot ──────────────────
   # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
