@@ -108,16 +108,10 @@ def main(manifest_path, licences_path, cache, boundaries_out, shapes_out):
         return line({**meta, "level": level, "licence": licence}), rows
 
     boundaries, shapes = [], []
-    pool = ThreadPoolExecutor(WORKERS)
-    try:
+    with ThreadPoolExecutor(WORKERS) as pool:
         for meta_line, rows in pool.map(boundary, files):
             boundaries.append(meta_line)
             shapes.extend(rows)
-    except BaseException:
-        # Fail fast: drop the files still queued rather than fetch them all first.
-        pool.shutdown(wait=True, cancel_futures=True)
-        raise
-    pool.shutdown(wait=True)
 
     for out, rows in ((boundaries_out, boundaries), (shapes_out, shapes)):
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
