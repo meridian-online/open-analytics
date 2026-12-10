@@ -17,7 +17,7 @@ Synthetic ESRI Shapefile zips built with DuckDB's `spatial` extension for `arc t
 - `ne_50m_land_no_zoom.zip`: two land polygons, the second with no `min_zoom`.
 - `ne_110m_repeated_key.zip`, `ne_50m_repeated_key.zip`: duplicate `FRA` key refusal fixtures.
 - `ne_110m_no_key.zip`: country with `-99` across all code columns.
-- `ne_110m_missing_usa.zip`: omits `USA` so shipped `aliases.csv` triggers the unknown-country alias refusal.
+- `ne_50m_missing_usa.zip`: the 1:50m fixture without `USA` (13 rows), so shipped `aliases.csv` triggers the unknown-country alias refusal.
 
 - `published/<schema.table>.datapackage.json`: stand in for the lake steps' `out` files, the finished descriptors the stamp steps carry `created` from. Each is a placeholder naming its one resource with no `hash` or `created`: `parquet_export` needs a descriptor with a resource there, and one without either carries nothing, so each stamp keeps the `created` that `describe` wrote.
 - `lake_descriptors.json`: stands in for `emit_descriptors`' `all`, the bundle of every table the lake holds, table name to descriptor, which the label check before publish compares this build against. It is the same bundle as `../../ourairports/testdata/lake_descriptors.json`. None of its tables can go: `datasets/label-agreement.json` pins values from every one of them, and a pinned value that goes missing is a stale reason, which fails the check.
