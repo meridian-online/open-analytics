@@ -35,14 +35,14 @@ All 44 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 4 | `build_sec_entities` | `sql: models/sec_entities.sql` |
 | 5 | `export_sec_entities` | `op: parquet_export@1` |
 | 6 | `fetch_gleif_sec_registrations` | `op: dlt@1` |
-| 7 | `fetch_ncen_2026q2` | `op: http_fetch@1` |
-| 8 | `extract_ncen_2026q2` | `op: archive_extract@1` |
-| 9 | `fetch_ncen_2026q1` | `op: http_fetch@1` |
-| 10 | `extract_ncen_2026q1` | `op: archive_extract@1` |
-| 11 | `fetch_ncen_2025q4` | `op: http_fetch@1` |
-| 12 | `extract_ncen_2025q4` | `op: archive_extract@1` |
-| 13 | `fetch_ncen_2025q3` | `op: http_fetch@1` |
-| 14 | `extract_ncen_2025q3` | `op: archive_extract@1` |
+| 7 | `fetch_ncen_2026q3` | `op: http_fetch@1` |
+| 8 | `extract_ncen_2026q3` | `op: archive_extract@1` |
+| 9 | `fetch_ncen_2026q2` | `op: http_fetch@1` |
+| 10 | `extract_ncen_2026q2` | `op: archive_extract@1` |
+| 11 | `fetch_ncen_2026q1` | `op: http_fetch@1` |
+| 12 | `extract_ncen_2026q1` | `op: archive_extract@1` |
+| 13 | `fetch_ncen_2025q4` | `op: http_fetch@1` |
+| 14 | `extract_ncen_2025q4` | `op: archive_extract@1` |
 | 15 | `load` | `sql: models/load.sql` |
 | 16 | `splink_inputs` | `sql: models/splink_inputs.sql` |
 | 17 | `score_pairs` | `op: splink@1` |
@@ -311,13 +311,13 @@ The last step publishes `library.edgar_lei` into the open lake (<https://openlak
 
 This package declares no `schema.foreignKeys`. A Data Package foreign key asserts
 that **every** value on the left exists on the right, and neither relationship this
-crosswalk carries satisfies that against the published bytes: `edgar` is a
-ticker/exchange listing rather than the CIK universe, so most SEC-side keys have no
-row there and it holds CIKs the crosswalk does not; and a small tail of rows here
-carry an LEI that is not in the GLEIF object this descriptor names, among them fund
-series GLEIF registered after that object was fetched, named from their registration
-record (see step 6). Declaring either
-as a foreign key would advertise a guarantee the data does not keep.
+crosswalk carries can promise that of every build: `edgar` is a ticker/exchange
+listing rather than the CIK universe, so most SEC-side keys have no row there and it
+holds CIKs the crosswalk does not; and while a build normally resolves every edge to
+a row of the GLEIF object this descriptor names, an edge can carry an LEI that object
+does not hold yet (a fund series GLEIF registered after the object was fetched, named
+from its registration record, see step 6) or that a later GLEIF republish lacks.
+Declaring either as a foreign key would advertise a guarantee the data does not keep.
 
 What is true is stated instead, at the package root under **`x-joins`**: the
 columns, the referenced package, the row subset each join applies to, whether the

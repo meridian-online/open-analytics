@@ -44,8 +44,9 @@
       "description": "Scheme of the SEC identifier held in `key`, and the discriminator that says how to read that column. This snapshot carries two: cik (an EDGAR Central Index Key, rendered as decimal digits) and series (an SEC fund identifier, a letter prefix followed by digits). A third scheme, class (fund share class), is producible by the pipeline but is absent from this snapshot."
     },
     "key": {
-      "description": "The SEC-side identifier this edge is keyed on, read according to `key_type`: for cik rows an EDGAR Central Index Key in decimal digits with no leading zeros; for series rows an SEC fund identifier \u2014 an uppercase letter prefix followed by digits (S\u2026, CEF\u2026). Text, not a number: the two schemes share one column, so the pattern above is their union and no arithmetic type describes it. To join it to `edgar.cik`, render that integer column as text \u2014 see `x-joins`.",
+      "description": "The SEC-side identifier this edge is keyed on, read according to `key_type`: for cik rows an EDGAR Central Index Key in decimal digits with no leading zeros; for series rows an SEC fund identifier \u2014 an uppercase letter prefix followed by digits (S\u2026, CEF\u2026). Text, not a number: the two schemes share one column, so the pattern above is their union and no arithmetic type describes it. To join it to `edgar.cik`, render that integer column as text \u2014 see `x-joins`. finetype labels the column representation.numeric.integer_number, whose display block would group a number's digits in thousands; `x-finetype-display` is empty here because an identifier is shown as written, and the series values are not numbers.",
       "type": "string",
+      "x-finetype-display": {},
       "constraints": {
         "minLength": 4,
         "maxLength": 10,
@@ -102,7 +103,7 @@
     "lei"
   ],
   "x-joins": {
-    "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither of these joins satisfies that against the published bytes — see each `cardinality`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record alongside the input asset hashes) and guarded by `check_join_edgar` and `check_join_gleif`.",
+    "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither join can promise that of every build: the `edgar` join is partial by design, and the `gleif` join, though a build normally resolves every edge, can refer to an LEI the GLEIF object does not hold yet (a fund series named from its SEC registration record) or that a later GLEIF republish lacks — see each `cardinality`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record alongside the input asset hashes) and guarded by `check_join_edgar` and `check_join_gleif`.",
     "joins": [
       {
         "cardinality": "Not a foreign key: most left rows have no match because `edgar` is a ticker/exchange listing rather than the CIK universe, and `edgar` also holds keys this crosswalk does not carry. Coverage is recorded in the Run record by `measure_joins`.",
@@ -126,7 +127,7 @@
         }
       },
       {
-        "cardinality": "Not declared as a foreign key: while edges normally resolve to a row in the GLEIF snapshot, an edge built against an earlier GLEIF release can temporarily refer to an LEI absent from a republished GLEIF snapshot. Coverage is recorded in the Run record by `measure_joins` \u2014 see `verifiedBy` below.",
+        "cardinality": "Not declared as a foreign key: while edges normally resolve to a row in the GLEIF snapshot, an edge can refer to an LEI the GLEIF snapshot does not hold yet (a fund series named from GLEIF's SEC registration record), and one built against an earlier GLEIF release can refer to an LEI absent from a republished GLEIF snapshot. Coverage is recorded in the Run record by `measure_joins` \u2014 see `verifiedBy` below.",
         "compareAs": "exact",
         "description": "GLEIF-side identity: the LEI each edge resolved to. Join `lei` to `gleif.lei` directly \u2014 both sides are text and no rendering is involved.",
         "evidence": {

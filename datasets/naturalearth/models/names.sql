@@ -1,6 +1,8 @@
 -- The country_names table: one row per spelling of a country's name or code, folded to
 -- a key (lower-cased, trimmed and accent-stripped, `strip_accents(lower(trim(x)))`), and
 -- the iso_a3 it means. A reader folds its own column the same way and joins on name_key.
+-- The countries are the 1:50m ones (ne_countries_50m), which hold every 1:110m country
+-- under the same iso_a3 and 65 more, so a key reaches countries_50m and countries_110m.
 --
 -- Each spelling comes from a source, and the sources are ranked:
 --   0  aliases.csv, the spellings Meridian adds with a reason (usa, uk, rsa, eire);
@@ -26,7 +28,7 @@ SELECT
   CASE
     WHEN coalesce(trim(a.alias), '') = '' OR coalesce(trim(a.iso_a3), '') = ''
       THEN error('aliases.csv: a row has no alias or no iso_a3: ' || coalesce(a.alias, '') || ',' || coalesce(a.iso_a3, ''))
-    WHEN a.iso_a3 NOT IN (SELECT iso_a3 FROM ne_countries)
+    WHEN a.iso_a3 NOT IN (SELECT iso_a3 FROM ne_countries_50m)
       THEN error('aliases.csv: ' || a.alias || ' names ' || a.iso_a3 || ', which is not a Natural Earth country')
     WHEN coalesce(trim(a.reason), '') = ''
       THEN error('aliases.csv: ' || a.alias || ' has no reason')
@@ -41,7 +43,7 @@ CREATE OR REPLACE TABLE ne_spellings AS
 SELECT alias AS spelling, iso_a3, 0 AS rank, 'aliases.csv' AS source FROM ne_aliases
 UNION ALL
 SELECT s.spelling, c.iso_a3, s.rank, s.source
-FROM ne_countries AS c,
+FROM ne_countries_50m AS c,
 LATERAL (VALUES
   (c.iso_a3, 1, 'iso_a3'), (c.iso_a2, 1, 'iso_a2'),
   (c.NAME, 1, 'NAME'), (c.NAME_LONG, 1, 'NAME_LONG'), (c.FORMAL_EN, 1, 'FORMAL_EN'),

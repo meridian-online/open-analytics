@@ -20,7 +20,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
@@ -94,7 +94,7 @@
     - >-
       SELECT * FROM ons_release
       WHERE code_list_release IS DISTINCT FROM '2020/2026-08-27'
-         OR index_release IS DISTINCT FROM 'v14/2026-08-27/v3'
+         OR index_release IS DISTINCT FROM 'v14/2026-08-27/v4'
          OR crosswalk_release IS DISTINCT FROM '2021-07'
     - SELECT * FROM (SELECT count(*) AS n FROM ons_groups) WHERE n <> 103
     - SELECT * FROM (SELECT count(*) AS n FROM ons_index) WHERE n <> 188
@@ -115,7 +115,7 @@
     - >-
       SELECT t.entry_id FROM soc_2020_titles_out t LEFT JOIN soc_2020_out c ON c.code = t.code
       WHERE t.code_description IS DISTINCT FROM c.description
-         OR t.release IS DISTINCT FROM 'v14/2026-08-27/v3'
+         OR t.release IS DISTINCT FROM 'v14/2026-08-27/v4'
          OR t.text_source IS DISTINCT FROM 'ons'
          OR t.corpus IS DISTINCT FROM lower(strip_accents(regexp_replace(concat_ws(' ', t.title, t.additional_qualifier, t.industry_qualifier), '\s+', ' ', 'g')))
     # Crosswalk: bases carried on pairs, zero-share pair (1116, 1111) kept, no Total sample rows.
@@ -213,7 +213,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1_new_date.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index_new_date.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship_new_month.arcmeta
@@ -238,7 +238,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index_no_rev.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
@@ -259,7 +259,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index_v2.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
@@ -281,7 +281,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1_no_date.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
@@ -302,7 +302,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index_no_date.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
@@ -323,7 +323,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship_no_month.arcmeta
@@ -344,7 +344,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/empty.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
@@ -365,7 +365,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/empty.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta
@@ -386,7 +386,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/empty.arcmeta
@@ -609,7 +609,7 @@
     build/published/ons.soc_2010_to_2020.datapackage.json: testdata/published/ons.soc_2010_to_2020.datapackage.json
     build/ons/volume1.xlsx: testdata/soc2020volume1structureanddescriptionofunitgroupsexcel20260827.xlsx
     build/ons/volume1.xlsx.arcmeta: testdata/volume1.arcmeta
-    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v3.xlsx
+    build/ons/coding_index.xlsx: testdata/soc2020volume2thecodingindexexcel20260827v4.xlsx
     build/ons/coding_index.xlsx.arcmeta: testdata/coding_index.arcmeta
     build/ons/relationship_2010_2020.xlsx: testdata/soc2010soc2020relationshiptablesjuly2021.xlsx
     build/ons/relationship_2010_2020.xlsx.arcmeta: testdata/relationship.arcmeta

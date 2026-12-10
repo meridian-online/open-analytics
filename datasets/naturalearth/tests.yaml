@@ -114,13 +114,15 @@
     - >-
       SELECT adm1_code FROM states_provinces_10m_out
       WHERE json_extract_string(geom, '$.type') IS DISTINCT FROM CASE WHEN adm1_code = 'USA-3521' THEN 'MultiPolygon' ELSE 'Polygon' END
-    # Name keys resolve at their strongest source (including aliases.csv).
+    # Name keys resolve at their strongest source (including aliases.csv), and reach the
+    # countries only the 1:50m scale draws (AUS, IOA, ATC).
     - >-
       SELECT * FROM (VALUES
         ('france', 'FRA'), ('frankreich', 'FRA'), ('ao', 'AGO'), ('osterreich', 'AUT'),
         ('cote d''ivoire', 'CIV'), ('uk', 'GBR'), ('united kingdom', 'GBR'),
         ('kos', 'KOS'), ('xk', 'KOS'), ('new caledonia', 'NCL'),
-        ('usa', 'USA'), ('rsa', 'ZAF'), ('eire', 'IRL')) v(nk, a3)
+        ('usa', 'USA'), ('rsa', 'ZAF'), ('eire', 'IRL'),
+        ('australia', 'AUS'), ('indian ocean ter.', 'IOA'), ('ashmore and cartier is.', 'ATC')) v(nk, a3)
       WHERE NOT EXISTS (
         SELECT 1 FROM country_names_out n WHERE n.name_key = v.nk AND n.iso_a3 = v.a3)
     # A name two countries tie on ("gemelo", AGO & CIV at rank 2) is dropped and recorded.
@@ -130,11 +132,15 @@
         SELECT 1 FROM country_names_dropped
         WHERE name_key = 'gemelo' AND rank = 2
           AND contains(countries, 'AGO') AND contains(countries, 'CIV'))
-    # Every name_key is unique and points at a known 1:110m country.
+    # Every name_key is unique and points at a known 1:50m country, and every 1:50m
+    # country has a key.
     - SELECT name_key, count(*) FROM country_names_out GROUP BY name_key HAVING count(*) > 1
     - >-
       SELECT n.name_key, n.iso_a3 FROM country_names_out n
-      WHERE NOT EXISTS (SELECT 1 FROM countries_110m_out c WHERE c.iso_a3 = n.iso_a3)
+      WHERE NOT EXISTS (SELECT 1 FROM countries_50m_out c WHERE c.iso_a3 = n.iso_a3)
+    - >-
+      SELECT c.iso_a3 FROM countries_50m_out c
+      WHERE NOT EXISTS (SELECT 1 FROM country_names_out n WHERE n.iso_a3 = c.iso_a3)
     # Shipped aliases.csv is non-empty and every row carries a 3-letter code, alias and reason.
     - SELECT 1 WHERE (SELECT count(*) FROM read_csv('aliases.csv', header = true, all_varchar = true)) = 0
     - >-
@@ -504,8 +510,8 @@
   expect:
     fails_with: "without a three-letter key"
 
-- name: an alias pointing at a country absent from 1:110m is refused
-  risk: aliases.csv names a code that does not exist in countries_110m
+- name: an alias pointing at a country absent from 1:50m is refused
+  risk: aliases.csv names a code that does not exist in countries_50m
   fixtures:
     build/countries_110m.datapackage.json: testdata/countries_110m.described.json
     build/countries_110m.parquet: testdata/countries_110m.described.json
@@ -526,8 +532,8 @@
     build/published/naturalearth.land_50m.datapackage.json: testdata/published/naturalearth.land_50m.datapackage.json
     build/published/naturalearth.states_provinces_10m.datapackage.json: testdata/published/naturalearth.states_provinces_10m.datapackage.json
     build/published/naturalearth.country_names.datapackage.json: testdata/published/naturalearth.country_names.datapackage.json
-    fetch_countries: testdata/ne_110m_missing_usa.zip
-    fetch_countries_50m: testdata/ne_50m_admin_0_countries.zip
+    fetch_countries: testdata/ne_110m_admin_0_countries.zip
+    fetch_countries_50m: testdata/ne_50m_missing_usa.zip
     fetch_countries_10m: testdata/ne_10m_admin_0_countries.zip
     fetch_land_50m: testdata/ne_50m_land.zip
     fetch_states_provinces_10m: testdata/ne_10m_admin_1_states_provinces.zip

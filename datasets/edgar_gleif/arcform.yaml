@@ -125,11 +125,28 @@ steps:
   # ── SEC Form N-CEN (the annual fund filing — most direct fund-LEI authority) ────
   # PINNED quarters (reproducibility): the retired fetch_ncen.sh discovered the "latest
   # N" off the SEC index page, so a run's crosswalk drifted as new quarters appeared.
-  # Pinning the four most-recent quarters makes the Protocol reproducible — a re-run
-  # fetches the SAME data. (html_link_discover remains the catalog operator for dynamic
-  # discovery when that is wanted; bump these when refreshing the fund layer.) Each
+  # Pinning four quarters makes the Protocol reproducible — a re-run fetches the SAME
+  # data. They were the four most recent SEC published (2025q4 to 2026q3) when last
+  # checked against SEC's Form N-CEN data sets page on 2026-12-10; newer quarters appear
+  # there each quarter, so bump these when refreshing the fund layer. (html_link_discover
+  # remains the catalog operator for dynamic discovery when that is wanted.) Each
   # quarter: fetch the zip, then extract only REGISTRANT.tsv (registrant CIK↔LEI) +
-  # FUND_REPORTED_INFO.tsv (series SERIES_ID↔LEI) — the two tables load.sql globs.
+  # FUND_REPORTED_INFO.tsv (series SERIES_ID↔LEI) — the two tables load.sql reads. It
+  # names each quarter's files rather than globbing, so move its lists with these pins.
+  - name: fetch_ncen_2026q3
+    op: http_fetch@1
+    with:
+      url: https://www.sec.gov/files/dera/data/form-n-cen-data-sets/2026q3_ncen.zip
+      out: build/ncen_zips/2026q3.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+  - name: extract_ncen_2026q3
+    op: archive_extract@1
+    with:
+      archive: build/ncen_zips/2026q3.zip
+      members: [REGISTRANT.tsv, FUND_REPORTED_INFO.tsv]
+      dest: build/ncen/2026q3
+
   - name: fetch_ncen_2026q2
     op: http_fetch@1
     with:
@@ -172,20 +189,6 @@ steps:
       members: [REGISTRANT.tsv, FUND_REPORTED_INFO.tsv]
       dest: build/ncen/2025q4
 
-  - name: fetch_ncen_2025q3
-    op: http_fetch@1
-    with:
-      url: https://www.sec.gov/files/dera/data/form-n-cen-data-sets/2025q3_ncen.zip
-      out: build/ncen_zips/2025q3.zip
-      headers:
-        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
-  - name: extract_ncen_2025q3
-    op: archive_extract@1
-    with:
-      archive: build/ncen_zips/2025q3.zip
-      members: [REGISTRANT.tsv, FUND_REPORTED_INFO.tsv]
-      dest: build/ncen/2025q3
-
   # ── Load + normalize the fetched sources into typed tables ─────────────────────
   - name: load
     sql: models/load.sql
@@ -193,14 +196,14 @@ steps:
       - build/sec_entities.parquet
       - build/gleif.parquet
       - build/gleif_ra_sec.jsonl
+      - build/ncen/2026q3/registrant.tsv
+      - build/ncen/2026q3/fund_reported_info.tsv
       - build/ncen/2026q2/registrant.tsv
       - build/ncen/2026q2/fund_reported_info.tsv
       - build/ncen/2026q1/registrant.tsv
       - build/ncen/2026q1/fund_reported_info.tsv
       - build/ncen/2025q4/registrant.tsv
       - build/ncen/2025q4/fund_reported_info.tsv
-      - build/ncen/2025q3/registrant.tsv
-      - build/ncen/2025q3/fund_reported_info.tsv
 
   # ── Resolve: probabilistic name match for the operating-company tail ───────────
   # Three steps. The model is this Protocol's, not the operator's: splink@1 is arc's

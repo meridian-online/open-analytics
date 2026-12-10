@@ -165,6 +165,13 @@ steps:
     depends_on: [contract_crosswalk]
     risk: crosswalk mixes rows from more than one release
 
+  # ── Measure: the declared join to census/naics_2022 ─────────────────────────────
+  # The join's coverage, measured against the code list built in this Run. That every
+  # to_code is in the list is held by check_crosswalk_to_code_in_list, above.
+  - name: measure_naics_join
+    measure: measures/naics_join.sql
+    depends_on: [build/stage/naics_2017_to_2022.parquet, naics]
+
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate
     op: finetype_validate@1
