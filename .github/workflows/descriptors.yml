@@ -90,10 +90,11 @@
 # `shares` names those files, and each entry's list empties when its Protocol moves.
 #
 # `uv-script-digests` holds every `uv@1` step's pinned `sha256` to the bytes of the script
-# it runs. `arc` refuses such a step when the two disagree, and no job here runs a
-# Protocol that carries one, so without it an edit to the script (a docstring is enough)
-# passes every job and fails only at the next rebuild. It reads each manifest as YAML,
-# and its test asserts it checked at least one `uv@` step in the shipped tree.
+# it runs. `arc` refuses such a step when the two disagree, and `protocol-tests` runs one
+# only where a Protocol's tests.yaml does not fixture it out, so without this an edit to
+# the script (a docstring is enough) in any other Protocol or example passes every job and
+# fails only at the next rebuild. It reads each manifest under `datasets/` and `examples/`
+# as YAML, needs no `arc`, and its test asserts it checked at least one `uv@` step.
 #
 # `publish-seam` holds `publish_dataset.py` to declaring what it uploaded, against a
 # scratch HTTP object store and scratch Run records.

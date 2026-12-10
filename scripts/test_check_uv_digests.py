@@ -12,10 +12,11 @@ Scratch trees each break one thing and assert the exit status and the message:
   * a step that pins no `sha256:`, one that names no `script:`, and one whose script
     is not on disk: each a failure, never a skip;
   * a `uv@1` step that appears only inside a COMMENT, which declares nothing;
-  * a tree with no manifest at all, the vacuous pass, refused with exit 2.
+  * a tree with no manifest at all, the vacuous pass, refused with exit 2, and so is a
+    missing or empty root named beside one that holds manifests.
 
-The last case runs the check over the real `datasets/` and `examples/` and asserts at
-least one `uv@` step was checked, so the job stops meaning anything the day it reads
+The last case runs the check over the real `datasets/` and `examples/` (each refused
+if it holds no manifest) and asserts at least one `uv@` step was checked, so the job stops meaning anything the day it reads
 none, rather than passing quietly.
 
 Nothing here touches the network; the shipped tree is only read.
@@ -128,7 +129,17 @@ class CheckUvDigests(unittest.TestCase):
     def test_an_empty_tree_is_refused(self) -> None:
         result = run(self.root)
         self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
-        self.assertIn("nothing was checked", result.stderr)
+        self.assertIn("nothing there was checked", result.stderr)
+
+    def test_a_missing_or_empty_root_beside_a_full_one_is_refused(self) -> None:
+        full = self.root / "full"
+        write_protocol(full, "a", f"script: scripts/extract.py\nsha256: {DIGEST}\n")
+        empty = self.root / "empty"
+        empty.mkdir()
+        for other in (empty, self.root / "absent"):
+            result = run(full, other)
+            self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
+            self.assertIn(f"no */arcform.yaml found under {other}", result.stderr)
 
     def test_the_shipped_manifests_agree(self) -> None:
         result = run()
@@ -137,7 +148,7 @@ class CheckUvDigests(unittest.TestCase):
         assert match is not None, result.stdout
         steps, manifests = map(int, match.groups())
         self.assertGreaterEqual(steps, 1, "no uv@ step found in the shipped manifests; this check reads nothing")
-        self.assertGreaterEqual(manifests, 15, "fewer manifests found than are shipped")
+        self.assertGreaterEqual(manifests, 25, "fewer manifests found than are shipped")
 
 
 if __name__ == "__main__":
