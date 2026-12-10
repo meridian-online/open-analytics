@@ -64,6 +64,29 @@
     "to": "2022",
     "toCodeList": "census/naics_2022"
   },
+  "x-joins": {
+    "$comment": "How to join this crosswalk's 2022 codes to census/naics_2022, and how far the join reaches. It is declared as a join and not as a `schema.foreignKeys` entry, which would assert a guarantee about the published bytes of another package; the Protocol checks it instead. Coverage is measured in every Run by the Protocol's `measure_naics_join` step (recorded in the run record) and guarded by `check_crosswalk_to_code_in_list`.",
+    "joins": [
+      {
+        "cardinality": "Every row has a match: each to_code is a national industry in census/naics_2022, which the run checks against the code list it builds from the same Census descriptions workbook (`check_crosswalk_to_code_in_list`). Coverage is recorded in the Run record by `measure_naics_join`.",
+        "compareAs": "exact",
+        "description": "The 2022 industry each pairing bridges to. Join `to_code` to `naics_2022.code`; both sides are text. A 2017 industry that Census split appears once for each 2022 industry, so one `code` can match several rows here and one `from_code` several `code` values.",
+        "evidence": "Census's concordance prints a six-digit 2022 NAICS code on every pairing, and its 2022 descriptions workbook, which census/naics_2022 is built from, lists every national industry of that edition.",
+        "fields": [
+          "to_code"
+        ],
+        "name": "naics_2022",
+        "package": "https://meridian.online/datasets/census/naics_2022/datapackage.json",
+        "reference": {
+          "fields": [
+            "code"
+          ],
+          "resource": "naics"
+        }
+      }
+    ],
+    "verifiedBy": "Protocol steps `measure_naics_join` and `check_crosswalk_to_code_in_list` measure and check the join against the build's staged Parquet and the code list built in the same Run."
+  },
   "fields": {
     "from_code": {
       "description": "A six-digit national industry code of the 2017 NAICS (212113).",
