@@ -89,8 +89,11 @@ CREATE OR REPLACE TABLE gleif_ra_sec AS
     AND (registered_as LIKE 'S%' OR registered_as LIKE 'C%'
          OR regexp_full_match(registered_as, '[0-9]+'));
 
--- SEC Form N-CEN (the annual fund filing itself — most direct authority). Glob over
--- the fetched quarters; union_by_name is robust to column-order drift across releases.
+-- SEC Form N-CEN (the annual fund filing itself — most direct authority). Read the four
+-- quarters arcform.yaml pins, by name, not a glob over build/ncen: arc does not clear
+-- build/, so a checkout that ran before the pins last moved still holds the quarter
+-- they dropped, and a glob would read it too. Move these lists with the pins.
+-- union_by_name is robust to column-order drift across releases.
 -- REGISTRANT.tsv: registrant CIK ↔ LEI. FUND_REPORTED_INFO.tsv: series SERIES_ID ↔ LEI.
 --
 -- The LEI on an N-CEN is filer-reported free text, not a validated key: the column
@@ -107,13 +110,21 @@ CREATE OR REPLACE TABLE gleif_ra_sec AS
 -- `s` binds to the subquery's own `lei` column and the EXISTS is then true of every row.
 CREATE OR REPLACE TABLE ncen_registrant AS
   SELECT DISTINCT CAST(n.CIK AS BIGINT)::VARCHAR AS key, upper(trim(n.LEI)) AS lei
-  FROM read_csv('build/ncen/*/REGISTRANT.tsv', delim='\t', header=true, all_varchar=true, union_by_name=true) n
+  FROM read_csv(['build/ncen/2026q3/REGISTRANT.tsv',
+                 'build/ncen/2026q2/REGISTRANT.tsv',
+                 'build/ncen/2026q1/REGISTRANT.tsv',
+                 'build/ncen/2025q4/REGISTRANT.tsv'],
+                delim='\t', header=true, all_varchar=true, union_by_name=true) n
   WHERE n.LEI IS NOT NULL AND n.LEI <> '' AND n.CIK IS NOT NULL
     AND (lei_mod97(n.LEI) = 1
          OR EXISTS (SELECT 1 FROM gleif g WHERE g.lei = upper(trim(n.LEI))));
 CREATE OR REPLACE TABLE ncen_series AS
   SELECT DISTINCT trim(n.SERIES_ID) AS key, upper(trim(n.LEI)) AS lei
-  FROM read_csv('build/ncen/*/FUND_REPORTED_INFO.tsv', delim='\t', header=true, all_varchar=true, union_by_name=true) n
+  FROM read_csv(['build/ncen/2026q3/FUND_REPORTED_INFO.tsv',
+                 'build/ncen/2026q2/FUND_REPORTED_INFO.tsv',
+                 'build/ncen/2026q1/FUND_REPORTED_INFO.tsv',
+                 'build/ncen/2025q4/FUND_REPORTED_INFO.tsv'],
+                delim='\t', header=true, all_varchar=true, union_by_name=true) n
   WHERE n.LEI IS NOT NULL AND n.LEI <> '' AND n.SERIES_ID IS NOT NULL AND n.SERIES_ID <> ''
     AND (lei_mod97(n.LEI) = 1
          OR EXISTS (SELECT 1 FROM gleif g WHERE g.lei = upper(trim(n.LEI))));

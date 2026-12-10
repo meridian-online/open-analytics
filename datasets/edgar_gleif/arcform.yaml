@@ -131,7 +131,8 @@ steps:
   # there each quarter, so bump these when refreshing the fund layer. (html_link_discover
   # remains the catalog operator for dynamic discovery when that is wanted.) Each
   # quarter: fetch the zip, then extract only REGISTRANT.tsv (registrant CIK↔LEI) +
-  # FUND_REPORTED_INFO.tsv (series SERIES_ID↔LEI) — the two tables load.sql globs.
+  # FUND_REPORTED_INFO.tsv (series SERIES_ID↔LEI) — the two tables load.sql reads. It
+  # names each quarter's files rather than globbing, so move its lists with these pins.
   - name: fetch_ncen_2026q3
     op: http_fetch@1
     with:
