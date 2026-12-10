@@ -30,7 +30,7 @@ Produces `build/naics_2017_to_2022.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 36 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -52,25 +52,24 @@ All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 16 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
 | 17 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
 | 18 | `measure_naics_join` | `measure: measures/naics_join.sql` |
-| 19 | `check_naics_join` | `check: checks/naics_join.sql` |
-| 20 | `validate` | `op: finetype_validate@1` |
-| 21 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 22 | `stamp_descriptor` | `op: parquet_export@1` |
-| 23 | `validate_descriptor` | `op: frictionless_validate@1` |
-| 24 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
-| 25 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
-| 26 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
-| 27 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
-| 28 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 29 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 30 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
-| 31 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 32 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 33 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 34 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 35 | `measure_published_rows` | `measure: measures/published_rows.sql` |
-| 36 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
-| 37 | `publish` | `op: ducklake_write@1` |
+| 19 | `validate` | `op: finetype_validate@1` |
+| 20 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 21 | `stamp_descriptor` | `op: parquet_export@1` |
+| 22 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 23 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 24 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 25 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 26 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 27 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 28 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 29 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 30 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 31 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 32 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 33 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 34 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 35 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 36 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 
@@ -89,7 +88,7 @@ Texts are kept as Census prints them. Three end in spaces (334614's 2017 title a
 
 ## The NAICS join
 
-`to_code` is declared as a join to `census/naics_2022`'s `code` in the descriptor's `x-joins`, not as a `schema.foreignKeys` entry, so the table's page can draw the edge. It is complete: every 2022 code is a national industry of the code list the Run builds from Census's descriptions workbook, which is the file `census/naics_2022` is built from. `measure_naics_join` (`measures/naics_join.sql`) records the pairings and the matched pairings on the Run, and `check_naics_join` (`checks/naics_join.sql`) fails the Run if any `to_code` is missing from the list. The joins check in the lake workflow also runs `../edgar_gleif/scripts/crosswalk_join.py` against the published objects after a merge, weekly and on demand. No coverage figure is typed into the descriptor.
+`to_code` is declared as a join to `census/naics_2022`'s `code` in the descriptor's `x-joins`, not as a `schema.foreignKeys` entry, so the table's page can draw the edge. It is complete: every 2022 code is a national industry of the code list the Run builds from Census's descriptions workbook, which is the file `census/naics_2022` is built from. `measure_naics_join` (`measures/naics_join.sql`) records the pairings and the matched pairings on the Run, and `check_crosswalk_to_code_in_list` fails the Run if any `to_code` is missing from the list. The joins check in the lake workflow (`.github/workflows/lake.yml`) also runs `../edgar_gleif/scripts/crosswalk_join.py` against the published objects weekly and on demand. No coverage figure is typed into the descriptor.
 
 ## What `load` refuses
 

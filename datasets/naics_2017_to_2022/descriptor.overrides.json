@@ -65,7 +65,7 @@
     "toCodeList": "census/naics_2022"
   },
   "x-joins": {
-    "$comment": "How to join this crosswalk's 2022 codes to census/naics_2022, and how far the join reaches. It is declared as a join and not as a `schema.foreignKeys` entry, which would assert a guarantee about the published bytes of another package; the Protocol checks it instead. Coverage is measured in every Run by the Protocol's `measure_naics_join` step (recorded in the run record) and guarded by `check_naics_join`.",
+    "$comment": "How to join this crosswalk's 2022 codes to census/naics_2022, and how far the join reaches. It is declared as a join and not as a `schema.foreignKeys` entry, which would assert a guarantee about the published bytes of another package; the Protocol checks it instead. Coverage is measured in every Run by the Protocol's `measure_naics_join` step (recorded in the run record) and guarded by `check_crosswalk_to_code_in_list`.",
     "joins": [
       {
         "cardinality": "Every row has a match: each to_code is a national industry in census/naics_2022, which the run checks against the code list it builds from the same Census descriptions workbook (`check_crosswalk_to_code_in_list`). Coverage is recorded in the Run record by `measure_naics_join`.",
@@ -85,7 +85,7 @@
         }
       }
     ],
-    "verifiedBy": "Protocol steps `measure_naics_join` and `check_naics_join` measure and check the join against the build's staged Parquet and the code list built in the same Run."
+    "verifiedBy": "Protocol steps `measure_naics_join` and `check_crosswalk_to_code_in_list` measure and check the join against the build's staged Parquet and the code list built in the same Run."
   },
   "fields": {
     "from_code": {

@@ -56,8 +56,8 @@
       SELECT x.to_code FROM naics_2017_to_2022_out x LEFT JOIN naics c ON c.code = x.to_code
       WHERE c.level IS DISTINCT FROM 'national_industry'
     # The join to census/naics_2022 is measured: all ten pairings, all matched.
-    - SELECT * FROM measures WHERE name = 'measure_naics_join.crosswalk_rows' AND value <> 10
-    - SELECT * FROM measures WHERE name = 'measure_naics_join.naics_matched' AND value IS DISTINCT FROM 10
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM measures WHERE name = 'measure_naics_join.crosswalk_rows' AND value = 10)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM measures WHERE name = 'measure_naics_join.naics_matched' AND value = 10)
     # Text: trailing spaces trimmed, Census's typo kept, the merge's 2022 title as printed.
     - >-
       SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM naics_2017_to_2022_out
