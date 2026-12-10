@@ -73,8 +73,10 @@
       }
     },
     "entity_status": {
-      "description": "The register's entity status, as text: ACTIVE (legally registered and operating as of the last report), INACTIVE (no longer legally registered or operating), or the four-character string NULL, which the register uses to mean the status is not applicable. These three are LEI-CDF v3.1's EntityStatusEnum. It is not a boolean, and the string NULL is a reported value rather than a missing one \u2014 the field is declared required so that an actual SQL null reads as a violation instead of as a synonym for that value.",
+      "description": "The register's entity status, as text: ACTIVE (legally registered and operating as of the last report), INACTIVE (no longer legally registered or operating), or the four-character string NULL, which the register uses to mean the status is not applicable. These three are LEI-CDF v3.1's EntityStatusEnum. It is not a boolean, and the string NULL is a reported value rather than a missing one \u2014 the field is declared required so that an actual SQL null reads as a violation instead of as a synonym for that value. finetype labels the column representation.boolean.terms and, for that label, would list terms read as true and as false, among them ACTIVE and INACTIVE; `trueValues` and `falseValues` are empty here because no value of this text field is read as a boolean, and NULL has no place in either list.",
       "type": "string",
+      "trueValues": [],
+      "falseValues": [],
       "constraints": {
         "enum": [
           "ACTIVE",
