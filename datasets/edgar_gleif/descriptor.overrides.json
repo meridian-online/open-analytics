@@ -103,7 +103,7 @@
     "lei"
   ],
   "x-joins": {
-    "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither join can promise that of every build: the `edgar` join is partial by design, and the `gleif` join, though a build normally resolves every edge, can refer to an LEI a later GLEIF republish lacks — see each `cardinality`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record alongside the input asset hashes) and guarded by `check_join_edgar` and `check_join_gleif`.",
+    "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither join can promise that of every build: the `edgar` join is partial by design, and the `gleif` join, though a build normally resolves every edge, can refer to an LEI the GLEIF object does not hold yet (a fund series named from its SEC registration record) or that a later GLEIF republish lacks — see each `cardinality`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record alongside the input asset hashes) and guarded by `check_join_edgar` and `check_join_gleif`.",
     "joins": [
       {
         "cardinality": "Not a foreign key: most left rows have no match because `edgar` is a ticker/exchange listing rather than the CIK universe, and `edgar` also holds keys this crosswalk does not carry. Coverage is recorded in the Run record by `measure_joins`.",
@@ -127,7 +127,7 @@
         }
       },
       {
-        "cardinality": "Not declared as a foreign key: while edges normally resolve to a row in the GLEIF snapshot, an edge built against an earlier GLEIF release can temporarily refer to an LEI absent from a republished GLEIF snapshot. Coverage is recorded in the Run record by `measure_joins` \u2014 see `verifiedBy` below.",
+        "cardinality": "Not declared as a foreign key: while edges normally resolve to a row in the GLEIF snapshot, an edge can refer to an LEI the GLEIF snapshot does not hold yet (a fund series named from GLEIF's SEC registration record), and one built against an earlier GLEIF release can refer to an LEI absent from a republished GLEIF snapshot. Coverage is recorded in the Run record by `measure_joins` \u2014 see `verifiedBy` below.",
         "compareAs": "exact",
         "description": "GLEIF-side identity: the LEI each edge resolved to. Join `lei` to `gleif.lei` directly \u2014 both sides are text and no rendering is involved.",
         "evidence": {

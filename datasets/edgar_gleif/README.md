@@ -311,13 +311,13 @@ The last step publishes `library.edgar_lei` into the open lake (<https://openlak
 
 This package declares no `schema.foreignKeys`. A Data Package foreign key asserts
 that **every** value on the left exists on the right, and neither relationship this
-crosswalk carries satisfies that against the published bytes: `edgar` is a
-ticker/exchange listing rather than the CIK universe, so most SEC-side keys have no
-row there and it holds CIKs the crosswalk does not; and a small tail of rows here
-carry an LEI that is not in the GLEIF object this descriptor names, among them fund
-series GLEIF registered after that object was fetched, named from their registration
-record (see step 6). Declaring either
-as a foreign key would advertise a guarantee the data does not keep.
+crosswalk carries can promise that of every build: `edgar` is a ticker/exchange
+listing rather than the CIK universe, so most SEC-side keys have no row there and it
+holds CIKs the crosswalk does not; and while a build normally resolves every edge to
+a row of the GLEIF object this descriptor names, an edge can carry an LEI that object
+does not hold yet (a fund series GLEIF registered after the object was fetched, named
+from its registration record, see step 6) or that a later GLEIF republish lacks.
+Declaring either as a foreign key would advertise a guarantee the data does not keep.
 
 What is true is stated instead, at the package root under **`x-joins`**: the
 columns, the referenced package, the row subset each join applies to, whether the
