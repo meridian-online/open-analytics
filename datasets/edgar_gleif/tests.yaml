@@ -30,10 +30,10 @@
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: &params
     as_of: "2026-11-18"
   checks:
@@ -108,10 +108,10 @@
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
     score_pairs: testdata/scored_pairs_mixed_orientation.parquet
   params: *params
   checks:
@@ -224,10 +224,10 @@
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   checks:
     # Join measures recorded on the run: both EDGAR and GLEIF joins match rows.
@@ -278,10 +278,10 @@
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
-    fetch_ncen_2026q2: testdata/ncen_bad_lei.zip
+    fetch_ncen_2026q3: testdata/ncen_bad_lei.zip
+    fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   checks:
     - SELECT key, lei FROM edgar_gleif_out WHERE lei IN ('00000000000000000000', '2549OOXU4138OHZ4BG72')
@@ -297,10 +297,10 @@
     fetch_gleif: testdata/gleif_with_legacy.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec_legacy.jsonl
-    fetch_ncen_2026q2: testdata/ncen_legacy_lei.zip
+    fetch_ncen_2026q3: testdata/ncen_legacy_lei.zip
+    fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   checks:
     - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM edgar_gleif_out WHERE key = '9999003' AND lei = '579100JDDBCKJJEJC031')
@@ -316,10 +316,10 @@
     fetch_gleif: testdata/gleif_without_ra_fund.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   checks:
     - >-
@@ -345,10 +345,10 @@
     fetch_gleif: testdata/gleif_ra_fund_previous_name.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   checks:
     # Exactly one row for the edge, and it carries the copy's name, not the record's.
@@ -368,10 +368,10 @@
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec_invented.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   expect:
     fails_with: "check 'check_lei_mod97' failed"
@@ -385,10 +385,10 @@
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec_malformed.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   expect:
     fails_with: "check 'check_lei_mod97' failed"
@@ -402,10 +402,10 @@
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec_two_bad.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   expect:
     fails_with: "2 rows returned"
@@ -420,10 +420,10 @@
     fetch_gleif: testdata/gleif.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   expect:
     fails_with: "check 'check_join_edgar' failed"
@@ -438,10 +438,10 @@
     fetch_gleif: testdata/gleif_disjoint.parquet
     fetch_cik_lookup: testdata/cik_lookup.txt
     fetch_gleif_sec_registrations: testdata/gleif_ra_sec_cik.jsonl
+    fetch_ncen_2026q3: testdata/ncen.zip
     fetch_ncen_2026q2: testdata/ncen.zip
     fetch_ncen_2026q1: testdata/ncen.zip
     fetch_ncen_2025q4: testdata/ncen.zip
-    fetch_ncen_2025q3: testdata/ncen.zip
   params: *params
   expect:
     fails_with: "check 'check_join_gleif' failed"
