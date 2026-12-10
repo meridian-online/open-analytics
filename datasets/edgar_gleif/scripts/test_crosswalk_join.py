@@ -889,7 +889,7 @@ class ShippedJoinLinks(unittest.TestCase):
                     owner[table], join["reference"]["resource"],
                     f"{label}: links {table} but references resource {join['reference']['resource']!r}",
                 )
-        self.assertEqual(seen, 3, "the shipped joins are edgar_gleif's two and schedule_b's one")
+        self.assertEqual(seen, 4, "the shipped joins are edgar_gleif's two, schedule_b's one and naics_2017_to_2022's one")
 
 
 if __name__ == "__main__":

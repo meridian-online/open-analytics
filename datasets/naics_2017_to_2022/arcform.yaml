@@ -165,6 +165,18 @@ steps:
     depends_on: [contract_crosswalk]
     risk: crosswalk mixes rows from more than one release
 
+  # ── Measure & Check: the declared join to census/naics_2022 ─────────────────────
+  # The join's coverage, measured against the code list built in this Run, and a check
+  # that every to_code is in it, so the descriptor's `x-joins` claim is one the Run holds.
+  - name: measure_naics_join
+    measure: measures/naics_join.sql
+    depends_on: [build/stage/naics_2017_to_2022.parquet, naics]
+
+  - name: check_naics_join
+    check: checks/naics_join.sql
+    depends_on: [build/stage/naics_2017_to_2022.parquet, naics]
+    risk: a 2022 code in the crosswalk is not in census/naics_2022, so the join the descriptor declares does not hold
+
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate
     op: finetype_validate@1
