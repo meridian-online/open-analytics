@@ -187,6 +187,16 @@
   expect:
     fails_with: "check_row_licences"
 
+- name: a division under a licence its table's descriptor carries no notice for is refused
+  risk: rows publish under a licence whose notice the descriptor lacks. The describe step's enum on licence refuses them first; check_row_licences and the drift contract's enum stand behind it
+  fixtures: *fixtures
+  break:
+    build/geoboundaries/boundaries.json:
+      - >-
+        UPDATE fixture SET boundaryLicense = 'Creative Commons Attribution 2.5 Generic', licence = 'CC-BY-2.5' WHERE boundaryISO = 'ITA' AND level = 'ADM3'
+  expect:
+    fails_with: "does not hold over the data"
+
 - name: a build carrying the lake's descriptors passes the check before publish
   risk: a build whose descriptors agree with the lake is refused by its own stamp, Frictionless, licence or label-agreement steps, and nothing can publish
   fixtures:

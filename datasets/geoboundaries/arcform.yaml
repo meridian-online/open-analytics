@@ -72,7 +72,7 @@ steps:
     op: uv@1
     with:
       script: scripts/fetch_boundaries.py
-      sha256: 742d43df4270662c34dec872aa18536809c6f1f4c6b24fe2f637dd7843a9666b
+      sha256: 83bde860364b96b845e9dbff559e26756c4c7278e10a8b0a5f7d6210dd2f792c
       args: [build/geoboundaries/files.json, licences.json, build/geoboundaries/cache, build/geoboundaries/boundaries.json, build/geoboundaries/shapes.json]
       reads: [build/geoboundaries/files.json, licences.json]
       produces: [build/geoboundaries/boundaries.json, build/geoboundaries/shapes.json]
