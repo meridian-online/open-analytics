@@ -405,7 +405,6 @@ steps:
     op: lake_descriptor@1
     with:
       catalog: https://openlake.meridian.online/catalog/open.ducklake
-      manifest: https://openlake.meridian.online/manifest.json
       table: naturalearth.states_provinces_10m
       out: build/published/naturalearth.states_provinces_10m.datapackage.json
 
