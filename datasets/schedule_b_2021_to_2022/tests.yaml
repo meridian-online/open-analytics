@@ -11,8 +11,8 @@
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
 # network: testdata/lake_descriptors.json, the shared copy of
 # scripts/testdata/lake_descriptors.json that test_emit_descriptor.py holds every
-# Protocol to, which does not hold this table, and testdata/published/, this table's descriptor as the branch built it, standing in for
-# the copy the lake will hold.
+# Protocol to (including census.schedule_b_2021_to_2022), and testdata/published/,
+# this table's descriptor as emitted from the live lake after snapshot 23.
 #
 # The tests that fixture `extract` keep `fetch_table`'s fixture too: arc asks every fetch
 # for one, and the extract step it feeds is not run.
