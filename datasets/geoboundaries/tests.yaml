@@ -1,9 +1,10 @@
 # The geoboundaries Protocol's tests, run by `arc test` from this folder.
 #
 # Fixtures in testdata/ (see testdata/README.md): rows cut from geoBoundaries release 8.0
-# as scripts/fetch_boundaries.py writes them, standing in for its two files: 25 country
-# files (16 at ADM2, 9 at ADM3), three of them not published (Austria at both levels,
-# share-alike, and Oman at ADM2, a permission given to geoBoundaries), and 47 divisions,
+# as scripts/fetch_boundaries.py writes them, standing in for its two files: 30 country
+# files (19 at ADM2, 11 at ADM3), four of them not published (Austria at both levels,
+# share-alike; Oman at ADM2, a permission given to geoBoundaries; Singapore at ADM2,
+# whose Open Data Licence asks more than attribution), and 55 divisions,
 # at least one under every licence each table publishes. The fetch script itself is not
 # run: it reads the network. The refusals break those two files.
 #
@@ -26,24 +27,26 @@
     build/geoboundaries/boundaries.json: testdata/boundaries.json
     build/geoboundaries/shapes.json: testdata/shapes.json
   checks:
-    # 30 divisions of 14 countries at ADM2 and 17 of 8 at ADM3, each shape_id once.
-    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT iso_a3) AS c FROM adm2_simplified_out) WHERE n <> 30 OR c <> 14
-    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT iso_a3) AS c FROM adm3_simplified_out) WHERE n <> 17 OR c <> 8
+    # 34 divisions of 16 countries at ADM2 and 21 of 10 at ADM3, each shape_id once.
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT iso_a3) AS c FROM adm2_simplified_out) WHERE n <> 34 OR c <> 16
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT iso_a3) AS c FROM adm3_simplified_out) WHERE n <> 21 OR c <> 10
     - SELECT shape_id, count(*) FROM adm2_simplified_out GROUP BY shape_id HAVING count(*) > 1
     - SELECT shape_id, count(*) FROM adm3_simplified_out GROUP BY shape_id HAVING count(*) > 1
-    # No country whose licence is not published: Austria (share-alike) and Oman (direct permission).
-    - SELECT iso_a3 FROM adm2_simplified_out WHERE iso_a3 IN ('AUT', 'OMN')
+    # No country whose licence is not published: Austria (share-alike), Oman (direct permission) and Singapore (indemnity and downstream sub-licence restriction).
+    - SELECT iso_a3 FROM adm2_simplified_out WHERE iso_a3 IN ('AUT', 'OMN', 'SGP')
     - SELECT iso_a3 FROM adm3_simplified_out WHERE iso_a3 = 'AUT'
     # Each country's licence, as licences.json gives its boundaryLicense.
     - >-
       SELECT * FROM (VALUES
         ('ALB', 'CC-BY-2.5'), ('ITA', 'CC-BY-3.0'), ('KEN', 'CC-BY-3.0-IGO'), ('AUS', 'CC-BY-4.0'),
-        ('SWE', 'CC0-1.0'), ('DEU', 'DL-DE-BY-2.0'), ('CAN', 'OGL-Canada-2.0'), ('GBR', 'OGL-UK-3.0'),
-        ('CHN', 'PDDL-1.0'), ('FRA', 'etalab-2.0'), ('USA', 'other-pd')) v(a3, lic)
+        ('SWE', 'CC0-1.0'), ('DEU', 'DL-DE-BY-2.0'), ('ESP', 'INE-ES'), ('CAN', 'OGL-Canada-2.0'),
+        ('GBR', 'OGL-UK-3.0'), ('CHN', 'PDDL-1.0'), ('FRA', 'etalab-2.0'), ('USA', 'other-pd'),
+        ('CHE', 'swisstopo-OGD')) v(a3, lic)
       WHERE NOT EXISTS (SELECT 1 FROM adm2_simplified_out d WHERE d.iso_a3 = v.a3 AND d.licence = v.lic)
          OR EXISTS (SELECT 1 FROM adm2_simplified_out d WHERE d.iso_a3 = v.a3 AND d.licence <> v.lic)
     - >-
-      SELECT * FROM (VALUES ('SWE', 'other-pd'), ('KEN', 'CC-BY-4.0'), ('CIV', 'CC-BY-3.0-IGO')) v(a3, lic)
+      SELECT * FROM (VALUES ('SWE', 'other-pd'), ('KEN', 'CC-BY-4.0'), ('CIV', 'CC-BY-3.0-IGO'),
+        ('KOR', 'KOGL-BY'), ('CHE', 'swisstopo-OGD')) v(a3, lic)
       WHERE NOT EXISTS (SELECT 1 FROM adm3_simplified_out d WHERE d.iso_a3 = v.a3 AND d.licence = v.lic)
     # Chad's departments keep the code of the province that holds them; codes not in
     # ISO's shape (None, blank) are NULL.

@@ -2,10 +2,10 @@
 
 geoBoundaries' second- and third-level administrative divisions (ADM2 and ADM3), in the simplified outlines geoBoundaries makes for maps, from its release 8.0, as two tables built in one Run:
 
-| Table | Address | Job | Rows (2026-12-10) |
+| Table | Address | Job | Rows (2026-12-12) |
 |---|---|---|---|
-| `adm2_simplified` | `geoboundaries/adm2_simplified` | one row per second-level division (a county, district or department) of 131 countries, keyed on geoBoundaries' `shape_id`, with its country's `iso_a3`, its name, what the country calls the level, its country's source, licence and year, and its outline as GeoJSON text (built 2026-12-10, not yet published) | 36,456 |
-| `adm3_simplified` | `geoboundaries/adm3_simplified` | the same at the third level (a ward, commune or sub-district) for 55 countries (built 2026-12-10, not yet published) | 40,041 |
+| `adm2_simplified` | `geoboundaries/adm2_simplified` | one row per second-level division (a county, district or department) of 133 countries, keyed on geoBoundaries' `shape_id`, with its country's `iso_a3`, its name, what the country calls the level, its country's source, licence and year, and its outline as GeoJSON text (built 2026-12-12, not yet published) | 36,677 |
+| `adm3_simplified` | `geoboundaries/adm3_simplified` | the same at the third level (a ward, commune or sub-district) for 57 countries (built 2026-12-12, not yet published) | 45,831 |
 
 A map fills a choropleth below the first level from either table with no spatial extension and no network, since each outline is GeoJSON text (`geom`). Both join to naturalearth's countries tables on `iso_a3` where both use ISO's code. Both are registered in `../registry.json`. This directory holds their facets:
 
@@ -31,14 +31,14 @@ A map fills a choropleth below the first level from either table with no spatial
 9. **check before publishing**: the `emit_*` steps read each table's published descriptor from the open lake, `validate_descriptor_*` holds each built descriptor to the Frictionless reference implementation, the shared `check:` steps under `contracts/licence/` hold each to the licence and licence-notice rules, `check_row_licences` holds each descriptor's licences to the licences its rows are under, and the label-agreement steps hold each to strict label agreement against the lake's descriptors and `datasets/label-agreement.json`. A failing check stops the run before publish.
 10. **publish** (`ducklake_write`): write the two tables into the open lake as one snapshot, with a readable Parquet copy of each at `geoboundaries/<table>.parquet`.
 
-Produces `build/adm2_simplified.parquet` (about 80 MB) and `build/adm3_simplified.parquet` (about 44 MB).
+Produces `build/adm2_simplified.parquet` (about 77 MB) and `build/adm3_simplified.parquet` (about 45 MB).
 
 ## The licences
 
 geoBoundaries gathers each country's boundaries from its government, a statistics office or a humanitarian source, and each boundary keeps the licence its source released it under: geoBoundaries' own work is CC BY 4.0, but a boundary from OpenStreetMap is ODbL, one from a national mapping agency may be under that country's open government licence, and so on. So the licence is a property of each country file, and each row carries its own:
 
 - `licence` is the identifier the row is published under, which names an entry of the table's descriptor `licenses[]`, and that entry carries the notice its licence asks for (see [`docs/licence-notices.md`](../../docs/licence-notices.md)). `licence_title` and `licence_url` are geoBoundaries' record of the licence, and `source` and `source_url` its record of who made the boundary and where it came from, which an attribution licence asks a copy to name.
-- Only a licence that asks for attribution at most is published. `licences.json` maps each licence geoBoundaries gives at ADM2 or ADM3 to the identifier it publishes under, or to `null`. Share-alike licences (ODbL, CC BY-SA 2.0 and 3.0) are `null`, because their terms would bind what is built on the rows. So are four licences that are not standard open licences and have not been read (swisstopo's, Spain's INE, Singapore's Open Data Licence and Korea's Open Government Licence Type 1), and "Other - Direct Permission", a permission given to geoBoundaries and not a licence to anyone else. That leaves 49 of the 180 countries geoBoundaries draws at ADM2 out of `adm2_simplified`, among them Austria, India, Japan, Poland and Russia, and 27 of 82 at ADM3.
+- Only a licence that asks for attribution at most is published. `licences.json` maps each licence geoBoundaries gives at ADM2 or ADM3 to the identifier it publishes under, or to `null`. Share-alike licences (ODbL, CC BY-SA 2.0 and 3.0) are `null`, because their terms would bind what is built on the rows. So are Singapore's Open Data Licence v1.0, which requires indemnifying the agency against third-party claims (including downstream use), grants no rights to downstream sub-licensees and binds continued use to future licence versions, and "Other - Direct Permission", a permission given to geoBoundaries and not a licence to anyone else. That leaves 47 of the 180 countries geoBoundaries draws at ADM2 out of `adm2_simplified`, among them Austria, India, Japan, Poland and Russia, and 25 of 82 at ADM3.
 - A licence `licences.json` does not list fails the fetch, and a licence that disagrees with what the fetch recorded fails the load, so a boundary under a new licence publishes only after someone has read the licence and added it.
 - geoBoundaries' global composite (CGAZ) is not published: it merges every country, share-alike ones included, and states no licence of its own.
 - "Public Domain" (`other-pd`) is geoBoundaries' record of the source's terms, as with Afghanistan, whose source published under a licence it called only "open".

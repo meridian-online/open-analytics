@@ -62,11 +62,13 @@
         "CC-BY-4.0",
         "CC0-1.0",
         "DL-DE-BY-2.0",
+        "INE-ES",
         "OGL-Canada-2.0",
         "OGL-UK-3.0",
         "PDDL-1.0",
         "etalab-2.0",
-        "other-pd"
+        "other-pd",
+        "swisstopo-OGD"
       ]
     },
     "licence_title": {

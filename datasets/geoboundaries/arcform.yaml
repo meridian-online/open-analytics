@@ -27,8 +27,9 @@
 #
 # THE LICENCES. Each boundary keeps the licence its source released it under.
 # licences.json maps each one to the identifier it publishes under, or to null where it
-# is not published: share-alike licences (ODbL, CC BY-SA) and licences not yet read. A
-# licence licences.json does not list fails the fetch.
+# is not published: share-alike licences (ODbL, CC BY-SA), licences that ask more than
+# attribution, and permissions given only to geoBoundaries. A licence licences.json does
+# not list fails the fetch.
 #
 # PUBLISH. The last step, `publish` (ducklake_write), writes the two tables into the
 # shared open lake as one snapshot. With all three R2 variables set, from .env or the

@@ -1247,11 +1247,13 @@
           "CC-BY-4.0",
           "CC0-1.0",
           "DL-DE-BY-2.0",
+          "INE-ES",
           "OGL-Canada-2.0",
           "OGL-UK-3.0",
           "PDDL-1.0",
           "etalab-2.0",
-          "other-pd"
+          "other-pd",
+          "swisstopo-OGD"
         ],
         "adm2_simplified.shape_id": null,
         "adm3_simplified.boundary_id": null,
@@ -1261,9 +1263,11 @@
           "CC-BY-4.0",
           "CC0-1.0",
           "DL-DE-BY-2.0",
+          "KOGL-BY",
           "OGL-UK-3.0",
           "etalab-2.0",
-          "other-pd"
+          "other-pd",
+          "swisstopo-OGD"
         ],
         "adm3_simplified.shape_id": null,
         "fips.class_code": null,
