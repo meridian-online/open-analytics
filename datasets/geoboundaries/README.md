@@ -31,7 +31,7 @@ A map fills a choropleth below the first level from either table with no spatial
 9. **check before publishing**: the `emit_*` steps read each table's published descriptor from the open lake, `validate_descriptor_*` holds each built descriptor to the Frictionless reference implementation, the shared `check:` steps under `contracts/licence/` hold each to the licence and licence-notice rules, `check_row_licences` holds each descriptor's licences to the licences its rows are under, and the label-agreement steps hold each to strict label agreement against the lake's descriptors and `datasets/label-agreement.json`. A failing check stops the run before publish.
 10. **publish** (`ducklake_write`): write the two tables into the open lake as one snapshot, with a readable Parquet copy of each at `geoboundaries/<table>.parquet`.
 
-Produces `build/adm2_simplified.parquet` (about 77 MB) and `build/adm3_simplified.parquet` (about 45 MB).
+Produces `build/adm2_simplified.parquet` (about 81 MB) and `build/adm3_simplified.parquet` (about 47 MB).
 
 ## The licences
 
