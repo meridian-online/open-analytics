@@ -1,5 +1,5 @@
 {
-  "$comment": "Every licence geoBoundaries gives a boundary at ADM2 or ADM3 (its boundaryLicense, as the source released the boundary), and the identifier in ../licence-notices.json this Protocol publishes it under, or null where the boundary is not published. Only a licence that asks for attribution at most is published: share-alike licences (ODbL, CC BY-SA) would bind what is built on the rows, and a licence that is not one of the standard open licences, or is a permission given to geoBoundaries alone, waits until someone has read it. A boundaryLicense missing from this file fails the fetch, so a new licence is read before a boundary under it publishes. See README.md.",
+  "$comment": "Every licence geoBoundaries gives a boundary at ADM2 or ADM3 (its boundaryLicense, as the source released the boundary), and the identifier in ../licence-notices.json this Protocol publishes it under, or null where the boundary is not published. Only a licence that asks for attribution at most is published: share-alike licences (ODbL, CC BY-SA) would bind what is built on the rows, Singapore's Open Data Licence requires indemnifying the agency and grants no rights to downstream sub-licensees, and Other - Direct Permission is a permission given to geoBoundaries alone, not a licence to anyone else. A boundaryLicense missing from this file fails the fetch, so a new licence is read before a boundary under it publishes. See README.md.",
   "licences": {
     "Public Domain": { "licence": "other-pd" },
     "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication": { "licence": "CC0-1.0" },
@@ -16,10 +16,10 @@
     "Creative Commons Attribution-ShareAlike 2.0": { "licence": null, "why": "share-alike" },
     "Creative Commons Attribution-ShareAlike 3.0 Unported": { "licence": null, "why": "share-alike" },
     "Open Data Commons Open Database License 1.0": { "licence": null, "why": "share-alike" },
-    "Federal Office of Topography swisstopo License": { "licence": null, "why": "not a standard open licence; not yet read" },
-    "National Institute of Statistics (INE) Data License": { "licence": null, "why": "not a standard open licence; not yet read" },
-    "Korea Open Government License Type 1 (Source Indication)": { "licence": null, "why": "not a standard open licence; not yet read" },
-    "Singapore Open Data License Version 1.0": { "licence": null, "why": "not a standard open licence; not yet read" },
+    "Federal Office of Topography swisstopo License": { "licence": "swisstopo-OGD" },
+    "National Institute of Statistics (INE) Data License": { "licence": "INE-ES" },
+    "Korea Open Government License Type 1 (Source Indication)": { "licence": "KOGL-BY" },
+    "Singapore Open Data License Version 1.0": { "licence": null, "why": "asks more than attribution: requires indemnifying the agency against third-party claims (including downstream use), grants no rights to downstream sub-licensees, and binds continued use to future licence versions" },
     "Other - Direct Permission": { "licence": null, "why": "a permission given to geoBoundaries, not a licence to others" }
   }
 }

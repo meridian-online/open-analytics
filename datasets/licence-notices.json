@@ -84,5 +84,24 @@
     "path": "https://open.canada.ca/en/open-government-licence-canada",
     "attribution": true,
     "names_licence": "Open Government Licence – Canada"
+  },
+  "swisstopo-OGD": {
+    "clause": "Free geodata of swisstopo may be used, distributed, made accessible, enriched, processed and used commercially; a source reference is mandatory on every digital or analogue representation, publication or dissemination, using one of swisstopo's specified forms (including Federal Office of Topography swisstopo or ©swisstopo).",
+    "path": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+    "attribution": true
+  },
+  "INE-ES": {
+    "clause": "Spain's National Statistics Institute (INE) authorises commercial and non-commercial reuse, distribution and derivative works under CC BY 4.0 and its Legal Notice: the source must be cited (Source: INE website: www.ine.es if unprocessed, or Prepared by the author using data extracted from the INE website: www.ine.es if processed), the date of last update mentioned where included in the original, changes indicated, and no participation, sponsorship or support by the INE implied.",
+    "path": "https://www.ine.es/dyngs/AYU/en/index.htm?cid=125",
+    "attribution": true,
+    "copyright": true,
+    "names_licence": "CC BY 4.0",
+    "changes": true
+  },
+  "KOGL-BY": {
+    "clause": "Under Korea Open Government License Type 1 (Source Indication), the public work may be used freely, commercially or non-commercially, and modified to create derivative works; the user must indicate the source or copyright holder (institution, year, work and KOGL Type 1), provide a hyperlink to the source website where possible online, and must not imply sponsorship or a special relationship with the public institution.",
+    "path": "https://www.kogl.or.kr/open/info/license_info/by.do",
+    "attribution": true,
+    "names_licence": "KOGL Type 1"
   }
 }
