@@ -6,7 +6,7 @@ The U.S. Census Bureau's 2022 NAICS index file as a title index: one row per ind
 |---|---|---|
 | `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the title-index declaration |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/naics_2022_titles`, manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/naics_2022_titles`, catalogue pointer |
 
 `census/naics_2022_titles` was first published on 2026-11-17, after the Protocol merged, as FIPS and OurAirports were: snapshot 18 of the open lake, 20,373 entries at release 2022. The descriptor, registry entry, the repository README's Datasets row and the reasons `datasets/label-agreement.json` gives for this descriptor's fields were committed together after that publish, since CI holds every committed descriptor to the object the lake serves.
 

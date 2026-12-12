@@ -6,7 +6,7 @@ Schedule B, the U.S. Census Bureau's classification of exported goods: every ten
 |---|---|---|
 | `arcform.yaml` (+ `models/`, `scripts/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the code-list declaration, the NAICS join |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/schedule_b`, manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/schedule_b`, catalogue pointer |
 
 ## The Protocol
 

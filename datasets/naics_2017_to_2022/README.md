@@ -6,7 +6,7 @@ The U.S. Census Bureau's own concordance from the 2017 North American Industry C
 |---|---|---|
 | `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the crosswalk declaration |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/naics_2017_to_2022`, manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/naics_2017_to_2022`, catalogue pointer |
 
 `census/naics_2017_to_2022` was first published on 2026-11-17, after the Protocol merged, as FIPS, OurAirports and the NAICS index were: snapshot 17 of the open lake, 1,150 rows at release 2022. The descriptor, registry entry, the repository README's Datasets row and the reasons `datasets/label-agreement.json` gives for this descriptor's fields were committed together after that publish, since CI holds every committed descriptor to the object the lake serves.
 

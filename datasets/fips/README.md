@@ -6,7 +6,7 @@ The Census Bureau's FIPS codes (ANSI/INCITS 38 for states, 31 for counties) for 
 |---|---|---|
 | `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the code-list declaration |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/fips`, manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/fips`, catalogue pointer |
 
 `census/fips` was first published on 2026-11-16, after the Protocol merged; its descriptor and registry entry were committed with that publish, since CI holds every committed descriptor to the object the lake serves. The repository no longer commits a descriptor: the run builds it under `build/`, and the open lake holds the published copy.
 

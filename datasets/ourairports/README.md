@@ -6,7 +6,7 @@ OurAirports' airports that carry an ICAO code, the four-letter code air traffic 
 |---|---|---|
 | `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the code-list declaration |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `library/ourairports`, manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `library/ourairports`, catalogue pointer |
 
 `library/ourairports` was first published on 2026-11-17, after the Protocol merged, as FIPS was: snapshot 13 of the open lake, 10,734 rows at release 2026-11-16. The descriptor, registry entry, the repository README's Datasets row and the reasons `datasets/label-agreement.json` gives for this descriptor's fields were committed together after that publish, since CI then held every committed descriptor to the object the lake serves and read only committed descriptors. The repository no longer commits a descriptor: the open lake holds the published copy.
 

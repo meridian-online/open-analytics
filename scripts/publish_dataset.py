@@ -115,6 +115,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, BinaryIO, Iterable
 
@@ -132,10 +133,10 @@ READBACK_ATTEMPTS = 3
 READBACK_DELAY = 2.0
 
 # Where `arc run` leaves its Run records, relative to a dataset's Protocol
-# directory, and the contract version this seam knows how to read. A record
+# directory, and the contract versions this seam knows how to read. A record
 # announcing any other version stops the publish rather than being guessed at.
 RUNS_SUBPATH = ("build", ".arcform", "runs")
-RUN_CONTRACT_VERSION = "b4/1"
+RUN_CONTRACT_VERSIONS = ("b4/1", "b5/1")
 
 # arcform's own state directory, and the thing that says `arc run` runs this
 # Protocol HERE. Deliberately the parent of RUNS_SUBPATH rather than the records
@@ -150,12 +151,11 @@ PROTOCOL_MARKER = "arcform.yaml"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REPO_DATASETS = REPO_ROOT / "datasets"
 
-# What `trace` reads at an object's origin. The pointer file lists each dataset's
-# current object under `datasets.<slug>` with a 16-hex prefix of its sha256, and
-# names the Run that made it under one key, `run`: `{"id": ..., "record": <URL>}`.
-MANIFEST_NAME = "manifest.json"
-MANIFEST_RUN_KEY = "run"
-MANIFEST_HASH_PREFIX = 16
+# What `trace` reads at an object's origin: the DuckLake catalogue whose
+# snapshots' commit info names the tables written, the Run log (`run_log` or the
+# older `run_record`), and the readable copies (`copies`: url, bytes, sha256).
+CATALOG_PATH = "catalog/open.ducklake"
+HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
 class PublishError(Exception):
@@ -474,7 +474,7 @@ def load_runs(runs_dir: Path) -> list[Run]:
 
 
 def parse_run_record(document: Any, where: str, *, path: Path, default_id: str = "") -> Run:
-    """One b4/1 record as a Run, or a PublishError naming what is wrong with it.
+    """One b4/1 or b5/1 record as a Run, or a PublishError naming what is wrong with it.
 
     Shared by the Runs on disk that `publish` judges and the served copy `trace`
     fetches, so a record is read the same way at both ends.
@@ -482,10 +482,11 @@ def parse_run_record(document: Any, where: str, *, path: Path, default_id: str =
     if not isinstance(document, dict):
         raise PublishError(f"{where}: Run record is not a JSON object")
     version = document.get("contract_version")
-    if version != RUN_CONTRACT_VERSION:
+    if version not in RUN_CONTRACT_VERSIONS:
+        supported = ", ".join(repr(v) for v in RUN_CONTRACT_VERSIONS)
         raise PublishError(
             f"{where}: Run record declares contract version {version!r}; this seam reads "
-            f"{RUN_CONTRACT_VERSION!r} and will not guess at another"
+            f"{supported} and will not guess at another"
         )
     run = document.get("run")
     if not isinstance(run, dict):
@@ -900,50 +901,126 @@ def object_origin(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def manifest_prefix(entry: dict[str, Any]) -> str | None:
-    """The entry's sha256 as lowercase hex, or None when it is too short to name anything.
+@dataclass(frozen=True)
+class CatalogueSnapshot:
+    """One DuckLake snapshot's publish metadata, read from `ducklake_snapshots`."""
 
-    The manifest keeps a 16-hex prefix. An empty or short value is refused rather
-    than matched, because every digest starts with the empty string.
-    """
-    raw = str(entry.get("sha256") or "").strip().lower().removeprefix("sha256:")
-    if not MANIFEST_HASH_PREFIX <= len(raw) <= 64 or any(ch not in "0123456789abcdef" for ch in raw):
-        return None
-    return raw
+    snapshot_id: int
+    published: str
+    tables: tuple[str, ...]
+    log: str | None
+    copies: tuple[tuple[str, int, str], ...]
 
 
-def trace_entry(slug: str, entry: dict[str, Any], url: str, served: Measurement, manifest_url: str) -> tuple[Run, str, dict[str, Any]]:
-    """The Run whose record, as this manifest entry names it, produced the bytes served.
+def _is_sha256(value: object) -> bool:
+    return isinstance(value, str) and bool(HEX64.fullmatch(value))
 
-    Each Refusal names the link that is missing, so a reader learns which of the
-    manifest, the record or the object is the one out of step.
-    """
-    pointer = entry.get(MANIFEST_RUN_KEY)
-    pointer = pointer if isinstance(pointer, dict) else {}
-    reference = pointer.get("record")
-    if not isinstance(reference, str) or not reference.strip():
-        raise Refusal(
-            f"the {MANIFEST_NAME} entry for {slug} names no run record: it carries no "
-            f"`{MANIFEST_RUN_KEY}.record`, so nothing served says which Run made these bytes"
-        )
-    record_url = urllib.parse.urljoin(manifest_url, reference.strip())
+
+def _iso_second(micros: int) -> str:
+    return datetime.fromtimestamp(micros // 1_000_000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _parse_commit_info(extra: str | None) -> tuple[tuple[str, ...], str | None, tuple[tuple[str, int, str], ...]]:
     try:
-        body = fetch(record_url)
-    except PublishError as exc:
-        raise Refusal(f"the run record the {MANIFEST_NAME} entry for {slug} names cannot be fetched: {exc}") from exc
+        info = json.loads(extra or "")
+    except ValueError:
+        return (), None, ()
+    if not isinstance(info, dict):
+        return (), None, ()
+    tables: list[str] = []
+    for item in info.get("tables") or []:
+        name = item.get("table") if isinstance(item, dict) else None
+        if isinstance(name, str):
+            tables.append(name if "." in name else f"main.{name}")
+    log = info.get("run_log") or info.get("run_record")
+    copies: list[tuple[str, int, str]] = []
+    for copy_item in info.get("copies") or []:
+        if not isinstance(copy_item, dict):
+            continue
+        copy_url = copy_item.get("url")
+        size = copy_item.get("bytes")
+        sha = copy_item.get("sha256")
+        if isinstance(copy_url, str) and isinstance(size, int) and not isinstance(size, bool) and size >= 0 and _is_sha256(sha):
+            copies.append((copy_url, size, sha))
+    return tuple(tables), log if isinstance(log, str) and log.strip() else None, tuple(copies)
+
+
+def read_catalogue(catalog_url: str) -> tuple[dict[str, set[str]], list[CatalogueSnapshot]]:
+    """Every snapshot (newest first) and each stored descriptor's resource URL, from `catalog_url`."""
+    try:
+        import duckdb
+    except ImportError as exc:
+        raise PublishError(
+            "trace requires the `duckdb` Python package (with ducklake and httpfs extensions) "
+            "to read the lake catalogue"
+        ) from exc
+
+    con = duckdb.connect()
+    try:
+        con.execute("INSTALL ducklake; INSTALL httpfs; LOAD ducklake; LOAD httpfs")
+        quoted = "'" + f"ducklake:{catalog_url}".replace("'", "''") + "'"
+        con.execute(f"ATTACH {quoted} AS lake (READ_ONLY)")
+        rows = con.execute(
+            "SELECT snapshot_id, epoch_us(snapshot_time), commit_extra_info "
+            "FROM ducklake_snapshots('lake') ORDER BY snapshot_id DESC"
+        ).fetchall()
+        url_to_tables: dict[str, set[str]] = {}
+        try:
+            desc_rows = con.execute(
+                "SELECT table_name, descriptor::VARCHAR FROM lake.meta.descriptors ORDER BY 1"
+            ).fetchall()
+        except duckdb.Error:
+            desc_rows = []
+    except duckdb.Error as exc:
+        raise PublishError(f"cannot read catalogue {catalog_url}: {exc}") from exc
+    finally:
+        con.close()
+
+    for table_name, text in desc_rows:
+        try:
+            doc = json.loads(text)
+        except ValueError:
+            continue
+        resources = doc.get("resources") if isinstance(doc, dict) else None
+        if isinstance(resources, list):
+            for res in resources:
+                if isinstance(res, dict) and isinstance(res.get("path"), str):
+                    url_to_tables.setdefault(res["path"], set()).add(str(table_name))
+
+    snapshots: list[CatalogueSnapshot] = []
+    for snapshot_id, micros, extra in rows:
+        tables, log, copies = _parse_commit_info(extra)
+        if not tables and log is None and not copies:
+            continue
+        snapshots.append(CatalogueSnapshot(int(snapshot_id), _iso_second(int(micros)), tables, log, copies))
+    return url_to_tables, snapshots
+
+
+def upload_matches_sha256(document: Any, served_hex: str) -> bool:
+    """Whether any publish step in `document` reported uploading bytes matching `served_hex`."""
+    steps = document.get("steps") if isinstance(document, dict) else None
+    for step in steps if isinstance(steps, list) else []:
+        report = step.get("report") if isinstance(step, dict) else None
+        uploaded = report.get("uploaded") if isinstance(report, dict) else None
+        if not isinstance(uploaded, list):
+            continue
+        for item in uploaded:
+            if not isinstance(item, dict):
+                continue
+            raw = str(item.get("sha256") or "").strip().lower().removeprefix("sha256:")
+            if raw == served_hex:
+                return True
+    return False
+
+
+def verify_run_record(record_url: str, body: bytes, url: str, served: Measurement) -> tuple[Run, dict[str, Any]]:
+    """Parse `body` as a Run record and confirm a reached step produced `served.digest`."""
     try:
         run = parse_run_record(json.loads(body), record_url, path=Path(urllib.parse.urlsplit(record_url).path))
     except (PublishError, ValueError) as exc:  # JSONDecodeError and UnicodeDecodeError are both ValueErrors
         raise Refusal(f"the run record at {record_url} cannot be read as a Run record: {exc}") from exc
     if not run.run_id:
         raise Refusal(f"the run record at {record_url} cannot be read as a Run record: it names no run_id")
-
-    named = pointer.get("id")
-    if named and str(named) != run.run_id:
-        raise Refusal(
-            f"the {MANIFEST_NAME} entry for {slug} names Run {named}, but the record it points to at "
-            f"{record_url} is Run {run.run_id}"
-        )
 
     asset = run.produced_asset(served.digest)
     if asset is None:
@@ -959,56 +1036,126 @@ def trace_entry(slug: str, entry: dict[str, Any], url: str, served: Measurement,
             f"the run record's content hash for the artefact differs from the bytes served: {url} hashes to "
             f"{served.digest}, and Run {run.run_id}'s record at {record_url} names {listed or 'no file it produced'}"
         )
-    return run, record_url, asset
+    return run, asset
+
+
+def print_trace_match(
+    catalog_url: str,
+    snap: CatalogueSnapshot,
+    run: Run,
+    record_url: str,
+    asset: dict[str, Any],
+) -> None:
+    block = run.document.get("run") or {}
+    protocol, engine = block.get("protocol"), block.get("engine")
+    protocol = protocol if isinstance(protocol, dict) else {}
+    engine = engine if isinstance(engine, dict) else {}
+    tables_label = ", ".join(snap.tables) or "unnamed table"
+    print(f"trace: {catalog_url} snapshot {snap.snapshot_id} ({snap.published}) lists these bytes for {tables_label}")
+    print(f"trace: Run {run.run_id} made them; its record is {record_url}")
+    print(f"  protocol         {protocol.get('name') or 'not recorded'} ({protocol.get('dir') or 'no directory recorded'})")
+    print(f"  manifest_sha256  {protocol.get('manifest_sha256') or 'not recorded'}")
+    print(f"  engine           {', '.join(f'{name} {version}' for name, version in engine.items()) or 'not recorded'}")
+    print(f"  started_at       {block.get('started_at') or 'not recorded'}")
+    print(f"  finished_at      {block.get('finished_at') or 'not recorded'}")
+    print(f"  outcome          {block.get('outcome') or 'not recorded'}")
+    print(f"trace: the record's {asset.get('path')} is {recorded_digest(asset)}, the sha256 of the bytes served")
 
 
 def command_trace(args: argparse.Namespace) -> int:
     url = str(args.url)
-    manifest_url = f"{object_origin(url)}/{MANIFEST_NAME}"
+    catalog_url = str(args.catalog) if args.catalog else f"{object_origin(url)}/{CATALOG_PATH}"
     served = measure_url(url)
     print(f"trace: {url} serves {served.describe()}")
 
-    try:
-        manifest = json.loads(fetch(manifest_url))
-    except ValueError as exc:
-        raise PublishError(f"{manifest_url} is not JSON: {exc}") from exc
-    datasets = manifest.get("datasets") if isinstance(manifest, dict) else None
-    if not isinstance(datasets, dict):
-        raise PublishError(f"{manifest_url} lists no datasets")
-
-    entries = [(str(slug), entry) for slug, entry in sorted(datasets.items()) if isinstance(entry, dict)]
     served_hex = served.digest.removeprefix("sha256:")
-    matches = [(slug, entry) for slug, entry in entries if (prefix := manifest_prefix(entry)) and served_hex.startswith(prefix)]
-    if not matches:
-        listed = ", ".join(f"{slug} {manifest_prefix(entry) or '(no usable sha256)'}" for slug, entry in entries)
-        raise Refusal(
-            f"no {MANIFEST_NAME} entry matches the bytes served: {url} hashes to {served.digest}, and "
-            f"{manifest_url} lists {listed or 'no datasets'}. These bytes were not published through the "
-            f"manifest, or were replaced after the last publish"
-        )
+    url_to_tables, snapshots = read_catalogue(catalog_url)
+    url_tables = url_to_tables.get(url, set())
+
+    # Check snapshots whose commit info explicitly names these bytes first, then snapshots
+    # naming the table that owns `url`, then every remaining snapshot newest first.
+    ordered = sorted(
+        snapshots,
+        key=lambda s: (
+            0 if any(sha == served_hex for _, _, sha in s.copies)
+            else 1 if (url_tables and set(s.tables) & url_tables)
+            else 2,
+            -s.snapshot_id,
+        ),
+    )
+
+    fetched: dict[str, tuple[bytes | None, PublishError | None]] = {}
+
+    def get_record(record_url: str) -> tuple[bytes | None, PublishError | None]:
+        if record_url not in fetched:
+            try:
+                fetched[record_url] = (fetch(record_url), None)
+            except PublishError as exc:
+                fetched[record_url] = (None, exc)
+        return fetched[record_url]
 
     refusals: list[str] = []
-    for slug, entry in matches:
+    for snap in ordered:
+        copy_matched = any(sha == served_hex for _, _, sha in snap.copies)
+        table_matched = bool(url_tables and set(snap.tables) & url_tables)
+
+        if copy_matched:
+            if snap.log is None:
+                refusals.append(
+                    f"catalogue snapshot {snap.snapshot_id} names no run record, so nothing served says "
+                    "which Run made these bytes"
+                )
+                continue
+            record_url = urllib.parse.urljoin(catalog_url, snap.log)
+            body, err = get_record(record_url)
+            if err is not None or body is None:
+                refusals.append(f"the run record catalogue snapshot {snap.snapshot_id} names cannot be fetched: {err}")
+                continue
+            try:
+                run, asset = verify_run_record(record_url, body, url, served)
+            except Refusal as exc:
+                refusals.append(str(exc))
+                continue
+            print_trace_match(catalog_url, snap, run, record_url, asset)
+            return EXIT_OK
+
+        if snap.log is None:
+            if table_matched and not snap.copies:
+                refusals.append(
+                    f"catalogue snapshot {snap.snapshot_id} names no run record, so nothing served says "
+                    "which Run made these bytes"
+                )
+            continue
+
+        record_url = urllib.parse.urljoin(catalog_url, snap.log)
+        body, err = get_record(record_url)
+        if err is not None or body is None:
+            if table_matched and not snap.copies:
+                refusals.append(f"the run record catalogue snapshot {snap.snapshot_id} names cannot be fetched: {err}")
+            continue
         try:
-            run, record_url, asset = trace_entry(slug, entry, url, served, manifest_url)
+            doc = json.loads(body)
+        except ValueError as exc:
+            if table_matched and not snap.copies:
+                refusals.append(f"the run record at {record_url} cannot be read as a Run record: {exc}")
+            continue
+        if not upload_matches_sha256(doc, served_hex):
+            continue
+        try:
+            run, asset = verify_run_record(record_url, body, url, served)
         except Refusal as exc:
             refusals.append(str(exc))
             continue
-        block = run.document.get("run") or {}
-        protocol, engine = block.get("protocol"), block.get("engine")
-        protocol = protocol if isinstance(protocol, dict) else {}
-        engine = engine if isinstance(engine, dict) else {}
-        print(f"trace: {manifest_url} lists these bytes as {slug}, published {entry.get('published') or 'at no stated time'}")
-        print(f"trace: Run {run.run_id} made them; its record is {record_url}")
-        print(f"  protocol         {protocol.get('name') or 'not recorded'} ({protocol.get('dir') or 'no directory recorded'})")
-        print(f"  manifest_sha256  {protocol.get('manifest_sha256') or 'not recorded'}")
-        print(f"  engine           {', '.join(f'{name} {version}' for name, version in engine.items()) or 'not recorded'}")
-        print(f"  started_at       {block.get('started_at') or 'not recorded'}")
-        print(f"  finished_at      {block.get('finished_at') or 'not recorded'}")
-        print(f"  outcome          {block.get('outcome') or 'not recorded'}")
-        print(f"trace: the record's {asset.get('path')} is {recorded_digest(asset)}, the sha256 of the bytes served")
+        print_trace_match(catalog_url, snap, run, record_url, asset)
         return EXIT_OK
-    raise Refusal("\n    ".join(refusals))
+
+    if refusals:
+        raise Refusal("\n    ".join(refusals))
+    raise Refusal(
+        f"no catalogue snapshot matches the bytes served: {url} hashes to {served.digest}, and "
+        f"{catalog_url} lists no snapshot that published these bytes. These bytes were not published "
+        f"through the catalogue, or were replaced after the last publish"
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1069,7 +1216,8 @@ def build_parser() -> argparse.ArgumentParser:
     verify.set_defaults(handler=command_verify, resource=None)
 
     trace = subparsers.add_parser("trace", help="name the Run that made a served object, from its URL alone")
-    trace.add_argument("url", metavar="URL", help=f"the served object; {MANIFEST_NAME} is read from its origin")
+    trace.add_argument("url", metavar="URL", help=f"the served object; {CATALOG_PATH} is read from its origin")
+    trace.add_argument("--catalog", metavar="URL", help=f"catalogue URL to read instead of <origin>/{CATALOG_PATH}")
     trace.set_defaults(handler=command_trace, resource=None)
 
     return parser

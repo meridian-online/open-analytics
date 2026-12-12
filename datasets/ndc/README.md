@@ -6,7 +6,7 @@ The FDA's National Drug Code directory, the codes that identify each finished dr
 |---|---|---|
 | `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the code-list declaration |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `fda/ndc`, manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `fda/ndc`, catalogue pointer |
 
 ## The Protocol
 

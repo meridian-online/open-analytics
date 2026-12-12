@@ -6,7 +6,7 @@ UNECE's UN/LOCODE, the United Nations Code for Trade and Transport Locations (UN
 |---|---|---|
 | `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the code-list declaration, the licence notice |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `unece/unlocode`, manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `unece/unlocode`, catalogue pointer |
 
 ## The Protocol
 
