@@ -38,9 +38,10 @@ environment of PATH and HOME only, against a scratch DuckLake catalogue and
 Run record at the store's origin, and each way the trace can break is its own
 case.
 
-No case reaches the network. The store is bound to 127.0.0.1 on an ephemeral
-port, so the suite is offline and cannot be flaky for a reason that has nothing
-to do with the seam.
+The store is bound to 127.0.0.1 on an ephemeral port, so no case reads a live
+lake or dataset host. The `trace` cases attach a scratch DuckLake catalogue over
+loopback HTTP, which fetches DuckDB's `ducklake` and `httpfs` extensions once
+into DuckDB's extension cache if they are not already installed.
 
 Coverage is not complete, and the gaps are named rather than implied: the
 readback retry loop, the multi-resource `--resource` selector and the
