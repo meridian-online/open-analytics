@@ -296,6 +296,12 @@ edgar_gleif published on 2026-11-17, from its second pull request's branch, afte
 
 It publishes from `main` after the merge, with `arc run --publish` and the credential exported in a subshell.
 
+## Schedule B obsolete-to-new
+
+`datasets/schedule_b_2021_to_2022` (`census/schedule_b_2021_to_2022`) publishes the U.S. Census Bureau's January 2022 Schedule B obsolete-to-new table (`release` `2022-01/2022-03-01`, 3,043 pairings across 14 columns) as an edition crosswalk into the `census` namespace. Census publishes the table only as a PDF, so the `extract` step runs the Protocol's pinned `scripts/obsolete_to_new.py` under `uv@1` to lay the printed lines out as CSV, and `models/load.sql` parses groups, footnotes and release headings while holding every new 2022 code against Census's 2022 `econcord.txt` (`schedule_b_2022_codes`, 9,662 codes).
+
+After its merge, `arc run --force` with no credential rebuilt all 37 steps on DuckDB 2.0.1 and finetype 0.6.69 (passing the crosswalk contract, Frictionless, licence, strict label-agreement and row-count steps) and published `census.schedule_b_2021_to_2022 +3043 ~0 -0` into `build/lake/`. Then `arc run --publish` with the credential exported in a subshell committed snapshot 23 to the live lake on 2026-12-11 (run `20261211-222449-287957e8`, `census.schedule_b_2021_to_2022 +3043 ~0 -0`). The readable copy served at `census/schedule_b_2021_to_2022.parquet` is 57,166 bytes (`sha256:dceab1215fd58bdbaf1051741304022a0b6eb102a3d981cf65ebac7b5effe700`), carries `datapackage.json` in its footer with `created_by` `DuckDB version v2.0.1 (build 8d78114e90)`, and matched origin at the edge under `scripts/check_edge.py`. Both the readable copy and the catalogue's `census.schedule_b_2021_to_2022` serve 3,043 rows, and `lake.yml` completed green after the publish.
+
 ## What is left
 
 - **Every open Protocol has moved.** edgar_gleif was the last, on 2026-11-17 (see its section above). Each publishes by `arc run` alone, on DuckDB 2.0, and the engine check holds its footers to that pin.

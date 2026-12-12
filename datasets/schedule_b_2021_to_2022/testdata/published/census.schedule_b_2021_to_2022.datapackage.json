@@ -17,7 +17,7 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-12-09T02:35:41Z",
+  "created": "2026-12-11T22:25:16Z",
   "description": "The U.S. Census Bureau's table relating the Schedule B export codes it retired on 1 January 2022, when the 2022 edition of the Harmonized System took effect, to the codes that replaced them, for bridging export data coded to the 2021 schedule onto the 2022 one. Census lists the codes in groups, each a set of retired codes and the new codes it relates them to; the table has one row for every retired code and new code of the same group, with group_number naming the group, since Census does not say which new code takes which part of a retired one. Footnotes say when a group is a one-to-one renumber, a description change only, a unit of quantity change or a statistical breakout, and Census gives no weights for apportioning trade between codes. Census states that the table is not an official publication of the U.S. Census Bureau: it represents only its Economic Indicators Division's opinion of how the new classifications relate to those being end dated, is not reviewed by any other agency, and is intended to be used only as a guide for trade data users; for reporting, refer to Schedule B itself. Every 2022 code is checked against Census's 2022 schedule, the 2021 codes by their shape only, and one pairing Census prints whose new code that schedule does not list (2844400020 with itself) is left out. Census publishes the table as a PDF, which Meridian read into this table. The data is credited to the U.S. Census Bureau; Census's files are U.S. Government works in the public domain.",
   "homepage": "https://meridian.online/datasets/census/schedule_b_2021_to_2022",
   "licenses": [
@@ -30,9 +30,9 @@
   "name": "schedule_b_2021_to_2022",
   "resources": [
     {
-      "bytes": 58286,
+      "bytes": 57166,
       "format": "parquet",
-      "hash": "sha256:0ab4f456373f551c33eded31551f98ec98168c0c036157b13f833456813d1914",
+      "hash": "sha256:dceab1215fd58bdbaf1051741304022a0b6eb102a3d981cf65ebac7b5effe700",
       "mediatype": "application/vnd.apache.parquet",
       "name": "schedule_b_2021_to_2022",
       "path": "https://openlake.meridian.online/census/schedule_b_2021_to_2022.parquet",
@@ -155,11 +155,7 @@
               "enum"
             ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "description": "The group of Census's table the pairing comes from, numbered from 1 in the order Census prints them. Census relates every retired code of a group to every new code of it, so the rows sharing a group_number are all the pairings of one set of retired codes with one set of new codes: a group with one row is a one-to-one change, and a group of several retired and new codes is a many-to-many one.",
@@ -237,11 +233,7 @@
               "pattern"
             ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -258,11 +250,7 @@
               "pattern"
             ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -279,11 +267,7 @@
               "pattern"
             ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -300,11 +284,7 @@
               "pattern"
             ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           }
         ],
         "primaryKey": [
@@ -329,7 +309,7 @@
     }
   ],
   "title": "Schedule B 2021 to 2022 obsolete-to-new table",
-  "x-finetype-version": "0.6.67",
+  "x-finetype-version": "0.6.69",
   "x-meridian-crosswalk": {
     "from": "2021",
     "to": "2022"
