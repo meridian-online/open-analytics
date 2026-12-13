@@ -208,19 +208,18 @@ with exit 2 and nothing uploaded when the record cannot be written at `PATH`, wh
 no Run governs the bytes, or when any other absolute path is left in the record;
 a publish that fails after the record is written removes it again.
 
-`trace URL` is the reader's half. It needs the object's URL and nothing else: no
-checkout and no credentials. It reads `manifest.json` at the object's origin,
-finds the dataset entry whose `sha256`, a 16-hex prefix, matches the bytes served,
-fetches the record that entry names, and prints the run id, the Protocol's
-`manifest_sha256`, the engine versions and the start and finish times. The entry
-names the run under one key beside its other five,
-`"run": {"id": "<run id>", "record": "<URL of the record>"}`. `trace` exits 0
-only when a file the Run produced has the served bytes' sha256 as its
-`content_hash`. Exit 1 names which link is missing: no manifest entry matches the
-bytes, which is how an object replaced by hand after its last publish shows up;
-the entry names no record; the record cannot be fetched or read; the record is
-another run than the one the entry names; or the record's hash for the artefact
-differs from the bytes served.
+`trace URL` is the reader's half. It needs the object's URL and `duckdb` (with
+the `ducklake` and `httpfs` extensions), with no checkout and no credentials. It
+attaches `catalog/open.ducklake` at the object's origin (or `--catalog`), finds
+the snapshot whose commit info (`copies`) or publish report uploaded bytes
+matching the served SHA-256, fetches the Run record that snapshot names
+(`run_log` or `run_record`), and prints the run id, the Protocol's
+`manifest_sha256`, the engine versions and the start and finish times. `trace`
+exits 0 only when a file the Run produced has the served bytes' sha256 as its
+`content_hash`. Exit 1 names which link is missing: no catalogue snapshot
+matches the bytes, which is how an object replaced by hand after its last
+publish shows up; the snapshot names no record; the record cannot be fetched or
+read; or the record's hash for the artefact differs from the bytes served.
 
 Each Protocol's stamp step writes the third direction — from the descriptor into
 the object. It is arc's `parquet_export@1` run a second time over the built table,

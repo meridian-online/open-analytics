@@ -34,12 +34,14 @@ The record cases cover what a stranger holding only an object URL is given.
 uploader that refuses unless the record is already on disk makes observable, and
 must serve it with `run.protocol.dir` relative and no other machine path in it.
 `trace` runs as a copy of the script alone in an empty directory with an
-environment of PATH only, against a fake `manifest.json` and record at the
-store's origin, and each way the trace can break is its own case.
+environment of PATH and HOME only, against a scratch DuckLake catalogue and
+Run record at the store's origin, and each way the trace can break is its own
+case.
 
-No case reaches the network. The store is bound to 127.0.0.1 on an ephemeral
-port, so the suite is offline and cannot be flaky for a reason that has nothing
-to do with the seam.
+The store is bound to 127.0.0.1 on an ephemeral port, so no case reads a live
+lake or dataset host. The `trace` cases attach a scratch DuckLake catalogue over
+loopback HTTP, which fetches DuckDB's `ducklake` and `httpfs` extensions once
+into DuckDB's extension cache if they are not already installed.
 
 Coverage is not complete, and the gaps are named rather than implied: the
 readback retry loop, the multi-resource `--resource` selector and the
@@ -65,6 +67,9 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Iterable
+from urllib.parse import urlsplit
+
+import duckdb
 
 PUBLISHER = Path(__file__).with_name("publish_dataset.py")
 
@@ -147,20 +152,55 @@ class ObjectStoreHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def do_GET(self) -> None:  # noqa: N802
-        body = self.server.objects.get(self.path)  # type: ignore[attr-defined]
+    def _serve(self, *, send_body: bool) -> None:
+        path = urlsplit(self.path).path
+        body = self.server.objects.get(path)  # type: ignore[attr-defined]
         if body is None:
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
         withheld = self.server.withhold  # type: ignore[attr-defined]
+        range_header = self.headers.get("Range")
+        if range_header and not withheld and not self.server.omit_length:  # type: ignore[attr-defined]
+            match = re.match(r"^bytes=(\d+)-(\d*)$", range_header.strip())
+            if not match:
+                self.send_response(416)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            start = int(match.group(1))
+            end = int(match.group(2)) if match.group(2) else len(body) - 1
+            end = min(end, len(body) - 1)
+            if start > end or start >= len(body):
+                self.send_response(416)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            chunk = body[start : end + 1]
+            self.send_response(206)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{len(body)}")
+            self.send_header("Content-Length", str(len(chunk)))
+            self.end_headers()
+            if send_body:
+                self.wfile.write(chunk)
+            return
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Accept-Ranges", "bytes")
         if not self.server.omit_length:  # type: ignore[attr-defined]
             self.send_header("Content-Length", str(len(body)))  # announce the whole object
         self.end_headers()
-        self.wfile.write(body[: len(body) - withheld] if withheld else body)
+        if send_body:
+            self.wfile.write(body[: len(body) - withheld] if withheld else body)
+
+    def do_HEAD(self) -> None:  # noqa: N802
+        self._serve(send_body=False)
+
+    def do_GET(self) -> None:  # noqa: N802
+        self._serve(send_body=True)
 
 
 class ObjectStore:
@@ -787,10 +827,16 @@ class PublishSeamSelfTest(unittest.TestCase):
     def test_a_run_record_of_an_unknown_contract_version_is_an_error_not_a_pass(self) -> None:
         descriptor = self.write_dataset()
         before = descriptor.read_text(encoding="utf-8")
-        artefact = self.publishable(b"PAR1" + b"future shape" * 10, contract_version="b5/1")
+        artefact = self.publishable(b"PAR1" + b"future shape" * 10, contract_version="b99/1")
         result = self.publish(artefact)
-        self.assertOutcome(result, EXIT_ERROR, "could not complete", "'b5/1'", "will not guess")
+        self.assertOutcome(result, EXIT_ERROR, "could not complete", "'b99/1'", "will not guess")
         self.assertNothingReachedTheEndpoint(descriptor, before)
+
+    def test_a_b5_run_record_is_accepted(self) -> None:
+        descriptor = self.write_dataset()
+        artefact = self.publishable(b"PAR1" + b"b5 shape" * 10, contract_version="b5/1")
+        self.assertOutcome(self.publish(artefact), EXIT_OK)
+        self.assertDeclaresWhatIsServed(descriptor)
 
     def test_an_unreadable_run_record_is_an_error_not_a_pass(self) -> None:
         """The thing that would have refused could not be read, so nothing is published."""
@@ -1280,75 +1326,131 @@ class PublishSeamSelfTest(unittest.TestCase):
 
     # -------------------------------------- which Run made a served object
 
-    def served_with_record(self, body: bytes) -> tuple[str, str, dict[str, Any]]:
-        """The store as the publishing pipeline leaves it, built through the seam itself.
+    def put_catalogue(
+        self,
+        snapshots: list[dict[str, Any]],
+        descriptors: dict[str, dict[str, Any]] | None = None,
+    ) -> None:
+        """Build a DuckLake catalogue with `snapshots` and serve it at `catalog/open.ducklake`."""
+        lake_dir = self.root / f"lake-{hashlib.sha256(json.dumps(snapshots, sort_keys=True).encode()).hexdigest()[:12]}"
+        if lake_dir.exists():
+            shutil.rmtree(lake_dir)
+        lake_dir.mkdir(parents=True)
+        catalog = lake_dir / "open.ducklake"
+        con = duckdb.connect()
+        try:
+            con.execute("INSTALL ducklake; LOAD ducklake")
+            con.execute(f"ATTACH 'ducklake:{catalog}' AS l (DATA_PATH '{lake_dir / 'data'}/')")
+            con.execute("CREATE SCHEMA l.meta")
+            con.execute("CREATE TABLE l.meta.descriptors (table_name VARCHAR, descriptor JSON)")
+            for table_name, doc in (descriptors or {}).items():
+                con.execute("INSERT INTO l.meta.descriptors VALUES (?, ?)", [table_name, json.dumps(doc)])
+            for idx, info in enumerate(snapshots, start=1):
+                con.execute("BEGIN")
+                con.execute(f"CREATE TABLE l.t{idx} (a INTEGER)")
+                con.execute("CALL l.set_commit_message('arc', 'publish', extra_info => ?)", [json.dumps(info)])
+                con.execute("COMMIT")
+            con.execute("DETACH l")
+        finally:
+            con.close()
+        self.store.put("catalog/open.ducklake", catalog.read_bytes())
+
+    def served_with_record(
+        self,
+        body: bytes,
+        *,
+        include_copies: bool = True,
+        legacy_log_key: bool = False,
+        contract_version: str = "b5/1",
+    ) -> tuple[str, str, str, dict[str, Any]]:
+        """The store as the publishing step leaves it, built through the seam itself.
 
         `publish --run-record` writes the record; the object and that record are then
-        put at `<slug>/<sha16>.parquet` and `<slug>/<sha16>.run.json`, and
-        `manifest.json` at the origin names both. Returns the object's URL, the run id
-        and the manifest, which a case edits and puts back to move one link.
+        put at `widgets/items.parquet` and `runs/<run_id>.json`, and the catalogue at
+        `catalog/open.ducklake` names the snapshot. Returns the object's URL, the run id,
+        the record key and the snapshot's commit info (which a case edits and rebuilds).
         """
         self.write_dataset()
-        artefact = self.publishable(body)
+        artefact = self.publishable(body, contract_version=contract_version)
         record = self.root / "served.run.json"
         result = self.publish_with_record(artefact, record)
         self.assertOutcome(result, EXIT_OK)
         run_id = self.printed_run_id(result)
 
-        key = sha256_hex(body)[:16]
-        self.store.put(f"widgets/{key}.parquet", body)
-        self.store.put(f"widgets/{key}.run.json", record.read_bytes())
-        manifest = {
-            "datasets": {
-                "other": {
-                    "url": self.store.url("other/0123456789abcdef.parquet"),
-                    "rows": 1,
-                    "bytes": 1,
-                    "sha256": "0123456789abcdef",
-                    "published": "2026-10-01T00:00:00Z",
+        object_key = "widgets/items.parquet"
+        record_key = f"runs/{run_id}.json"
+        record_doc = json.loads(record.read_text(encoding="utf-8"))
+        log_field = "run_record" if legacy_log_key else "run_log"
+        record_doc["steps"].append(
+            {
+                "name": "publish",
+                "status": dict(RAN),
+                "report": {
+                    log_field: record_key,
+                    "uploaded": [{"key": object_key, "bytes": len(body), "sha256": sha256_hex(body)}],
+                    "unchanged": [],
                 },
-                "widgets": {
-                    "url": self.store.url(f"widgets/{key}.parquet"),
-                    "rows": 30,
-                    "bytes": len(body),
-                    "sha256": key,
-                    "published": "2026-10-10T00:00:00Z",
-                    "run": {"id": run_id, "record": self.store.url(f"widgets/{key}.run.json")},
-                },
-            },
-            "updated": "2026-10-10T00:00:00Z",
-        }
-        self.put_manifest(manifest)
-        return self.store.url(f"widgets/{key}.parquet"), run_id, manifest
+            }
+        )
+        self.store.put(object_key, body)
+        self.store.put(record_key, json.dumps(record_doc).encode())
 
-    def put_manifest(self, manifest: dict[str, Any]) -> None:
-        self.store.put("manifest.json", json.dumps(manifest, indent=2).encode())
+        info: dict[str, Any] = {
+            "tables": [{"table": "widgets.items"}],
+            log_field: self.store.url(record_key),
+        }
+        if include_copies:
+            info["copies"] = [
+                {"url": self.store.url(object_key), "bytes": len(body), "sha256": sha256_hex(body)}
+            ]
+        descriptors = {
+            "widgets.items": {
+                "name": "items",
+                "resources": [{"name": "items", "format": "parquet", "path": self.store.url(object_key)}],
+            }
+        }
+        self.put_catalogue(
+            [
+                {
+                    "tables": [{"table": "other.things"}],
+                    "run_log": self.store.url("runs/other.json"),
+                    "copies": [{"url": self.store.url("other/things.parquet"), "bytes": 1, "sha256": "0" * 64}],
+                },
+                info,
+            ],
+            descriptors=descriptors,
+        )
+        return self.store.url(object_key), run_id, record_key, info
 
     def trace(self, url: str) -> subprocess.CompletedProcess[str]:
         """`trace` as a stranger runs it: the script alone in an empty directory, no credentials.
 
         The copy has no `datasets/` beside it and the environment carries nothing but
-        PATH, so the only things the command can read are the URL and its origin. Two
-        levels down, because the script looks for a checkout at its parent's parent,
-        and `self.root` holds this suite's own `datasets/`.
+        PATH and HOME (for DuckDB's extension cache), so the only things the command
+        can read are the URL and its origin. Two levels down, because the script looks
+        for a checkout at its parent's parent, and `self.root` holds this suite's own
+        `datasets/`.
         """
         alone = self.root / "a-stranger" / "bin"
         alone.mkdir(parents=True, exist_ok=True)
         script = alone / PUBLISHER.name
         shutil.copyfile(PUBLISHER, script)
+        env = {"PATH": os.environ.get("PATH", "")}
+        if "HOME" in os.environ:
+            env["HOME"] = os.environ["HOME"]
         return subprocess.run(
             [sys.executable, str(script), "trace", url],
             capture_output=True,
             text=True,
             check=False,
             cwd=alone,
-            env={"PATH": os.environ.get("PATH", "")},
+            env=env,
         )
 
     def test_trace_names_the_run_that_made_a_served_object(self) -> None:
         """From the URL alone, the run id, the Protocol's manifest_sha256, the engine and the times."""
         body = b"PAR1" + b"traced rows" * 30
-        url, run_id, _ = self.served_with_record(body)
+        url, run_id, _, _ = self.served_with_record(body)
         result = self.trace(url)
         self.assertOutcome(
             result,
@@ -1361,62 +1463,51 @@ class PublishSeamSelfTest(unittest.TestCase):
             f"is {sha256_of(body)}, the sha256 of the bytes served",
         )
 
+    def test_trace_reads_an_older_snapshot_without_copies_through_its_publish_report(self) -> None:
+        """Snapshots published before commit info carried `copies` still trace through the Run log."""
+        body = b"PAR1" + b"pre-copies snapshot" * 30
+        url, run_id, _, _ = self.served_with_record(body, include_copies=False, legacy_log_key=True)
+        self.assertOutcome(self.trace(url), EXIT_OK, f"Run {run_id} made them")
+
     def test_trace_matches_by_the_bytes_served_not_by_the_url(self) -> None:
-        """The descriptor's own URL serves the same bytes as the content-addressed copy, so it traces too."""
+        """Another URL serving the same bytes traces to the same Run."""
         body = b"PAR1" + b"same bytes, other url" * 30
-        _, run_id, _ = self.served_with_record(body)
+        _, run_id, _, _ = self.served_with_record(body)
         self.assertOutcome(self.trace(self.store.url("widgets.parquet")), EXIT_OK, f"Run {run_id} made them")
 
-    def test_an_object_replaced_by_hand_is_traced_to_no_entry(self) -> None:
-        """The first way a trace breaks: bytes written after the last publish match no manifest entry."""
+    def test_an_object_replaced_by_hand_is_traced_to_no_snapshot(self) -> None:
+        """The first way a trace breaks: bytes written after the last publish match no snapshot."""
         self.served_with_record(b"PAR1" + b"published" * 30)
         self.store.put("widgets.parquet", b"PAR1" + b"replaced by hand" * 30)
         self.assertOutcome(
             self.trace(self.store.url("widgets.parquet")),
             EXIT_DISAGREEMENT,
-            "no manifest.json entry matches the bytes served",
+            "no catalogue snapshot matches the bytes served",
             "replaced after the last publish",
         )
 
-    def test_an_entry_whose_hash_is_too_short_matches_nothing(self) -> None:
-        """A prefix shorter than the manifest's sixteen hex digits names too many objects to match one.
-
-        Each value below IS a prefix of the served digest, so only the length rule
-        refuses it; the empty one is there because every digest starts with it.
-        """
-        body = b"PAR1" + b"short prefix" * 30
-        url, _, manifest = self.served_with_record(body)
-        for short in ("", sha256_hex(body)[:4], sha256_hex(body)[:15]):
-            with self.subTest(prefix=short):
-                manifest["datasets"]["widgets"]["sha256"] = short
-                self.put_manifest(manifest)
-                self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "no manifest.json entry matches the bytes served")
-
-    def test_an_entry_that_names_no_record_is_not_traced(self) -> None:
-        """The second way: today's manifest shape, the five keys and no run."""
-        url, _, manifest = self.served_with_record(b"PAR1" + b"no run key" * 30)
-        del manifest["datasets"]["widgets"]["run"]
-        self.put_manifest(manifest)
-        self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "the manifest.json entry for widgets names no run record")
+    def test_a_snapshot_that_names_no_record_is_not_traced(self) -> None:
+        """The second way: a snapshot names the copy bytes but no run log."""
+        url, _, _, info = self.served_with_record(b"PAR1" + b"no run log" * 30)
+        del info["run_log"]
+        self.put_catalogue([info])
+        self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "names no run record")
 
     def test_a_record_that_cannot_be_fetched_is_not_traced(self) -> None:
-        """The third way: the manifest points at a record the origin does not serve."""
-        url, _, manifest = self.served_with_record(b"PAR1" + b"record gone" * 30)
-        record_url = manifest["datasets"]["widgets"]["run"]["record"]
-        del self.store.server.objects["/" + record_url.split("/", 3)[3]]  # type: ignore[attr-defined]
+        """The third way: the catalogue points at a record the origin does not serve."""
+        url, _, record_key, _ = self.served_with_record(b"PAR1" + b"record gone" * 30)
+        del self.store.server.objects["/" + record_key]  # type: ignore[attr-defined]
         self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "names cannot be fetched", "404")
 
     def test_a_record_that_is_not_a_run_record_is_not_traced(self) -> None:
-        url, _, manifest = self.served_with_record(b"PAR1" + b"record garbled" * 30)
-        record_url = manifest["datasets"]["widgets"]["run"]["record"]
-        self.store.put(record_url.split("/", 3)[3], b"{ not json")
+        url, _, record_key, _ = self.served_with_record(b"PAR1" + b"record garbled" * 30)
+        self.store.put(record_key, b"{ not json")
         self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "cannot be read as a Run record")
 
     def test_a_record_whose_artefact_hash_differs_is_not_traced(self) -> None:
         """The fourth way: the record served beside the object attests other bytes."""
         body = b"PAR1" + b"attested" * 30
-        url, _, manifest = self.served_with_record(body)
-        record_key = manifest["datasets"]["widgets"]["run"]["record"].split("/", 3)[3]
+        url, _, record_key, _ = self.served_with_record(body)
         document = json.loads(self.store.get(record_key) or b"{}")
         other = sha256_hex(b"PAR1" + b"some other build" * 30)
         for asset in document["assets"]:
@@ -1433,8 +1524,7 @@ class PublishSeamSelfTest(unittest.TestCase):
     def test_a_record_whose_run_never_reached_the_producing_step_is_not_traced(self) -> None:
         """The record must say the Run PRODUCED the bytes, not merely list them."""
         body = b"PAR1" + b"listed, not produced" * 30
-        url, _, manifest = self.served_with_record(body)
-        record_key = manifest["datasets"]["widgets"]["run"]["record"].split("/", 3)[3]
+        url, _, record_key, _ = self.served_with_record(body)
         document = json.loads(self.store.get(record_key) or b"{}")
         for step in document["steps"]:
             if step["name"] == "export":
@@ -1442,18 +1532,10 @@ class PublishSeamSelfTest(unittest.TestCase):
         self.store.put(record_key, json.dumps(document).encode())
         self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "differs from the bytes served")
 
-    def test_a_manifest_naming_another_run_than_its_record_is_not_traced(self) -> None:
-        url, run_id, manifest = self.served_with_record(b"PAR1" + b"two run ids" * 30)
-        manifest["datasets"]["widgets"]["run"]["id"] = "20990101-000000-ffffffff"
-        self.put_manifest(manifest)
-        self.assertOutcome(
-            self.trace(url), EXIT_DISAGREEMENT, "names Run 20990101-000000-ffffffff", f"is Run {run_id}"
-        )
-
-    def test_an_origin_with_no_manifest_is_an_error_not_a_verdict(self) -> None:
-        url, _, _ = self.served_with_record(b"PAR1" + b"no manifest" * 30)
-        del self.store.server.objects["/manifest.json"]  # type: ignore[attr-defined]
-        self.assertOutcome(self.trace(url), EXIT_ERROR, "manifest.json")
+    def test_an_origin_with_no_catalogue_is_an_error_not_a_verdict(self) -> None:
+        url, _, _, _ = self.served_with_record(b"PAR1" + b"no catalogue" * 30)
+        del self.store.server.objects["/catalog/open.ducklake"]  # type: ignore[attr-defined]
+        self.assertOutcome(self.trace(url), EXIT_ERROR, "catalog/open.ducklake")
 
 
 if __name__ == "__main__":

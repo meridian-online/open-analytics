@@ -6,7 +6,7 @@ The U.S. Census Bureau's table relating the Schedule B export codes it retired o
 |---|---|---|
 | `arcform.yaml` (+ `models/`, `scripts/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the crosswalk declaration |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/schedule_b_2021_to_2022`, manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/schedule_b_2021_to_2022`, catalogue pointer |
 
 The Protocol is built and checked on its branch with no credential, and is published from `main` after it merges, by `arc run --publish` (see [`docs/publishing.md`](../../docs/publishing.md)).
 

@@ -2,7 +2,7 @@
 """Check, straight after a publish, that the open lake's edge serves what the origin holds.
 
 A publish rewrites objects at stable addresses: each readable copy
-(`<namespace>/<name>.parquet`), `manifest.json` and the catalogue. Cloudflare serves
+(`<namespace>/<name>.parquet`) and the catalogue (`catalog/open.ducklake`). Cloudflare serves
 those addresses from its cache, and the origin sends `cache-control: public,
 max-age=60`, so the edge should hand over to the new bytes within about a minute. When
 it does not, a reader gets the old file, and DuckDB's range reads that straddle the old
@@ -28,12 +28,15 @@ same way. A content-addressed object, whose file name is its hash (such as
 `edgar/3dc65776711ebb9a.parquet` or `catalog/open-0c3c09e199919d7b.ducklake`), is never
 rewritten, so its cache-control is not held to that rule.
 
-Every publish rewrites `manifest.json` and the catalogue, so a run with dataset
-addresses checks those too. A run with only URLs checks only those URLs.
+Every publish rewrites the catalogue, so a run with dataset addresses checks it
+too. Named dataset addresses resolve directly to `<namespace>/<name>.parquet` with no
+DuckDB dependency; a run with no arguments reads every dataset's readable-copy URL
+from the catalogue's `meta.descriptors` (which needs the `duckdb` Python package).
+A run with only URLs checks only those URLs.
 
 Usage:
-    check_edge.py                     # manifest.json, the catalogue, every dataset's URL
-    check_edge.py fda/ndc census/naics_2022   # those two, manifest.json and the catalogue
+    check_edge.py                     # the catalogue and every dataset's URL
+    check_edge.py fda/ndc census/naics_2022   # those two and the catalogue
     check_edge.py https://openlake.meridian.online/fda/ndc.parquet
 
 Exit status: 0 every address handed over, 1 an address did not (or its origin's
@@ -64,6 +67,7 @@ USER_AGENT = "meridian-open-analytics check_edge (+https://github.com/meridian-o
 MAX_AGE_LIMIT = 60
 RANGE = "bytes=0-1023"
 STABLE_CATALOGUE = "catalog/open.ducklake"
+DATASET_ADDRESS = re.compile(r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*$")
 # A file name that is a hash of its content, optionally after a prefix: `3dc65776711ebb9a.parquet`, `open-0c3c….ducklake`.
 CONTENT_ADDRESSED = re.compile(r"(?:^|-)[0-9a-f]{16,}$")
 
@@ -130,37 +134,66 @@ def cache_control_fault(url: str, cache_control: str | None) -> str | None:
     )
 
 
-def fetch_json(url: str, timeout: float) -> dict:
-    request = urllib.request.Request(bust(url), headers={"User-Agent": USER_AGENT})
+def catalogue_dataset_urls(catalog_url: str) -> list[str]:
+    """Every dataset's readable-copy URL, read from the catalogue's `meta.descriptors`."""
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.load(response)
-    except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:
-        raise ProbeError(f"{url}: {exc}") from exc
+        import duckdb
+    except ImportError as exc:
+        raise ProbeError(
+            "listing all datasets from the catalogue requires the `duckdb` Python package; "
+            "pass dataset addresses or URLs to run without it"
+        ) from exc
+
+    con = duckdb.connect()
+    try:
+        con.execute("INSTALL ducklake; INSTALL httpfs; LOAD ducklake; LOAD httpfs")
+        quoted = "'" + f"ducklake:{catalog_url}".replace("'", "''") + "'"
+        con.execute(f"ATTACH {quoted} AS lake (READ_ONLY)")
+        rows = con.execute(
+            "SELECT table_name, descriptor::VARCHAR FROM lake.meta.descriptors ORDER BY 1"
+        ).fetchall()
+    except duckdb.Error as exc:
+        raise ProbeError(f"cannot read catalogue {catalog_url}: {exc}") from exc
+    finally:
+        con.close()
+
+    if not rows:
+        raise ProbeError(f"{catalog_url}: meta.descriptors lists no tables")
+
+    urls: list[str] = []
+    for table_name, text in rows:
+        try:
+            descriptor = json.loads(text)
+        except ValueError as exc:
+            raise ProbeError(f"{catalog_url}: {table_name} descriptor is not JSON: {exc}") from exc
+        resources = descriptor.get("resources") if isinstance(descriptor, dict) else None
+        if not isinstance(resources, list) or len(resources) != 1 or not isinstance(resources[0], dict):
+            raise ProbeError(f"{catalog_url}: {table_name} descriptor does not declare one resource")
+        path = resources[0].get("path")
+        if not isinstance(path, str) or not path.startswith(("http://", "https://")):
+            raise ProbeError(f"{catalog_url}: {table_name} resource path is not an http(s) URL")
+        urls.append(path)
+    return list(dict.fromkeys(urls))
 
 
 def resolve(addresses: list[str], lake: str, timeout: float) -> list[str]:
-    """Turn the arguments into URLs: always the manifest and catalogue when it is read."""
-    manifest_url = urllib.parse.urljoin(lake, "manifest.json")
-    needs_manifest = not addresses or any(not a.startswith(("http://", "https://")) for a in addresses)
-    manifest = fetch_json(manifest_url, timeout) if needs_manifest else {}
-    datasets = manifest.get("datasets", {})
-    urls: list[str] = []
-    if needs_manifest:
-        urls = [manifest_url, urllib.parse.urljoin(lake, STABLE_CATALOGUE)]
-        catalogue = (manifest.get("catalog") or {}).get("url")
-        if catalogue and urllib.parse.urljoin(lake, catalogue) not in urls:
-            urls.append(urllib.parse.urljoin(lake, catalogue))
+    """Turn the arguments into URLs: always the catalogue when dataset addresses are checked."""
+    del timeout  # reserved for signature compatibility with callers
+    base = lake if lake.endswith("/") else f"{lake}/"
+    catalog_url = urllib.parse.urljoin(base, STABLE_CATALOGUE)
     if not addresses:
-        return urls + [entry["url"] for _, entry in sorted(datasets.items()) if entry.get("url")]
+        return list(dict.fromkeys([catalog_url, *catalogue_dataset_urls(catalog_url)]))
+
+    has_dataset = any(not a.startswith(("http://", "https://")) for a in addresses)
+    urls: list[str] = [catalog_url] if has_dataset else []
     for address in addresses:
         if address.startswith(("http://", "https://")):
             urls.append(address)
-        elif (datasets.get(address) or {}).get("url"):
-            urls.append(datasets[address]["url"])
+        elif DATASET_ADDRESS.match(address):
+            urls.append(urllib.parse.urljoin(base, f"{address}.parquet"))
         else:
-            raise ProbeError(f"{address}: not a dataset in {manifest_url}")
-    return urls
+            raise ProbeError(f"{address}: expected `<namespace>/<name>` or an http(s) URL")
+    return list(dict.fromkeys(urls))
 
 
 def probe_pair(url: str, timeout: float) -> tuple[Probe, Probe]:

@@ -8,7 +8,7 @@ registration status. This directory holds the dataset's three orthogonal facets:
 |---|---|---|
 | `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels |
-| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `gleif.lei` (alias `source.gleif`), manifest pointer |
+| `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `gleif.lei` (alias `source.gleif`), catalogue pointer |
 
 ## The Protocol
 
@@ -38,7 +38,7 @@ Produces `build/gleif.parquet` and its search index, `build/gleif_search.parquet
 
 ## Publish
 
-The last step publishes `gleif.lei` into the open lake (<https://openlake.meridian.online/>), a DuckLake catalog on R2 that readers attach over https without a credential, and writes its readable copy, one Parquet file at <https://openlake.meridian.online/gleif/lei.parquet>. Each publish upserts the table on `lei`: entities the golden copy adds are inserted, changed rows updated, and entities it no longer carries deleted, all in one snapshot a reader can time-travel back through. The same step uploads the search index to <https://openlake.meridian.online/gleif/lei/search.parquet>, after the catalogue holds the snapshot, and names it as `searchUrls` in the table's `manifest.json` entry, which is where the website finds it. The index is a file beside the lake, not a table in it.
+The last step publishes `gleif.lei` into the open lake (<https://openlake.meridian.online/>), a DuckLake catalog on R2 that readers attach over https without a credential, and writes its readable copy, one Parquet file at <https://openlake.meridian.online/gleif/lei.parquet>. Each publish upserts the table on `lei`: entities the golden copy adds are inserted, changed rows updated, and entities it no longer carries deleted, all in one snapshot a reader can time-travel back through. The same step uploads the search index to <https://openlake.meridian.online/gleif/lei/search.parquet>, after the catalogue holds the snapshot; the website finds it from the publishing Run's log. The index is a file beside the lake, not a table in it.
 
 With all three of `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` set, from a `.env` here (`cp .env.example .env`, fill it in; `.env` and its variants are gitignored) or from the environment, every `arc run` publishes into the live lake. `arc run --publish` only makes a missing credential fail the run instead of falling back. With any of the three unset, a plain `arc run` still succeeds: the step says it published locally, names the missing variables, and writes a lake into `build/lake/open.ducklake` that attaches and reads back offline. For local work, keep `.env` absent and the variables unset. Better still, keep the credential in a file outside the Protocol folder and export it only for the publishing command, in a subshell: `(set -a; . /path/outside/repo/openlake.env; set +a; arc run --publish)`. Readers need DuckDB 2.0 or later. An unchanged rebuild commits nothing.
 
