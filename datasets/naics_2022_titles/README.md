@@ -15,7 +15,7 @@ The U.S. Census Bureau's 2022 NAICS index file as a title index: one row per ind
 `arc run` (arcform) executes `arcform.yaml`. One **Run** → one Dataset version. The step DAG:
 
 1. **fetch** — Census's 2022 NAICS index file, and its 2022 NAICS descriptions workbook, the file `census/naics_2022` is built from.
-2. **load_naics** (`../naics/models/load.sql`) — build the NAICS code list with `census/naics_2022`'s own model, so the index is checked against the codes of that list in the same Run (see *The code list*).
+2. **load_naics** (`run_protocol@1` of `../naics/code_list`) and **read_naics** (`models/naics.sql`) — build the NAICS code list with `census/naics_2022`'s own model, by running the small Protocol that holds it, and read the table it hands back, so the index is checked against the codes of that list in the same Run (see *The code list*).
 3. **load** (`models/load.sql`) — check the index file's header, read every entry, refuse a malformed one, and leave out Census's cross-references.
 4. **titles** (`models/titles.sql`) — build the index in the title-index contract's columns, with each code's title from the code list.
 5. **export** — write the zstd Parquet to `build/stage/`, ordered by `entry_id`.
@@ -30,44 +30,45 @@ Produces `build/naics_2022_titles.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 34 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 35 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
 | 1 | `fetch_index` | `op: http_fetch@1` |
 | 2 | `fetch_naics` | `op: http_fetch@1` |
-| 3 | `load_naics` | `sql: ../naics/models/load.sql` |
-| 4 | `load` | `sql: models/load.sql` |
-| 5 | `titles` | `sql: models/titles.sql` |
-| 6 | `export_naics_2022_titles` | `op: parquet_export@1` |
-| 7 | `describe` | `op: datapackage_describe@1` |
-| 8 | `check_inputs` | `sql: models/check_inputs.sql` |
-| 9 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
-| 10 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
-| 11 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
-| 12 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
-| 13 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
-| 14 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
-| 15 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
-| 16 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
-| 17 | `validate` | `op: finetype_validate@1` |
-| 18 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 19 | `stamp_descriptor` | `op: parquet_export@1` |
-| 20 | `validate_descriptor` | `op: frictionless_validate@1` |
-| 21 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
-| 22 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
-| 23 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
-| 24 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
-| 25 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 26 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 27 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
-| 28 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 29 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 30 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 31 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 32 | `measure_published_rows` | `measure: measures/published_rows.sql` |
-| 33 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
-| 34 | `publish` | `op: ducklake_write@1` |
+| 3 | `load_naics` | `op: run_protocol@1` |
+| 4 | `read_naics` | `sql: models/naics.sql` |
+| 5 | `load` | `sql: models/load.sql` |
+| 6 | `titles` | `sql: models/titles.sql` |
+| 7 | `export_naics_2022_titles` | `op: parquet_export@1` |
+| 8 | `describe` | `op: datapackage_describe@1` |
+| 9 | `check_inputs` | `sql: models/check_inputs.sql` |
+| 10 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
+| 11 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
+| 12 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
+| 13 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
+| 14 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
+| 15 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
+| 16 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
+| 17 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
+| 18 | `validate` | `op: finetype_validate@1` |
+| 19 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 20 | `stamp_descriptor` | `op: parquet_export@1` |
+| 21 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 22 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 23 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 24 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 25 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 26 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 27 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 28 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 29 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 30 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 31 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 32 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 33 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 34 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 35 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 
@@ -95,7 +96,7 @@ The contract check then fails the run on a code that is not a national industry 
 
 ## The code list
 
-The contract holds every entry's code to the code list built in the same Run. `census/naics_2022` is built by a Protocol of its own, `../naics`, so this Protocol fetches the same Census descriptions workbook and runs that Protocol's model, `../naics/models/load.sql`, as Schedule B runs HTS's outline model by relative path. The index is then checked without reading the lake, against exactly the codes `census/naics_2022` publishes from the same file, and a change to how NAICS reads Census's workbook reaches both.
+The contract holds every entry's code to the code list built in the same Run. `census/naics_2022` is built by a Protocol of its own, `../naics`, so this Protocol fetches the same Census descriptions workbook and builds the list with that Protocol's model, as Schedule B builds HTS's outline. The model sits in a Protocol of its own inside `../naics`, `code_list`, which takes the workbook as its `naics_desc` input and hands back `build/naics.parquet`; `load_naics` runs it with `run_protocol@1`, in a workspace of its own, so no step reads a file from the NAICS folder. The index is then checked without reading the lake, against exactly the codes `census/naics_2022` publishes from the same file, and a change to how NAICS reads Census's workbook reaches both.
 
 ## The release
 

@@ -15,7 +15,7 @@ Schedule B, the U.S. Census Bureau's classification of exported goods: every ten
 1. **fetch and extract** — Census's bulk file `sbsdf.zip` for the year, extracting `econcord.txt` and recording its zip-recorded local date (`build/econcord_date.json`) via `archive_extract@1`'s `dates` option.
 2. **fetch the index** — the year's `index.html`, which holds the chapter titles and sections.
 3. **fetch USITC** — `currentRelease`, the whole HTS as one JSON export, and `currentRelease` again, as the HTS Protocol does, so `load` can fail a run whose revision changed mid-download.
-4. **outline** (`../hts/models/outline.sql`) — the HTS Protocol's own file: USITC's rows as an outline, with the text for every 2, 4, 6, 8 and 10-digit prefix.
+4. **outline** (`run_protocol@1` of `../hts/outline`) and **read_outline** (`models/outline.sql`) — the HTS Protocol's own model, in a small Protocol of its own that takes USITC's export as its `hts_json` input and hands back `hts_outline` and `hts_levels` as Parquet: USITC's rows as an outline, with the text for every 2, 4, 6, 8 and 10-digit prefix.
 5. **load** (`models/load.sql`) — read `econcord.txt` by fixed positions, the chapter titles and sections from the index, and build the ladder, its text and `description_full`. It holds the edition guard (below).
 6. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
 7. **export** — write the unstamped zstd Parquet to `build/stage/`, ordered by `code`.
@@ -80,7 +80,7 @@ Needs the `arc` binary, `duckdb`, `uv` (for `frictionless_validate@1`) and `fine
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 43 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 44 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -91,41 +91,42 @@ All 43 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 5 | `fetch_hts` | `op: http_fetch@1` |
 | 6 | `fetch_release_after` | `op: http_fetch@1` |
 | 7 | `fetch_naics` | `op: http_fetch@1` |
-| 8 | `outline` | `sql: ../hts/models/outline.sql` |
-| 9 | `load` | `sql: models/load.sql` |
-| 10 | `package` | `sql: models/package.sql` |
-| 11 | `export_schedule_b` | `op: parquet_export@1` |
-| 12 | `describe` | `op: datapackage_describe@1` |
-| 13 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 14 | `measure_naics_join` | `measure: measures/naics_join.sql` |
-| 15 | `check_naics_join` | `check: checks/naics_join.sql` |
-| 16 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 17 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
-| 18 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
-| 19 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
-| 20 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
-| 21 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
-| 22 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
-| 23 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
-| 24 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
-| 25 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
-| 26 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
-| 27 | `validate` | `op: finetype_validate@1` |
-| 28 | `stamp_descriptor` | `op: parquet_export@1` |
-| 29 | `validate_descriptor` | `op: frictionless_validate@1` |
-| 30 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
-| 31 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
-| 32 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
-| 33 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
-| 34 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 35 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 36 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
-| 37 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 38 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 39 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 40 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 41 | `measure_published_rows` | `measure: measures/published_rows.sql` |
-| 42 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
-| 43 | `publish` | `op: ducklake_write@1` |
+| 8 | `outline` | `op: run_protocol@1` |
+| 9 | `read_outline` | `sql: models/outline.sql` |
+| 10 | `load` | `sql: models/load.sql` |
+| 11 | `package` | `sql: models/package.sql` |
+| 12 | `export_schedule_b` | `op: parquet_export@1` |
+| 13 | `describe` | `op: datapackage_describe@1` |
+| 14 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 15 | `measure_naics_join` | `measure: measures/naics_join.sql` |
+| 16 | `check_naics_join` | `check: checks/naics_join.sql` |
+| 17 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 18 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 19 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 20 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 21 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 22 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 23 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 24 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 25 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 26 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 27 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 28 | `validate` | `op: finetype_validate@1` |
+| 29 | `stamp_descriptor` | `op: parquet_export@1` |
+| 30 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 31 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 32 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 33 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 34 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 35 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 36 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 37 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 38 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 39 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 40 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 41 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 42 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 43 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 44 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->

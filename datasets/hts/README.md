@@ -13,7 +13,7 @@ The Harmonized Tariff Schedule of the United States, issued by the U.S. Internat
 `arc run` (arcform) executes `arcform.yaml`. One **Run** → one Dataset version. The step DAG:
 
 1. **fetch** — three downloads from USITC: `currentRelease` (the revision's name), the whole schedule as one JSON export, and `currentRelease` again. The export serves only the current revision, so naming the revision on both sides of the download brackets it: `load` fails the run if the two names differ, and a schedule that changed mid-fetch is never published under one revision's name.
-2. **outline** (`models/outline.sql`) — read the export as an outline: one row per USITC row in file order, with its indent chain, and for every 2, 4, 6, 8 and 10-digit prefix of a numbered code the row that names it and its text. The file is shared; the Schedule B Protocol runs it by its relative path.
+2. **outline** (`outline/models/outline.sql`) — read the export as an outline: one row per USITC row in file order, with its indent chain, and for every 2, 4, 6, 8 and 10-digit prefix of a numbered code the row that names it and its text. The file is shared: it is the model of `outline/`, a small Protocol in this folder that takes the export as its `hts_json` input and hands back the two tables as Parquet, and the Schedule B Protocol runs that Protocol as a step (`run_protocol@1`).
 3. **load** (`models/load.sql`) — build the ladder (every numbered code plus the prefixes USITC prints only through longer codes, with a parent one level up for each), the text and `description_full`, the rates, and the revision. Chapter and section titles come from `chapters.csv`. A printed line that prints none of the three rates takes all three from its nearest printed ancestor that prints a general rate, and `rate_from_code` names it; on 2026HTSRev22 only statistical lines do.
 4. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
 5. **export** — write the terminal zstd Parquet, ordered by `code`.
@@ -59,7 +59,7 @@ All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 1 | `fetch_release_before` | `op: http_fetch@1` |
 | 2 | `fetch_hts` | `op: http_fetch@1` |
 | 3 | `fetch_release_after` | `op: http_fetch@1` |
-| 4 | `outline` | `sql: models/outline.sql` |
+| 4 | `outline` | `sql: outline/models/outline.sql` |
 | 5 | `load` | `sql: models/load.sql` |
 | 6 | `package` | `sql: models/package.sql` |
 | 7 | `export_hts` | `op: parquet_export@1` |

@@ -1,6 +1,7 @@
 -- Build the `census/naics_2022_titles` index from `naics_index` (load.sql) and the NAICS
 -- code list `naics`, which the `load_naics` step builds in this Run from Census's
--- descriptions workbook with census/naics_2022's own model (../naics/models/load.sql).
+-- descriptions workbook with census/naics_2022's own model, run as the code_list Protocol
+-- (../naics/code_list) and read back by `read_naics`.
 -- Run by the `titles` step.
 --
 -- One row per index entry; `entry_id` is `<code>|<title>` because Census gives no id of

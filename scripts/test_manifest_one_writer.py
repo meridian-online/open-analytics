@@ -15,11 +15,13 @@ the Parquet `export_edgar_gleif` wrote, and `describe`, `derive_join_coverage` a
 
 The paths a step writes are read from the manifest as a document: a step's
 `produces:` list, the `produces:` list inside an operator's `with:` block (where `uv@1`
-keeps it), and the `dest:`, `out:`, `descriptor_out:`, `all:` and `dates:` of that block. A
-manifest that lists a path in a comment declares nothing.
+keeps it), the `dest:`, `out:`, `descriptor_out:`, `all:` and `dates:` of that block, and the
+destinations of a `run_protocol@1` step's `outputs:` mapping (the parent paths the child's
+files are handed back to). A manifest that lists a path in a comment declares nothing.
 
 Every dataset Protocol is held to this: since each stamps with a second
-`parquet_export@1` to the published path, none rewrites the file its export wrote.
+`parquet_export@1` to the published path, none rewrites the file its export wrote. So is
+every child Protocol one folder inside one, which exports each file once and stamps none.
 
 Nothing here touches the network, and the shipped manifests are only read.
 """
@@ -35,8 +37,16 @@ import yaml
 
 DATASETS = Path(__file__).resolve().parent.parent / "datasets"
 
-# Every dataset Protocol: each file it writes has one writer.
-ONE_WRITER = tuple(sorted(p.parent.name for p in DATASETS.glob("*/arcform.yaml")))
+# Every dataset Protocol, and every child Protocol in a subfolder of one (`naics/code_list`):
+# each file it writes has one writer. A child's run workspace under build/ holds copies.
+ONE_WRITER = tuple(
+    sorted(
+        p.parent.relative_to(DATASETS).as_posix()
+        for pattern in ("*/arcform.yaml", "*/*/arcform.yaml")
+        for p in DATASETS.glob(pattern)
+        if "build" not in p.relative_to(DATASETS).parts
+    )
+)
 
 # The `with:` keys that name a file an operator writes.
 WRITTEN_BY_OPERATOR = ("dest", "out", "descriptor_out", "all", "dates")
@@ -55,6 +65,10 @@ def declared_writers(manifest: dict[str, Any]) -> dict[str, list[str]]:
         for key in WRITTEN_BY_OPERATOR:
             if isinstance(with_block.get(key), str):
                 paths.append(with_block[key])
+        # `run_protocol@1` maps each child output to the parent path it is handed back to.
+        outputs = with_block.get("outputs")
+        if isinstance(outputs, dict):
+            paths += [str(dest) for dest in outputs.values()]
         for path in dict.fromkeys(paths):
             writers.setdefault(path, []).append(name)
     return writers
@@ -101,6 +115,30 @@ class OneWriterPerFile(unittest.TestCase):
             """
         )
         self.assertEqual(shared_paths(manifest), {"build/x.parquet": ["export", "stamp"]})
+
+    def test_a_child_protocols_output_handed_back_onto_another_steps_file_is_named(self) -> None:
+        manifest = self.scratch(
+            """
+            steps:
+              - name: fetch
+                op: http_fetch@1
+                with: {url: https://example.org/x.parquet, out: build/x.parquet}
+              - name: child
+                op: run_protocol@1
+                with:
+                  protocol: ../other/child
+                  outputs: {build/out.parquet: build/x.parquet}
+            """
+        )
+        self.assertEqual(shared_paths(manifest), {"build/x.parquet": ["fetch", "child"]})
+
+    def test_the_child_protocols_are_read(self) -> None:
+        """The glob reaches the child Protocols, and a caller's hand-back is declared."""
+        self.assertIn("naics/code_list", ONE_WRITER)
+        self.assertIn("hts/outline", ONE_WRITER)
+        manifest = yaml.safe_load((DATASETS / "schedule_b" / "arcform.yaml").read_text(encoding="utf-8"))
+        writers = declared_writers(manifest)
+        self.assertEqual(writers["build/hts_levels.parquet"], ["outline"])
 
     def test_two_steps_producing_one_file_are_named(self) -> None:
         manifest = self.scratch(

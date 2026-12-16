@@ -1,0 +1,43 @@
+# The NAICS 2022 code list, as a Protocol other Protocols run as a step.
+#
+# census/naics_2022 (the folder above) builds its table from models/load.sql here. The
+# NAICS index (../../naics_2022_titles) and concordance (../../naics_2017_to_2022) check
+# their codes against the same list, built in their own Run from the same Census
+# workbook, so they run this Protocol with `run_protocol@1`: they hand it the workbook
+# they fetched as the `naics_desc` input and take back build/naics.parquet. A change to
+# how NAICS reads Census's workbook then reaches all three, and no caller reads a file
+# from another Protocol's folder.
+#
+# SELF-CONTAINED. arc refuses to run a child Protocol whose steps read outside its own
+# folder, so this one fetches nothing, reads only its input, and holds no contract check:
+# census/naics_2022 checks the published list against the code-list contract.
+#
+# Produces: build/naics.parquet, the `naics` table as load.sql leaves it, ordered by code.
+name: naics_code_list
+engine: duckdb
+engine_version: ">=2.0"
+db: build/naics_code_list.db
+
+inputs:
+  # Census's 2022 NAICS descriptions workbook, at the path load.sql reads.
+  naics_desc:
+    path: build/naics_desc.xlsx
+
+steps:
+  # ── Load: the ladder, from the workbook ──────────────────────────────────────────
+  - name: load
+    sql: models/load.sql
+    depends_on: [build/naics_desc.xlsx]
+    produces: [naics]
+
+  # ── Export: the table, for the caller to read ────────────────────────────────────
+  - name: export
+    op: parquet_export@1
+    with:
+      input: naics
+      dest: build/naics.parquet
+      compression: zstd
+      order_by: "code"
+
+outputs:
+  - build/naics.parquet

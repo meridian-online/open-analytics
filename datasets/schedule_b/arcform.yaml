@@ -122,10 +122,22 @@ steps:
         User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
 
   # ── Outline: USITC's rows in order, with every code prefix's text ───────────────
-  # The HTS Protocol's own file, run by its relative path.
+  # The HTS Protocol's own model, in a Protocol of its own (../hts/outline), which this
+  # step runs in a workspace of its own and takes the two tables back from as Parquet.
   - name: outline
-    sql: ../hts/models/outline.sql
-    depends_on: [build/hts.json]
+    op: run_protocol@1
+    with:
+      protocol: ../hts/outline
+      inputs:
+        hts_json: build/hts.json
+      outputs:
+        build/hts_outline.parquet: build/hts_outline.parquet
+        build/hts_levels.parquet: build/hts_levels.parquet
+
+  - name: read_outline
+    sql: models/outline.sql
+    depends_on: [build/hts_outline.parquet, build/hts_levels.parquet]
+    produces: [hts_outline, hts_levels]
 
   # ── Load: the ladder, its text, the line columns and the release ────────────────
   # Fails the run on a revision that changed mid-fetch, on a Schedule B year that is
@@ -139,6 +151,8 @@ steps:
       - build/release_before.json
       - build/release_after.json
       - build/econcord_date.json
+      - hts_outline
+      - hts_levels
 
   # ── Package: materialise the terminal table (adds the search corpus) ────────────
   - name: package

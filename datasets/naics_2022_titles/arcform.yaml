@@ -14,7 +14,8 @@
 # THE CODE LIST. The contract holds every entry's code to the code list built in the
 # same Run. census/naics_2022 is a Protocol of its own (../naics), so this one fetches
 # the same Census descriptions workbook and builds the list with that Protocol's own
-# model (`sql: ../naics/models/load.sql`), as Schedule B runs HTS's outline. The index
+# model, by running the Protocol that holds it (../naics/code_list) as a step, as
+# Schedule B runs HTS's outline. The index
 # then runs without the lake, and a change to how NAICS reads Census's file reaches both.
 #
 # TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs
@@ -61,7 +62,7 @@ steps:
       headers:
         User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
 
-  # The path is the one ../naics/models/load.sql reads, relative to the Protocol folder.
+  # Handed to the code-list Protocol below as its `naics_desc` input.
   - name: fetch_naics
     op: http_fetch@1
     with:
@@ -71,9 +72,20 @@ steps:
         User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
 
   # ── Code list: census/naics_2022's own model, over the same Census workbook ─────
+  # census/naics_2022 keeps its model in a Protocol of its own (../naics/code_list), which
+  # this step runs in a workspace of its own and takes the table back from as Parquet.
   - name: load_naics
-    sql: ../naics/models/load.sql
-    depends_on: [build/naics_desc.xlsx]
+    op: run_protocol@1
+    with:
+      protocol: ../naics/code_list
+      inputs:
+        naics_desc: build/naics_desc.xlsx
+      outputs:
+        build/naics.parquet: build/naics_code_list.parquet
+
+  - name: read_naics
+    sql: models/naics.sql
+    depends_on: [build/naics_code_list.parquet]
     produces: [naics]
 
   # ── Load: stage the index entries ───────────────────────────────────────────────

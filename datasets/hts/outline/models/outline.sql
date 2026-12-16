@@ -1,7 +1,8 @@
 -- USITC's outline of the Harmonized Tariff Schedule, read from its JSON export.
--- Shared: the HTS Protocol runs this file, and the Schedule B Protocol runs it by its
--- relative path (../hts/models/outline.sql) and reads only the two tables it makes,
--- `hts_outline` and `hts_levels`. Keep their columns as they are.
+-- Shared: the HTS Protocol runs this file, and so does the Protocol around it
+-- (datasets/hts/outline), which the Schedule B Protocol runs as a step and takes back
+-- only the two tables it makes, `hts_outline` and `hts_levels`, as Parquet. Keep their
+-- columns as they are.
 --
 -- `build/hts.json` is one array, one element per printed row, in schedule order. A row
 -- with an `htsno` is numbered (4, 6, 8 or 10 digits, dotted); a row without one is an

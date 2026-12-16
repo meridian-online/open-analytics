@@ -73,8 +73,8 @@ dependencies = [
 
 [[package]]
 name = "arcform"
-version = "0.2.0"
-source = "git+https://github.com/meridian-online/arcform?rev=7386d40c693c8e36e5214e41c852f937caec2bc4#7386d40c693c8e36e5214e41c852f937caec2bc4"
+version = "0.3.0"
+source = "git+https://github.com/meridian-online/arcform?rev=03575929fcfc5bbe5d24b4f3e1b07f9c8e793db8#03575929fcfc5bbe5d24b4f3e1b07f9c8e793db8"
 dependencies = [
  "base64 0.22.1",
  "brush-parser",

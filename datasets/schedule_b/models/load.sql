@@ -1,6 +1,7 @@
 -- The Schedule B ladder: one row per code, chapter, heading, subheading and the
--- ten-digit commodity, each with its parent. Runs after ../hts/models/outline.sql, which
--- makes `hts_outline` and `hts_levels` from USITC's export; this file reads only
+-- ten-digit commodity, each with its parent. Runs after the `outline` step, which runs the
+-- HTS outline Protocol (../hts/outline) on USITC's export, and `read_outline`, which reads
+-- the `hts_outline` and `hts_levels` tables it hands back; this file reads only
 -- `hts_levels`.
 --
 -- Inputs, relative to the Protocol directory:
