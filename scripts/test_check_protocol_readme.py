@@ -505,8 +505,8 @@ class TheExamplesAreHeldAndTheCountIsTheRepository(ScratchTree):
         self.assertIn("not held   (no README of its own", result.stdout)
         self.assertIn("examples/bare/arcform.yaml", result.stdout)
 
-    def test_a_manifest_outside_both_roots_counts_toward_found(self) -> None:
-        """A count over the walked roots alone would read 1 of 1 here."""
+    def test_a_nested_manifest_counts_toward_found(self) -> None:
+        """A count over the top-level manifests alone would read 1 of 1 here."""
         nested = self.datasets / "alpha" / "outline"
         nested.mkdir()
         (nested / "arcform.yaml").write_text(ALL_OPS, encoding="utf-8")
@@ -514,6 +514,7 @@ class TheExamplesAreHeldAndTheCountIsTheRepository(ScratchTree):
         result = run_check(self.datasets)
         self.assertEqual(result.returncode, EXIT_OK, result.stdout + result.stderr)
         self.assertIn("examined 1 manifest(s) of 2 found", result.stdout)
+        self.assertIn("not held   (not a top-level", result.stdout)
         self.assertIn("alpha/outline/arcform.yaml", result.stdout)
 
     def test_build_output_is_not_counted(self) -> None:

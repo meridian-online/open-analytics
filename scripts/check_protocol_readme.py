@@ -324,7 +324,7 @@ def main(argv: list[str] | None = None) -> int:
     # claim this line exists to make honest.
     everywhere = census(args.datasets_dir.parent) | set(manifests) | set(example_manifests)
     status: dict[Path, str] = {
-        path: "not held   (not a datasets/ or examples/ Protocol)" for path in everywhere
+        path: "not held   (not a top-level datasets/ or examples/ Protocol)" for path in everywhere
     }
     for path in no_readme:
         status[path] = "not held   (no README of its own; examples/README.md describes it)"
