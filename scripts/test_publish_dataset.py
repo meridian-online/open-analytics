@@ -510,8 +510,8 @@ class VerifyAndTraceSelfTest(unittest.TestCase):
 
         The copy has no `datasets/` beside it and the environment carries nothing but
         PATH and HOME (for DuckDB's extension cache), so the only things the command
-        can read are the URL and its origin. Two levels down, because the script looks
-        for a checkout at its parent's parent, and `self.root` holds this suite's own
+        can read are the URL and its origin. It sits two levels down so that neither
+        its directory nor its parent is `self.root`, which holds this suite's own
         `datasets/`.
         """
         alone = self.root / "a-stranger" / "bin"
@@ -652,6 +652,12 @@ class VerifyAndTraceSelfTest(unittest.TestCase):
                 step["status"] = dict(CLEAN_SKIP)
         url, run_id, _, _ = self.served_with_record(body, record=record)
         self.assertOutcome(self.trace(url), EXIT_OK, f"Run {run_id} made them")
+
+    def test_a_record_of_an_unknown_contract_version_is_not_traced(self) -> None:
+        """A record announcing a shape trace does not know is refused, never guessed at."""
+        body = b"PAR1" + b"future record" * 30
+        url, _, _, _ = self.served_with_record(body, record=self.run_record(body, contract_version="b99/1"))
+        self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "'b99/1'", "will not guess")
 
     def test_an_origin_with_no_catalogue_is_an_error_not_a_verdict(self) -> None:
         url, _, _, _ = self.served_with_record(b"PAR1" + b"no catalogue" * 30)

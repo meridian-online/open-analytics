@@ -16,10 +16,12 @@ script to upload each dataset has stopped, and the subcommands it used (`publish
   trace   name the Run that made a served object, from its URL alone
 
 `verify` reads `<datasets-dir>/<slug>/datapackage.json`. No descriptor is
-committed under `datasets/` any more, so point `--datasets-dir` at a tree
-`scripts/emit_descriptor.py --all --tree DIR` lays out from the lake, at
-`DIR/datasets`. The weekly lake check (`scripts/lake_check.py`) runs the same
-measurement over every stored descriptor by importing this module.
+committed under `datasets/` any more, so point `--datasets-dir` at `DIR/datasets`
+in a tree `scripts/emit_descriptor.py --all --tree DIR` lays out from the lake.
+It does not read the per-table `<slug>/<table>.datapackage.json` files a
+multi-table Protocol emits. `scripts/lake_check.py --check verify` runs the same
+measurement over every stored descriptor, those included, by importing this
+module.
 
 `bytes` and `hash` are measured from a single pass over one stream, so they
 cannot describe different bytes from each other. A short read is an error
