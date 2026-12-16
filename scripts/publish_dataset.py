@@ -1,89 +1,44 @@
 #!/usr/bin/env python3
-"""Upload a dataset's Parquet and declare its size and hash in the same act.
+"""Check a served dataset object against its descriptor, and name the Run that made it.
 
-`datasets/<slug>/datapackage.json` tells a consumer how many bytes to expect at
-`resources[].path` and what SHA-256 they should hash to. Those two figures were
-written by one act — describing a local build — and the object was moved by a
-different one — uploading it. Nothing tied them together, so a republish moved
-the served object out from under a descriptor that still described the previous
-one. Both `bytes` and `hash` on `edgar` were stale that way.
+Two readers' tools, each reading a published object from its URL by a code path
+apart from the one that wrote it. Neither publishes anything.
 
-This is the seam that would make them one act. `publish` runs the uploader, reads
-the object back **from the URL the descriptor itself declares**, and writes
-`bytes` and `hash` from that read. It cannot upload to one place and declare
-another, because it never takes the URL from the caller.
+Publishing is not done here. Each Protocol under `datasets/` ends in arc's lake
+publish step (`ducklake_write@1`), which writes the table, its descriptor and its
+readable copy into the open lake inside the Run, and records the Run beside them.
+The publishing pipeline that once ran outside this repository and called this
+script to upload each dataset has stopped, and the subcommands it used (`publish`,
+`provenance` and `restamp`) went with it. See docs/publishing.md.
 
-The same act has a second half. `bytes` and `hash` are not the only things a
-descriptor says about an object: the field list, the types and the constraints
-were all derived from a built Parquet by the Protocol's `describe` step. A Run
-that writes the Parquet and then stops before `describe` leaves a rebuilt
-artefact on disk beside a descriptor measured against the bytes it replaced, and
-nothing about the file says which. On 2026-08-12 that happened for real — a Run
-rebuilt `edgar_gleif` to 206,993 rows, failed at the step between the export and
-the describe, and left the descriptor still describing the published 207,099.
+  verify  refuse when a descriptor and the object its resource path names disagree
+          on `bytes` or `hash`
+  trace   name the Run that made a served object, from its URL alone
 
-Before the uploader runs it reads the B4 Run records `arc run` leaves under the
-Protocol's `build/.arcform/runs/`, and requires one Run to have produced BOTH the
-bytes at `--file` and the descriptor being published, and to have finished.
-`provenance` is that same check on its own, for a publish pipeline that does its
-own uploading.
-
-Neither of those two paths is where the caller says they are. The pipeline hands
-`--file` a WORK COPY of the artefact — it stages the Protocol's terminal Parquet
-in a scratch directory and uploads from there — so a Run's asset is matched by
-CONTENT DIGEST, never by path. And it hands `--datasets-dir` a scratch copy of
-the descriptor tree, deliberately, so a stamp written here cannot reach the file
-checked into this repository. `descriptor_path.parent` is therefore a temp
-directory with no Protocol in it, and the Run records have to be found through
-`resolve_protocol_dir` instead. See that function for how a relocated descriptor
-is tied back to the Protocol it came from, and for the case where there is no
-Protocol to consult.
-
-The Run's asset graph alone cannot answer this. It lists `datapackage.json` with
-`produced_by: describe` and a content hash whether or not `describe` ran — in the
-failed Run above the hash recorded there is the STALE descriptor's, because the
-graph is a plan of what each step owns rather than a log of what happened. Only
-`steps[].status` says what ran, and arcform stamps an unreached step `skipped`
-with a null `skip_reason` (a step that was skipped because its output was already
-current carries a reason). That distinction is the whole guard.
-
-The Run that check finds is the evidence a stranger needs too. Someone holding
-only an object URL cannot otherwise tell a deliberate publish from a write made by
-hand: both serve the same bytes and pass the same descriptor check. `publish
---run-record PATH` writes that Run's record to PATH before the uploader runs, so
-the pipeline can serve it beside the object, and `trace` is the reader's half:
-given only the object's URL it finds the run that made it. The record written is
-the one `arc run` wrote, with one field changed. `run.protocol.dir`, which arcform
-fills with an absolute path on the machine that ran it, becomes the Protocol's
-directory relative to the repository root, `datasets/<slug>`. Any other machine
-path left in the record stops the publish; see `served_run_record`.
-
-The publishing pipeline that moves these objects lives outside this repository
-and calls `publish` for every dataset a descriptor here describes. Of the
-checked-in descriptors, only `edgar`'s `bytes` and `hash` were written by
-`restamp`; the rest were emitted when their descriptors were last regenerated.
-
-  publish     upload a local file, then declare what the endpoint serves back;
-              with --run-record, write the record of the Run it verified first
-  provenance  refuse bytes and a descriptor that no one finished Run produced
-  restamp     declare what the endpoint already serves, for an object published
-              out of band before this seam existed
-  verify      refuse when the descriptor and the endpoint disagree
-  trace       name the Run that made a served object, from its URL alone
+`verify` reads `<datasets-dir>/<slug>/datapackage.json`. No descriptor is
+committed under `datasets/` any more, so point `--datasets-dir` at `DIR/datasets`
+in a tree `scripts/emit_descriptor.py --all --tree DIR` lays out from the lake.
+It does not read the per-table `<slug>/<table>.datapackage.json` files a
+multi-table Protocol emits. `scripts/lake_check.py --check verify` runs the same
+measurement over every stored descriptor, those included, by importing this
+module.
 
 `bytes` and `hash` are measured from a single pass over one stream, so they
-cannot describe different bytes from each other. A short read is a refusal
+cannot describe different bytes from each other. A short read is an error
 rather than a smaller number: `HTTPResponse.read()` returns what arrived and
-closes when a body is truncated, so a declared size taken from an interrupted
-download would look entirely plausible. Completeness is decided against the
-announced `Content-Length`, so a response that announces none is refused too —
-there is no length to check a truncation against.
+closes when a body is truncated, so a size taken from an interrupted download
+would look entirely plausible. Completeness is decided against the announced
+`Content-Length`, so a response that announces none is an error too: there is
+no length to check a truncation against.
 
-The uploader is injected, never built in — this repository holds no credentials
-and names no bucket. Pass a command carrying `{file}` and `{url}`:
-
-    publish_dataset.py publish --dataset edgar --file build/edgar.parquet \
-        --uploader 'my-object-put --local {file} --to {url}'
+`trace URL` needs `duckdb` (with the `ducklake` and `httpfs` extensions), and no
+checkout or credential. It attaches `catalog/open.ducklake` at the object's
+origin (or `--catalog`), finds the snapshot whose commit info (`copies`) or
+publish report uploaded bytes matching the served SHA-256, fetches the Run record
+that snapshot names (`run_log` or `run_record`), and checks that a step the Run
+reached produced a file whose `content_hash` is the served bytes' SHA-256. A step
+arcform stamps `skipped` with no `skip_reason` was never reached, so a file the
+Run's asset graph lists under it does not count.
 
 Exit codes are distinct on purpose, because a status alone cannot tell a refusal
 apart from a crash:
@@ -92,25 +47,18 @@ apart from a crash:
      record names the bytes served
   1  a disagreement; for `trace`, the object cannot be traced to a Run, and the
      message says which link is missing
-  2  the operation could not be completed — unreachable endpoint, failed
-     uploader, malformed descriptor, a run record that cannot be written. Never
-     a verdict about the data.
+  2  the operation could not be completed: unreachable endpoint, malformed
+     descriptor, a catalogue that cannot be read. Never a verdict about the data.
 """
 
 from __future__ import annotations
 
 import argparse
-import copy
 import hashlib
 import http.client
 import json
-import os
 import re
-import shlex
-import subprocess
 import sys
-import tempfile
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -126,30 +74,9 @@ EXIT_ERROR = 2
 CHUNK = 1 << 20
 USER_AGENT = "meridian-open-analytics publish (+https://github.com/meridian-online/open-analytics)"
 
-# A readback straight after an upload can reach an edge that has not caught up.
-# That is a wait, not a disagreement, so the refusal is only reported once the
-# endpoint has had these attempts to agree.
-READBACK_ATTEMPTS = 3
-READBACK_DELAY = 2.0
-
-# Where `arc run` leaves its Run records, relative to a dataset's Protocol
-# directory, and the contract versions this seam knows how to read. A record
-# announcing any other version stops the publish rather than being guessed at.
-RUNS_SUBPATH = ("build", ".arcform", "runs")
+# The Run record contract versions `trace` knows how to read. A record announcing
+# any other version is not traced rather than being guessed at.
 RUN_CONTRACT_VERSIONS = ("b4/1", "b5/1")
-
-# arcform's own state directory, and the thing that says `arc run` runs this
-# Protocol HERE. Deliberately the parent of RUNS_SUBPATH rather than the records
-# themselves: keying the check on the records would let deleting them delete the
-# check, and an empty runs directory has to reach the refusal below.
-ARCFORM_STATE_SUBPATH = ("build", ".arcform")
-
-# What makes a directory a Protocol directory rather than somewhere a descriptor
-# happens to sit, and where this repository keeps its own: `datasets/<slug>/`,
-# resolved from this file so it holds however the caller set --datasets-dir.
-PROTOCOL_MARKER = "arcform.yaml"
-REPO_ROOT = Path(__file__).resolve().parent.parent
-REPO_DATASETS = REPO_ROOT / "datasets"
 
 # What `trace` reads at an object's origin: the DuckLake catalogue whose
 # snapshots' commit info names the tables written, the Run log (`run_log` or the
@@ -163,7 +90,7 @@ class PublishError(Exception):
 
 
 class Refusal(Exception):
-    """The descriptor and the object disagree, and the descriptor was not written."""
+    """The descriptor and the object disagree, or the object cannot be traced to a Run."""
 
 
 @dataclass(frozen=True)
@@ -187,14 +114,6 @@ def measure_stream(stream: BinaryIO) -> Measurement:
         digest.update(chunk)
         size += len(chunk)
     return Measurement(size, "sha256:" + digest.hexdigest())
-
-
-def measure_file(path: Path) -> Measurement:
-    try:
-        with path.open("rb") as handle:
-            return measure_stream(handle)
-    except OSError as exc:
-        raise PublishError(f"cannot read {path}: {exc}") from exc
 
 
 def measure_url(url: str, *, timeout: float = 600.0) -> Measurement:
@@ -238,41 +157,6 @@ def load_descriptor(path: Path) -> dict[str, Any]:
     return document
 
 
-def save_descriptor(path: Path, document: dict[str, Any]) -> None:
-    """Rewrite the descriptor in place, whole or not at all.
-
-    2-space indent, unescaped non-ASCII and a trailing newline reproduce what the
-    describe step emits, so a stamp shows as two changed lines rather than a
-    reformat of the file.
-    """
-    body = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
-    handle = tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", dir=str(path.parent), prefix=path.name + ".", suffix=".tmp", delete=False
-    )
-    try:
-        with handle:
-            handle.write(body)
-        os.replace(handle.name, path)
-    except OSError as exc:
-        Path(handle.name).unlink(missing_ok=True)
-        raise PublishError(f"{path}: cannot write descriptor: {exc}") from exc
-
-
-def pick_resource(document: dict[str, Any], descriptor_path: Path, name: str | None) -> dict[str, Any]:
-    resources = document.get("resources") or []
-    if not resources:
-        raise PublishError(f"{descriptor_path}: declares no resources")
-    if name is None:
-        if len(resources) > 1:
-            names = ", ".join(sorted(str(r.get("name")) for r in resources))
-            raise PublishError(f"{descriptor_path}: declares {len(resources)} resources ({names}); name one with --resource")
-        return resources[0]
-    for resource in resources:
-        if resource.get("name") == name:
-            return resource
-    raise PublishError(f"{descriptor_path}: declares no resource named {name!r}")
-
-
 def resource_url(resource: dict[str, Any], descriptor_path: Path) -> str:
     path = resource.get("path")
     if not path:
@@ -290,56 +174,6 @@ def declared_measurement(resource: dict[str, Any]) -> Measurement | None:
     if size is None or digest is None:
         return None
     return Measurement(int(size), str(digest))
-
-
-def stamp(resource: dict[str, Any], measured: Measurement) -> None:
-    resource["bytes"] = measured.size
-    resource["hash"] = measured.digest
-
-
-def resolve_protocol_dir(slug: str, descriptor_path: Path, explicit: Path | None = None) -> Path | None:
-    """The Protocol directory whose Runs govern this descriptor, or None.
-
-    Three cases, in this order.
-
-    `--protocol-dir` was given: use it, and fail loudly if it is not a Protocol.
-    Nothing guesses when the caller has said.
-
-    The descriptor sits in its own Protocol — `arcform.yaml` beside it. That is
-    the checked-out tree, and the case `arc` and a human both see.
-
-    The descriptor is a RELOCATED COPY of one of this repository's. The publishing
-    pipeline copies `datasets/<slug>/datapackage.json` into a scratch tree before
-    handing it over, so that a stamp written here cannot reach the checked-out
-    file; the copy has no Protocol beside it and never will. A copy is tied back
-    to its Protocol by being byte-identical to the descriptor committed at
-    `datasets/<slug>/` — the same equality the pipeline itself checks afterwards,
-    and the reason a stamp that changes nothing is a no-op. Bytes rather than
-    slug, because a different tree may legitimately use the same slug for a
-    different package; that is what the offline harness for the pipeline does,
-    and its fabricated `edgar` is not this repository's `edgar`.
-
-    None means no Protocol governs these bytes. `publish` then has no Run to
-    require; `provenance` treats it as a question it cannot answer.
-    """
-    if explicit is not None:
-        if not (explicit / PROTOCOL_MARKER).is_file():
-            raise PublishError(f"--protocol-dir {explicit} holds no {PROTOCOL_MARKER}")
-        return explicit
-
-    here = descriptor_path.parent
-    if (here / PROTOCOL_MARKER).is_file():
-        return here
-
-    committed = REPO_DATASETS / slug / descriptor_path.name
-    if not committed.is_file() or not (REPO_DATASETS / slug / PROTOCOL_MARKER).is_file():
-        return None
-    try:
-        if committed.read_bytes() != descriptor_path.read_bytes():
-            return None
-    except OSError as exc:
-        raise PublishError(f"cannot read {committed}: {exc}") from exc
-    return REPO_DATASETS / slug
 
 
 def descriptor_for(datasets_dir: Path, slug: str) -> Path:
@@ -362,40 +196,19 @@ class Run:
     started_at: str
     assets: tuple[dict[str, Any], ...]
     steps: dict[str, dict[str, Any]]
-    # The whole record as parsed, so the copy `publish --run-record` writes is the
-    # one this Run was judged on rather than a second read of a file that may
-    # have changed since.
+    # The whole record as parsed, so `trace` prints what the record says without
+    # a second read.
     document: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
-
-    def file_asset(self, protocol_dir: Path, target: Path) -> dict[str, Any] | None:
-        """The recorded file asset whose path is `target`, or None.
-
-        Asset paths are relative to the Protocol directory, and some are globs
-        that resolve to nothing on disk; both are handled by comparing resolved
-        paths rather than strings.
-
-        Used for the DESCRIPTOR, whose place in the Protocol is fixed. The
-        artefact is matched by `produced_asset` instead — see there.
-        """
-        for asset in self.assets:
-            if asset.get("kind") != "file" or not asset.get("path"):
-                continue
-            if (protocol_dir / str(asset["path"])).resolve() == target:
-                return asset
-        return None
 
     def produced_asset(self, digest: str) -> dict[str, Any] | None:
         """The recorded file asset this Run PRODUCED holding exactly these bytes.
 
-        By content, not by path: the publishing pipeline stages the Protocol's
-        terminal Parquet into a scratch working directory and uploads the copy,
-        so the path it passes is one no Run has ever seen. Matching on it refused
-        byte-identical bytes with "built or replaced outside a Run", which was not
-        true of them. A digest is also the stronger claim — a path says where a
-        file was, the digest says what it holds.
+        By content, not by path: a served object's URL is not a path any Run
+        recorded, and a digest is the stronger claim. A path says where a file
+        was, the digest says what it holds.
 
         `produced_by` must name a step this Run got to. Without that, an asset a
-        Run only READ would license a publish (a glob input carries `produced_by:
+        Run only READ would be traced to it (a glob input carries `produced_by:
         null`, and an unreached step's outputs are still listed by the graph),
         and the whole point is that some step wrote these bytes.
         """
@@ -406,11 +219,6 @@ class Run:
             if producer and step_reached(self.steps.get(str(producer))):
                 return asset
         return None
-
-    def failed_steps(self) -> list[str]:
-        return sorted(
-            name for name, step in self.steps.items() if (step.get("status") or {}).get("state") == "failed"
-        )
 
 
 def recorded_digest(asset: dict[str, Any]) -> str:
@@ -439,45 +247,10 @@ def step_reached(step: dict[str, Any] | None) -> bool:
     return state == "skipped" and status.get("skip_reason") is not None
 
 
-def step_phrase(step: dict[str, Any] | None) -> str:
-    if step is None:
-        return "not recorded at all"
-    status = step.get("status") or {}
-    state = str(status.get("state"))
-    reason = status.get("skip_reason")
-    if state == "skipped" and reason is None:
-        return "skipped with no reason, which is how a Run records a step it never reached"
-    if state == "skipped":
-        return f"skipped ({reason})"
-    return state
-
-
-def load_runs(runs_dir: Path) -> list[Run]:
-    """Every Run record under `runs_dir`, newest first.
-
-    An unreadable or unknown-shaped record is an error, never an absence: a
-    publish must not proceed because the thing that would have refused it could
-    not be parsed.
-    """
-    if not runs_dir.is_dir():
-        return []
-    runs: list[Run] = []
-    for path in sorted(runs_dir.glob("*.json")):
-        try:
-            with path.open(encoding="utf-8") as handle:
-                document = json.load(handle)
-        except (OSError, json.JSONDecodeError) as exc:
-            raise PublishError(f"{path}: cannot read the Run record: {exc}") from exc
-        runs.append(parse_run_record(document, str(path), path=path, default_id=path.stem))
-    runs.sort(key=lambda run: (run.started_at, run.path.name), reverse=True)
-    return runs
-
-
 def parse_run_record(document: Any, where: str, *, path: Path, default_id: str = "") -> Run:
     """One b4/1 or b5/1 record as a Run, or a PublishError naming what is wrong with it.
 
-    Shared by the Runs on disk that `publish` judges and the served copy `trace`
-    fetches, so a record is read the same way at both ends.
+    `trace` reads the served copy of a record this way.
     """
     if not isinstance(document, dict):
         raise PublishError(f"{where}: Run record is not a JSON object")
@@ -485,7 +258,7 @@ def parse_run_record(document: Any, where: str, *, path: Path, default_id: str =
     if version not in RUN_CONTRACT_VERSIONS:
         supported = ", ".join(repr(v) for v in RUN_CONTRACT_VERSIONS)
         raise PublishError(
-            f"{where}: Run record declares contract version {version!r}; this seam reads "
+            f"{where}: Run record declares contract version {version!r}; trace reads "
             f"{supported} and will not guess at another"
         )
     run = document.get("run")
@@ -506,340 +279,7 @@ def parse_run_record(document: Any, where: str, *, path: Path, default_id: str =
     )
 
 
-def unpublishable_reason(run: Run, protocol_dir: Path, descriptor_path: Path, declared: Measurement) -> str | None:
-    """Why this Run does not license publishing that descriptor, or None if it does.
-
-    Ordered specific-to-general on purpose: a Run that stopped before `describe`
-    also has a non-success outcome, and naming the step is what tells an operator
-    what went wrong.
-    """
-    name = descriptor_path.name
-    # Looked up at its place IN THE PROTOCOL, not at `descriptor_path`, which may be
-    # a relocated copy in a directory no Run has ever written to.
-    asset = run.file_asset(protocol_dir, (protocol_dir / name).resolve())
-    if asset is None:
-        return f"records no {name}, so nothing in it ties those bytes to a descriptor"
-
-    producer = asset.get("produced_by")
-    step = run.steps.get(str(producer)) if producer else None
-    if not step_reached(step):
-        return (
-            f"never got to {str(producer)!r}, the step that writes {name} — it is {step_phrase(step)}. "
-            f"The {name} on disk was written by an earlier Run, against other bytes"
-        )
-
-    recorded = recorded_digest(asset)
-    if recorded != declared.digest:
-        return (
-            f"wrote a {name} of {recorded or 'no recorded hash'}, but the file on disk is "
-            f"{declared.describe()} — it was edited or regenerated after the Run"
-        )
-
-    if run.outcome != "success":
-        failed = ", ".join(run.failed_steps())
-        return (
-            f"finished {run.outcome!r}, not 'success'"
-            + (f" — {failed} failed" if failed else "")
-            + "; a Run that did not finish has not asserted what the Protocol asserts"
-        )
-    return None
-
-
-def require_run_provenance(
-    protocol_dir: Path, descriptor_path: Path, artefact: Path, measured: Measurement
-) -> Run:
-    """The finished Run that produced both `artefact` and the descriptor, or a Refusal."""
-    runs_dir = protocol_dir.joinpath(*RUNS_SUBPATH)
-    runs = load_runs(runs_dir)
-    if not runs:
-        raise Refusal(
-            f"no Run record under {runs_dir}, so nothing says which Run produced {artefact}; "
-            f"a descriptor is only true of the bytes the same Run described"
-        )
-
-    claimants = [run for run in runs if run.produced_asset(measured.digest) is not None]
-    if not claimants:
-        raise Refusal(
-            f"no Run under {runs_dir} produced the bytes at {artefact} ({measured.describe()}); "
-            f"{len(runs)} record(s) there produced other bytes. Those bytes were built or replaced "
-            f"outside a Run"
-        )
-
-    declared = measure_file(descriptor_path)
-    reasons: list[str] = []
-    for run in claimants:
-        reason = unpublishable_reason(run, protocol_dir, descriptor_path, declared)
-        if reason is None:
-            return run
-        reasons.append(f"Run {run.run_id} {reason}")
-    raise Refusal(
-        f"{descriptor_path} was not regenerated by the Run that produced {artefact}:\n    "
-        + "\n    ".join(reasons)
-    )
-
-
-# ------------------------------------------------- the record served beside it
-
-WINDOWS_ABSOLUTE = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\)")
-
-
-def protocol_dir_in_repository(protocol_dir: Path, datasets_dir: Path) -> str:
-    """The Protocol's directory relative to the repository root it sits in.
-
-    `datasets/<slug>` for this repository's own Protocols, which is where the
-    pipeline's relocated descriptors resolve to. A Protocol inside the descriptor
-    tree the caller passed is named relative to that tree's parent, the same
-    shape. One in neither has no name that is not a machine path, so its record
-    is not written.
-    """
-    target = protocol_dir.resolve()
-    for root in (REPO_ROOT, datasets_dir.resolve().parent):
-        try:
-            return target.relative_to(root).as_posix()
-        except ValueError:
-            continue
-    raise PublishError(
-        f"{protocol_dir} is inside neither {REPO_ROOT} nor {datasets_dir.resolve().parent}, so its Run "
-        f"record has no repository-relative directory to name; nothing was uploaded"
-    )
-
-
-def looks_absolute(value: str) -> bool:
-    """A whole value that is one rooted filesystem path, POSIX or Windows."""
-    if not value or any(ch.isspace() for ch in value):
-        return False
-    return value.startswith("/") or bool(WINDOWS_ABSOLUTE.match(value))
-
-
-def machine_paths(value: Any, roots: tuple[str, ...], pointer: str = "") -> list[str]:
-    """A JSON pointer to every key or string in `value` that names a place on this machine.
-
-    Two tests: the whole string is an absolute path, or it CONTAINS one of
-    `roots` — which catches a path embedded in a longer value, such as a command
-    line, that the first test cannot see.
-    """
-
-    def leaks(text: str) -> bool:
-        return looks_absolute(text) or any(root in text for root in roots)
-
-    if isinstance(value, dict):
-        found: list[str] = []
-        for key, item in value.items():
-            here = f"{pointer}/{key}"
-            if leaks(str(key)):
-                found.append(here)
-            found.extend(machine_paths(item, roots, here))
-        return found
-    if isinstance(value, list):
-        return [hit for index, item in enumerate(value) for hit in machine_paths(item, roots, f"{pointer}/{index}")]
-    if isinstance(value, str) and leaks(value):
-        return [pointer or "/"]
-    return []
-
-
-def served_run_record(run: Run, protocol_dir: Path, datasets_dir: Path) -> dict[str, Any]:
-    """The Run's record as a stranger may read it, or a PublishError.
-
-    One field changes: `run.protocol.dir`, which arcform fills with the absolute
-    path of the Protocol on the machine that ran it, becomes the Protocol's
-    directory relative to the repository root. Nothing else is reshaped, because
-    the served copy is the evidence this publish was judged on.
-
-    A machine path anywhere else stops the publish rather than being rewritten:
-    a field this seam does not know is not one it can safely edit, and serving
-    it is the leak. The four Protocols' records read on 2026-10-10 carry one in
-    `run.protocol.dir` and nowhere else, so this check is for the day a second
-    field starts to.
-    """
-    block = run.document.get("run")
-    if not isinstance(block, dict) or not block.get("run_id"):
-        raise PublishError(f"{run.path}: the Run record names no run_id, so a served copy could not name its Run")
-    if not isinstance(block.get("protocol"), dict):
-        raise PublishError(
-            f"{run.path}: the Run record names no Protocol, so a served copy could not say what made the bytes"
-        )
-
-    record = copy.deepcopy(run.document)
-    protocol = record["run"]["protocol"]
-    original = protocol.get("dir")
-    protocol["dir"] = protocol_dir_in_repository(protocol_dir, datasets_dir)
-
-    candidates = {str(REPO_ROOT), str(protocol_dir.resolve()), os.path.expanduser("~")}
-    if isinstance(original, str) and looks_absolute(original):
-        candidates.add(original)
-    # A root of fewer than three parts — `/`, `/tmp` — is in too many strings to mean anything.
-    roots = tuple(sorted(root for root in candidates if len(Path(root).parts) >= 3))
-    leaked = machine_paths(record, roots)
-    if leaked:
-        raise PublishError(
-            f"{run.path}: the Run record still names a path on this machine at {', '.join(leaked)} once "
-            f"run.protocol.dir is made relative; it was not written and nothing was uploaded"
-        )
-    return record
-
-
-def write_run_record(path: Path, record: dict[str, Any]) -> None:
-    """Write the served record at `path`, whole or not at all."""
-    body = json.dumps(record, indent=2, ensure_ascii=False) + "\n"
-    try:
-        handle = tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", dir=str(path.parent), prefix=path.name + ".", suffix=".tmp", delete=False
-        )
-    except OSError as exc:
-        raise PublishError(f"cannot write the Run record at {path}: {exc}; nothing was uploaded") from exc
-    try:
-        with handle:
-            handle.write(body)
-        os.replace(handle.name, path)
-    except OSError as exc:
-        Path(handle.name).unlink(missing_ok=True)
-        raise PublishError(f"cannot write the Run record at {path}: {exc}; nothing was uploaded") from exc
-
-
-def run_uploader(command: str, file: Path, url: str) -> None:
-    try:
-        tokens = shlex.split(command)
-    except ValueError as exc:
-        raise PublishError(f"--uploader is not a parsable command line ({exc}): {command!r}") from exc
-    if not tokens:
-        raise PublishError("--uploader is empty")
-    if not any("{file}" in token for token in tokens) or not any("{url}" in token for token in tokens):
-        raise PublishError("--uploader must carry both {file} and {url}")
-    argv = [token.replace("{file}", str(file)).replace("{url}", url) for token in tokens]
-
-    print(f"publish: uploading {file} -> {url}")
-    result = subprocess.run(argv, capture_output=True, text=True, check=False)
-    if result.stdout.strip():
-        print(result.stdout.rstrip())
-    if result.returncode != 0:
-        sys.stderr.write(result.stderr)
-        raise PublishError(f"uploader exited {result.returncode}; the descriptor is unchanged")
-
-
-def readback(url: str, *, expect: Measurement | None, attempts: int, delay: float) -> Measurement:
-    """Measure the endpoint, allowing it to catch up with a just-completed upload."""
-    last: Measurement | None = None
-    for attempt in range(1, max(1, attempts) + 1):
-        last = measure_url(url)
-        if expect is None or last == expect:
-            return last
-        if attempt < attempts:
-            print(f"publish: endpoint serves {last.describe()}, waiting for {expect.describe()}")
-            time.sleep(delay)
-    assert last is not None
-    return last
-
-
 # --------------------------------------------------------------------- commands
-
-
-def command_publish(args: argparse.Namespace) -> int:
-    descriptor_path = descriptor_for(args.datasets_dir, args.dataset)
-    document = load_descriptor(descriptor_path)
-    resource = pick_resource(document, descriptor_path, args.resource)
-    url = resource_url(resource, descriptor_path)
-
-    local_file = Path(args.file)
-    if not local_file.is_file():
-        raise PublishError(f"nothing to publish at {local_file}")
-    local = measure_file(local_file)
-    if local.size == 0:
-        raise PublishError(f"{local_file} is empty; refusing to publish it")
-    print(f"publish: {local_file} is {local.describe()}")
-
-    run: Run | None = None
-    protocol_dir = resolve_protocol_dir(args.dataset, descriptor_path, args.protocol_dir)
-    if protocol_dir is None:
-        # No Protocol governs this descriptor, so there is no Run to require and
-        # nothing is being waved through: the failure this guard exists for is a
-        # Run that stopped before `describe`, which needs a Run to have happened.
-        print(f"publish: no Protocol for {args.dataset}; no Run record governs these bytes")
-    elif not protocol_dir.joinpath(*ARCFORM_STATE_SUBPATH).is_dir():
-        # A Protocol `arc run` has never run here, so no Run can be required of it.
-        # The datasets whose Parquet the publishing pipeline builds itself, rather
-        # than reading a Protocol's terminal output, are in this case. An EMPTY runs
-        # directory is NOT — that reaches the refusal below.
-        print(f"publish: {protocol_dir} has no arcform state; no Run governs these bytes")
-    else:
-        run = require_run_provenance(protocol_dir, descriptor_path, local_file, local)
-        print(f"publish: Run {run.run_id} produced both {local_file} and {descriptor_path}")
-
-    # The record is written BEFORE the upload, so a record that cannot be written
-    # stops the publish with the endpoint untouched, and it is removed again if
-    # anything after it fails: a record on disk means this whole act completed.
-    record_path: Path | None = args.run_record
-    if record_path is not None:
-        if run is None or protocol_dir is None:
-            raise PublishError(
-                f"--run-record asks for the record of the Run that produced {local_file}, and no Run "
-                f"governs these bytes; nothing was uploaded"
-            )
-        write_run_record(record_path, served_run_record(run, protocol_dir, args.datasets_dir))
-        print(f"publish: wrote Run {run.run_id}'s record to {record_path}")
-
-    try:
-        run_uploader(args.uploader, local_file, url)
-
-        served = readback(url, expect=local, attempts=args.readback_attempts, delay=args.readback_delay)
-        if served != local:
-            raise Refusal(
-                f"{url} serves {served.describe()} after uploading {local.describe()}; "
-                "the descriptor is unchanged"
-            )
-
-        stamp(resource, served)
-        save_descriptor(descriptor_path, document)
-    except BaseException:
-        if record_path is not None:
-            record_path.unlink(missing_ok=True)
-        raise
-    print(f"publish: {descriptor_path} declares {served.describe()}")
-    return EXIT_OK
-
-
-def command_provenance(args: argparse.Namespace) -> int:
-    descriptor_path = descriptor_for(args.datasets_dir, args.dataset)
-    local_file = Path(args.file)
-    if not local_file.is_file():
-        raise PublishError(f"nothing to check at {local_file}")
-    measured = measure_file(local_file)
-    # Asked for on its own, this is a question rather than a precondition, so an
-    # unanswerable one is an error and never a pass. `publish` proceeds where no
-    # Protocol governs the descriptor; here the caller asked which Run produced
-    # these bytes, and "there is no Protocol to ask" is not an answer.
-    protocol_dir = resolve_protocol_dir(args.dataset, descriptor_path, args.protocol_dir)
-    if protocol_dir is None:
-        raise PublishError(
-            f"no Protocol governs {descriptor_path}: no {PROTOCOL_MARKER} beside it, and it is not a "
-            f"copy of {REPO_DATASETS / args.dataset / descriptor_path.name}. Pass --protocol-dir"
-        )
-    run = require_run_provenance(protocol_dir, descriptor_path, local_file, measured)
-    print(
-        f"provenance: Run {run.run_id} produced {local_file} ({measured.describe()}) "
-        f"and {descriptor_path}, and finished {run.outcome}"
-    )
-    return EXIT_OK
-
-
-def command_restamp(args: argparse.Namespace) -> int:
-    descriptor_path = descriptor_for(args.datasets_dir, args.dataset)
-    document = load_descriptor(descriptor_path)
-    resource = pick_resource(document, descriptor_path, args.resource)
-    url = resource_url(resource, descriptor_path)
-
-    before = declared_measurement(resource)
-    served = measure_url(url)
-    stamp(resource, served)
-    save_descriptor(descriptor_path, document)
-
-    if before == served:
-        print(f"restamp: {descriptor_path} already declared {served.describe()}")
-    else:
-        print(
-            f"restamp: {descriptor_path} declared {before.describe() if before else 'nothing'}; "
-            f"{url} serves {served.describe()}"
-        )
-    return EXIT_OK
 
 
 def command_verify(args: argparse.Namespace) -> int:
@@ -1160,74 +600,28 @@ def command_trace(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--datasets-dir", default=Path("datasets"), type=Path)
-    subparsers = parser.add_subparsers(dest="command", required=True)
-
-    def add_common(sub: argparse.ArgumentParser) -> None:
-        sub.add_argument("--resource", metavar="NAME", help="name the resource when the package declares several")
-
-    def add_protocol(sub: argparse.ArgumentParser) -> None:
-        sub.add_argument(
-            "--protocol-dir",
-            type=Path,
-            metavar="DIR",
-            help="the Protocol whose Runs govern this descriptor; inferred when not given",
-        )
-
-    publish = subparsers.add_parser("publish", help="upload a file, then declare what the endpoint serves back")
-    publish.add_argument("--dataset", required=True, metavar="SLUG")
-    publish.add_argument("--file", required=True, metavar="PATH", help="the built artefact to upload")
-    publish.add_argument(
-        "--uploader",
-        default=os.environ.get("DATASET_UPLOAD_CMD"),
-        metavar="CMD",
-        help="command carrying {file} and {url}; defaults to $DATASET_UPLOAD_CMD",
-    )
-    publish.add_argument(
-        "--run-record",
+    parser.add_argument(
+        "--datasets-dir",
+        default=Path("datasets"),
         type=Path,
-        metavar="PATH",
-        help="before uploading, write the record of the Run these bytes were verified against to PATH, "
-        "with run.protocol.dir made relative to the repository root",
+        help="the descriptor tree verify reads; an emitted tree's datasets/ (see above)",
     )
-    publish.add_argument("--readback-attempts", type=int, default=READBACK_ATTEMPTS)
-    publish.add_argument("--readback-delay", type=float, default=READBACK_DELAY)
-    add_common(publish)
-    add_protocol(publish)
-    publish.set_defaults(handler=command_publish)
-
-    provenance = subparsers.add_parser(
-        "provenance", help="refuse bytes and a descriptor that no one finished Run produced"
-    )
-    provenance.add_argument("--dataset", required=True, metavar="SLUG")
-    provenance.add_argument("--file", required=True, metavar="PATH", help="the built artefact about to be published")
-    add_protocol(provenance)
-    provenance.set_defaults(handler=command_provenance, resource=None)
-
-    restamp = subparsers.add_parser(
-        "restamp", help="declare what the endpoint already serves, for an object published before this seam"
-    )
-    restamp.add_argument("--dataset", required=True, metavar="SLUG")
-    add_common(restamp)
-    restamp.set_defaults(handler=command_restamp)
+    subparsers = parser.add_subparsers(dest="command", required=True)
 
     verify = subparsers.add_parser("verify", help="refuse when a descriptor and its endpoint disagree")
     verify.add_argument("--dataset", action="append", metavar="SLUG", help="restrict to one dataset (repeatable)")
-    verify.set_defaults(handler=command_verify, resource=None)
+    verify.set_defaults(handler=command_verify)
 
     trace = subparsers.add_parser("trace", help="name the Run that made a served object, from its URL alone")
     trace.add_argument("url", metavar="URL", help=f"the served object; {CATALOG_PATH} is read from its origin")
     trace.add_argument("--catalog", metavar="URL", help=f"catalogue URL to read instead of <origin>/{CATALOG_PATH}")
-    trace.set_defaults(handler=command_trace, resource=None)
+    trace.set_defaults(handler=command_trace)
 
     return parser
 
 
 def main(argv: Iterable[str] | None = None) -> int:
     args = build_parser().parse_args(list(argv) if argv is not None else None)
-    if args.command == "publish" and not args.uploader:
-        print("publish: no uploader — pass --uploader or set DATASET_UPLOAD_CMD", file=sys.stderr)
-        return EXIT_ERROR
     try:
         return int(args.handler(args))
     except Refusal as exc:

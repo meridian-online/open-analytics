@@ -34,7 +34,9 @@ the check is written at:
   * a README with NO block, with TWO blocks, and a manifest with no README at all —
     each a refusal rather than a skip, because a check that quietly examines nothing
     passes loudest exactly when a Protocol ships undocumented;
-  * an empty `datasets/` directory — the vacuous pass, refused by name.
+  * an empty `datasets/` directory — the vacuous pass, refused by name;
+  * an `examples/` README going stale, and manifests the check holds to no README (an
+    example without one, a nested manifest), which must still count toward "found".
 
 The count of manifests examined is asserted in the cases that carry more than one
 dataset. Without it a check that opened the first manifest and silently gave up on the
@@ -454,6 +456,92 @@ class EveryManifestIsExamined(ScratchTree):
         self.assertIn("gamma", result.stderr)
         self.assertIn("+| 2 | `normalise` |", result.stderr)
         self.assertNotIn("alpha/README.md: its step block", result.stderr)
+
+
+class TheExamplesAreHeldAndTheCountIsTheRepository(ScratchTree):
+    """`examples/` beside `datasets/`, and manifests the check holds to no README."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.examples = self.datasets.parent / "examples"
+        self.examples.mkdir()
+        write_dataset(self.datasets, "alpha", ALL_OPS, block=None)
+
+    def example(self, slug: str, *, readme: bool) -> Path:
+        manifest = ALL_OPS.replace("name: alpha", f"name: {slug}")
+        directory = write_dataset(self.examples, slug, manifest, block=None)
+        if not readme:
+            (directory / "README.md").unlink()
+        return directory
+
+    def test_a_renamed_step_in_an_example_reddens_its_readme(self) -> None:
+        """The drift this case exists for: an example's step renamed, its README stale."""
+        directory = self.example("demo", readme=True)
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        self.assertEqual(run_check(self.datasets).returncode, EXIT_OK)
+        manifest = directory / "arcform.yaml"
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8").replace("name: load", "name: normalise"),
+            encoding="utf-8",
+        )
+        result = run_check(self.datasets)
+        self.assertEqual(result.returncode, EXIT_DISAGREEMENT, result.stdout + result.stderr)
+        self.assertIn("examples/demo/README.md: its step block", result.stderr)
+        self.assertIn("+| 2 | `normalise` |", result.stderr)
+
+    def test_an_example_readme_with_no_block_is_a_failure(self) -> None:
+        self.example("demo", readme=True)
+        result = run_check(self.datasets)
+        self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
+        self.assertIn("examples/demo/README.md: needs exactly one generated step block", result.stderr)
+
+    def test_an_example_with_no_readme_is_found_and_not_examined(self) -> None:
+        self.example("bare", readme=False)
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        self.assertFalse((self.examples / "bare" / "README.md").exists())
+        result = run_check(self.datasets)
+        self.assertEqual(result.returncode, EXIT_OK, result.stdout + result.stderr)
+        self.assertIn("examined 1 manifest(s) of 2 found", result.stdout)
+        self.assertIn("not held   (no README of its own", result.stdout)
+        self.assertIn("examples/bare/arcform.yaml", result.stdout)
+
+    def test_a_nested_manifest_counts_toward_found(self) -> None:
+        """A count over the top-level manifests alone would read 1 of 1 here."""
+        nested = self.datasets / "alpha" / "outline"
+        nested.mkdir()
+        (nested / "arcform.yaml").write_text(ALL_OPS, encoding="utf-8")
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        result = run_check(self.datasets)
+        self.assertEqual(result.returncode, EXIT_OK, result.stdout + result.stderr)
+        self.assertIn("examined 1 manifest(s) of 2 found", result.stdout)
+        self.assertIn("not held   (not a top-level", result.stdout)
+        self.assertIn("alpha/outline/arcform.yaml", result.stdout)
+
+    def test_an_examples_dir_named_another_way_is_not_counted_twice(self) -> None:
+        """`--examples-dir` absolute beside a relative `--datasets-dir` is the same place."""
+        self.example("demo", readme=True)
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        result = subprocess.run(
+            [sys.executable, str(CHECK), "--datasets-dir", "datasets",
+             "--examples-dir", str(self.examples.resolve())],
+            capture_output=True, text=True, cwd=self.datasets.parent,
+        )
+        self.assertEqual(result.returncode, EXIT_OK, result.stdout + result.stderr)
+        self.assertIn("examined 2 manifest(s) of 2 found", result.stdout)
+
+    def test_build_output_is_not_counted(self) -> None:
+        build = self.datasets / "alpha" / "build"
+        build.mkdir()
+        (build / "arcform.yaml").write_text(ALL_OPS, encoding="utf-8")
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        result = run_check(self.datasets)
+        self.assertIn("examined 1 manifest(s) of 1 found", result.stdout)
+
+    def test_a_named_examples_directory_with_nothing_in_it_is_a_failure(self) -> None:
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        result = run_check(self.datasets, "--examples-dir", str(self.examples))
+        self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
+        self.assertIn("held nothing to check", result.stderr)
 
 
 class WriteRepairsWhatCheckReports(ScratchTree):

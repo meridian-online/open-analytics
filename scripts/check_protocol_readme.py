@@ -3,7 +3,7 @@
 # requires-python = "==3.12.*"
 # dependencies = ["pyyaml==6.0.3"]
 # ///
-"""Hold each dataset README's step list to the manifest that dataset actually runs.
+"""Hold each Protocol README's step list to the manifest that Protocol actually runs.
 
 A Protocol README describes the steps `arc run` executes. Nothing kept the two in
 step, and the drift was not hypothetical: `datasets/edgar_gleif/README.md` said the
@@ -38,6 +38,17 @@ this check can actually reach and therefore a line a test can pin. It was not, i
 first cut — a fault returned immediately, so every run either examined all of them or
 printed nothing, the two numbers were equal on every reachable input, and the line
 that existed to say "this run was not vacuous" said nothing a mutation could disturb.
+
+THE DEMO PROTOCOLS ARE HELD TOO. `examples/` is what a newcomer reads to judge whether
+a Protocol is worth writing, and two of them carry a README with the same generated
+block. Each example README is held exactly as a dataset's is. An example with no README
+of its own is not a failure, because `examples/README.md` describes the set, and it is
+counted as found and not examined.
+
+THE COUNT IS TAKEN OVER EVERY MANIFEST IN THE REPOSITORY, not over the roots this check
+walks. `examined 18 of 18` was once the line while both example READMEs went unchecked,
+so "found" now means every `arcform.yaml` under the repository, and each one is listed
+with whether it was examined and, if not, why.
 
     check_protocol_readme.py              check; exit 1 on disagreement
     check_protocol_readme.py --write      regenerate each block in place
@@ -235,6 +246,21 @@ def locate_block(readme_path: Path, text: str, *, create: bool = False) -> tuple
     return start, end
 
 
+def census(root: Path) -> set[Path]:
+    """Every `arcform.yaml` under `root`, at any depth, as paths relative to the same base.
+
+    Skips dot-directories and `build/`, which arc writes and git ignores, so a run
+    after `arc run` counts the same manifests as a fresh checkout.
+    """
+    found: set[Path] = set()
+    for path in root.rglob("arcform.yaml"):
+        parts = path.relative_to(root).parts[:-1]
+        if any(part.startswith(".") or part == "build" for part in parts):
+            continue
+        found.add(path)
+    return found
+
+
 def report(readme_path: Path, found: str, wanted: str) -> list[str]:
     diff = difflib.unified_diff(
         found.splitlines(),
@@ -252,12 +278,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--datasets-dir", default="datasets", type=Path)
     parser.add_argument(
+        "--examples-dir",
+        type=Path,
+        default=None,
+        help="the demo Protocols, held to a README where they carry one (default: "
+        "examples/ beside --datasets-dir, read when it exists)",
+    )
+    parser.add_argument(
         "--write",
         action="store_true",
         help="regenerate each README's block from its manifest instead of checking it",
     )
     args = parser.parse_args(argv)
 
+    examples_dir = (
+        args.examples_dir if args.examples_dir is not None else args.datasets_dir.parent / "examples"
+    )
     manifests = sorted(args.datasets_dir.glob("*/arcform.yaml"))
     if not manifests:
         print(
@@ -266,13 +302,45 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return EXIT_ERROR
+    example_manifests = sorted(examples_dir.glob("*/arcform.yaml")) if examples_dir.is_dir() else []
+    if args.examples_dir is not None and not example_manifests:
+        print(
+            f"protocol readme: no {examples_dir}/*/arcform.yaml — the examples directory "
+            f"was named and held nothing to check",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
+
+    # An example's README is optional: examples/README.md describes the demo Protocols
+    # as a set, and only the ones with more to say carry a README of their own. Where
+    # one does, its step block is held exactly as a dataset's is. Where none does, the
+    # manifest is counted below as found and not examined, never as examined.
+    held = manifests + [path for path in example_manifests if path.with_name("README.md").is_file()]
+    no_readme = {path for path in example_manifests if path not in held}
+
+    # The denominator is every manifest in the repository, not every manifest this
+    # check knows how to hold. A count taken over the roots the check walks would read
+    # `18 of 18` while two example READMEs went unchecked, which is the full-coverage
+    # claim this line exists to make honest.
+    # Keyed by resolved path, so `--examples-dir` given in another form (absolute where
+    # `--datasets-dir` is relative) does not count each example twice. The walked roots'
+    # own spelling wins, so the listing reads as the caller named them.
+    by_place = {path.resolve(): path for path in census(args.datasets_dir.parent)}
+    by_place.update({path.resolve(): path for path in [*manifests, *example_manifests]})
+    everywhere = set(by_place.values())
+    status: dict[Path, str] = {
+        path: "not held   (not a top-level datasets/ or examples/ Protocol)" for path in everywhere
+    }
+    for path in no_readme:
+        status[path] = "not held   (no README of its own; examples/README.md describes it)"
 
     disagreements: list[str] = []
     faults: list[str] = []
     written: list[Path] = []
     examined = 0
 
-    for manifest_path in manifests:
+    for manifest_path in held:
+        status[manifest_path] = "fault     "
         readme_path = manifest_path.with_name("README.md")
         try:
             if not readme_path.is_file():
@@ -300,6 +368,7 @@ def main(argv: list[str] | None = None) -> int:
         # this run actually held to their manifest, which is the number the line
         # below is for.
         examined += 1
+        status[manifest_path] = "examined  "
 
         if args.write:
             if found != wanted:
@@ -324,13 +393,16 @@ def main(argv: list[str] | None = None) -> int:
     # Printed on every run, pass or fail. A check that examined nothing and a check
     # that examined everything both exit 0, and this line is what tells them apart —
     # which is only true because the two numbers CAN differ, above.
-    print(f"protocol readme: examined {examined} manifest(s) of {len(manifests)} found")
-    for manifest_path in manifests:
-        print(f"  {manifest_path}")
+    print(
+        f"protocol readme: examined {examined} manifest(s) of {len(everywhere)} found "
+        f"in the repository"
+    )
+    for manifest_path in sorted(everywhere, key=lambda path: path.as_posix()):
+        print(f"  {status[manifest_path]} {manifest_path}")
 
     if faults:
         print(
-            f"\nprotocol readme: {len(faults)} of {len(manifests)} manifest(s) could "
+            f"\nprotocol readme: {len(faults)} of {len(held)} manifest(s) could "
             f"not be held to a README at all\n",
             file=sys.stderr,
         )
