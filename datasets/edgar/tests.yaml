@@ -43,12 +43,14 @@
       SELECT column_name, data_type FROM information_schema.columns
       WHERE table_name = 'edgar_out'
         AND data_type <> CASE column_name WHEN 'cik' THEN 'BIGINT' ELSE 'VARCHAR' END
-    # The exported Parquet the descriptor and the publish read carries the same types.
+    # The exported Parquet the descriptor and the publish read has the same columns, in
+    # order, and types.
     - >-
-      SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM read_parquet('build/stage/edgar.parquet'))
-      EXCEPT
-      SELECT * FROM (VALUES ('cik', 'BIGINT'), ('company_name', 'VARCHAR'), ('ticker', 'VARCHAR'),
-        ('exchange', 'VARCHAR'), ('corpus', 'VARCHAR'))
+      SELECT * FROM (
+        SELECT list(column_name || ' ' || column_type) AS cols
+        FROM (DESCRIBE SELECT * FROM read_parquet('build/stage/edgar.parquet')))
+      WHERE cols IS DISTINCT FROM ['cik BIGINT', 'company_name VARCHAR', 'ticker VARCHAR',
+        'exchange VARCHAR', 'corpus VARCHAR']
     - SELECT * FROM (SELECT count(*) AS n FROM read_parquet('build/stage/edgar.parquet')) WHERE n <> 13
     # The SEC's values, as the SEC writes them.
     - >-
@@ -97,9 +99,11 @@
   checks:
     - SELECT * FROM (SELECT count(*) AS n FROM edgar_out) WHERE n <> 13
     # With describe fixtured, nothing in the run reads the column types against the
-    # descriptor, so this case holds them itself.
+    # descriptor, so this case holds the published Parquet's columns, in order, and
+    # their types itself.
     - >-
-      SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM read_parquet('build/edgar.parquet'))
-      EXCEPT
-      SELECT * FROM (VALUES ('cik', 'BIGINT'), ('company_name', 'VARCHAR'), ('ticker', 'VARCHAR'),
-        ('exchange', 'VARCHAR'), ('corpus', 'VARCHAR'))
+      SELECT * FROM (
+        SELECT list(column_name || ' ' || column_type) AS cols
+        FROM (DESCRIBE SELECT * FROM read_parquet('build/edgar.parquet')))
+      WHERE cols IS DISTINCT FROM ['cik BIGINT', 'company_name VARCHAR', 'ticker VARCHAR',
+        'exchange VARCHAR', 'corpus VARCHAR']
