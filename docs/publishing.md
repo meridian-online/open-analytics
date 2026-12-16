@@ -294,7 +294,7 @@ After its merge, `arc run --force` with no credential rebuilt all 33 steps on Du
 - **The simplified outlines, not the full ones.** The simplified GeoJSON of the published countries is about 430 MB, the full one about 5.7 GB; the published Parquet is about 81 MB at ADM2 and 47 MB at ADM3. Canada's simplified Nunavut is still about 8 million characters, so the drift contract allows outlines up to 16 million.
 - **The key is geoBoundaries' `shape_id`.** ISO 3166-2 names few divisions below the first level, and where geoBoundaries gives a code there it is usually the first-level division's, so `iso_3166_2` is kept where it has ISO's shape and is not unique. The strict label-agreement check named 15 differences, each opened by the new columns against an existing reason, and each of those reasons now pins the new values with a sentence on them.
 
-It publishes from `main` after the merge, with `arc run --publish` and the credential exported in a subshell.
+After the rebuild merged, `arc run --force` with no credential rebuilt all 31 steps on DuckDB 2.0.1 and finetype 0.6.69 and published both tables into `build/lake/`. Then `arc run --publish` with the credential exported in a subshell committed snapshot 39 to the live lake on 2026-12-16 (`geoboundaries.adm2_simplified +36677 ~0 -0`, `geoboundaries.adm3_simplified +45831 ~0 -0`). Both readable copies and the catalogue matched origin at the edge under `scripts/check_edge.py`, and the catalogue serves the same rows of 133 and 57 countries.
 
 ## Schedule B obsolete-to-new
 
