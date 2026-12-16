@@ -3,7 +3,9 @@
 
 DuckDB deprecated the single-arrow lambda (`x -> x + 1`) in favour of `lambda x: x + 1`.
 The DuckDB `protocol-tests` runs a Protocol's models under refuses a bare arrow at bind
-time, so a model that brings the arrow back on its own goes red in CI. It does not
+time, so a model in that job's matrix (each Protocol with a tests.yaml) that brings the
+arrow back on its own goes red in CI. A Protocol outside the matrix, such as
+`datasets/gleif/` or any of `examples/`, is never run there. That DuckDB does not
 refuse `SET lambda_syntax='ENABLE_SINGLE_ARROW'`, the setting that turns the arrow back
 on, and with that statement in place the arrow binds. A model that restores both passes
 every pull-request job and breaks only at the engine bump that drops the setting, long

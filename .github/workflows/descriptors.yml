@@ -99,11 +99,14 @@
 # as YAML, needs no `arc`, and its test asserts it checked at least one `uv@` step.
 #
 # `lambda-syntax` refuses any shipped `.sql` under `datasets/`, `contracts/` or
-# `examples/` that sets, resets or pragmas DuckDB's `lambda_syntax`. `protocol-tests`
-# already refuses a bare single-arrow lambda, since its DuckDB will not bind one, but
-# `SET lambda_syntax='ENABLE_SINGLE_ARROW'` turns the arrow back on and passes; a model
-# restoring both would break only at the engine bump that drops the setting. Comments
-# and strings are blanked first, and a root holding no SQL is refused.
+# `examples/` that sets, resets or pragmas DuckDB's `lambda_syntax`. For a Protocol in
+# its matrix, `protocol-tests` already refuses a bare single-arrow lambda, since its
+# DuckDB will not bind one, but `SET lambda_syntax='ENABLE_SINGLE_ARROW'` turns the
+# arrow back on and passes; a model restoring both would break only at the engine bump
+# that drops the setting. Protocols outside that matrix (`datasets/gleif/`, `examples/`)
+# are never run, so this check is the only lambda guard they have, and it does not see
+# a bare arrow. Comments, strings and `build/` folders are skipped, and a root holding
+# no SQL is refused.
 #
 # `publish-seam` holds `publish_dataset.py`'s `verify` and `trace` to their verdicts,
 # against a scratch HTTP object store, a scratch DuckLake catalogue and Run records.
