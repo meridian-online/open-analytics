@@ -333,7 +333,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: install pyyaml
         run: python -m pip install --disable-pip-version-check "pyyaml==${PYYAML_VERSION}"
-      - name: every datasets/*/README.md against the manifest beside it
+      - name: every datasets/*/ and examples/*/ README.md against the manifest beside it
         shell: bash
         run: |
           set +e

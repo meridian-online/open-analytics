@@ -207,15 +207,17 @@ footer reader. Its `stamp` command, which rewrote only the footer of a file anot
 engine had written, is no longer run by any Protocol.
 
 `scripts/check_protocol_readme.py` reads a fourth direction — from the manifest
-into the README beside it. Each `datasets/*/README.md` carries its step list in a
-generated block, and the check regenerates that block from the parsed
+into the README beside it. Each `datasets/*/README.md`, and each `examples/*/README.md`
+that exists, carries its step list in a generated block, and the check regenerates that block from the parsed
 `arcform.yaml` and compares it byte for byte. The sentence about shell steps is
 generated too, so it cannot be true when written and false a commit later: adding
 a `command:` step rewrites it into one that names the step, and editing a `command:`
 step's command line changes the fingerprint printed in its row — the line is never
 printed — so the README is regenerated in the same commit. The manifest is parsed
 as YAML rather than scanned — `grep -c 'command:' datasets/edgar_gleif/arcform.yaml`
-returns 4 for a file with no `command:` step in it.
+returns 4 for a file with no `command:` step in it. Its `examined N of M` line counts
+every `arcform.yaml` in the repository, and lists the ones it held to no README and why,
+so a run that covers a subset cannot read as full coverage.
 
 `scripts/check_label_agreement.py` reads the only direction the four above cannot:
 between the packages. Each of them judges one package against its own bytes, and
