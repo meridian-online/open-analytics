@@ -26,6 +26,14 @@
         "label": "representation.text.plain_text",
         "why": "Free text: a labeler's name, a product's names and dosage form, or a package's description, up to 2,429 characters. Inferred, finetype reads the package descriptions as postal addresses, whose 500-character limit the longest ones break."
       },
+      "description_full": {
+        "label": "representation.text.plain_text",
+        "why": "The labeler's name, the product's text and the package's description joined with ' › ', free text, labelled as first published. Nominated because the inference moves with the sample: openFDA's export of 2026-12-15 read it as a list, which the column's text cannot be read as, where the published export read it as plain text."
+      },
+      "corpus": {
+        "label": "representation.text.plain_text",
+        "why": "The lowercased, accent-stripped description_full, a free-text search field, labelled as first published. Nominated with description_full, whose text it holds: on openFDA's export of 2026-12-16 the inference still read it as plain text, but its confidence fell from 0.9989 at publish to 0.8353, so the label is held before it moves."
+      },
       "package_description": {
         "label": "representation.text.plain_text",
         "why": "The FDA's package description, free text up to 2,429 characters. Inferred, finetype reads it as a postal address, whose 500-character limit the longest ones break."
