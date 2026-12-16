@@ -71,7 +71,6 @@ def sha256_hex(body: bytes) -> str:
 NEVER_REACHED = {"state": "skipped", "skip_reason": None}
 CLEAN_SKIP = {"state": "skipped", "skip_reason": "hash_clean"}
 RAN = {"state": "success", "skip_reason": None}
-FAILED = {"state": "failed", "skip_reason": None}
 
 
 class ObjectStoreHandler(BaseHTTPRequestHandler):
@@ -638,6 +637,21 @@ class VerifyAndTraceSelfTest(unittest.TestCase):
                 asset["content_hash"] = sha256_hex(descriptor_bytes)
         url, _, _, _ = self.served_with_record(descriptor_bytes, record=record)
         self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "differs from the bytes served")
+
+    def test_a_producing_step_skipped_as_current_still_traces(self) -> None:
+        """A step arcform skipped because its output was already current got there.
+
+        A re-run over unchanged inputs skips the export with a reason (`hash_clean`), and
+        the bytes it left are still that step's. A trace that treated every skip as
+        unreached would refuse every object a re-run publishes unchanged.
+        """
+        body = b"PAR1" + b"unchanged since the last run" * 20
+        record = self.run_record(body)
+        for step in record["steps"]:
+            if step["name"] == "export":
+                step["status"] = dict(CLEAN_SKIP)
+        url, run_id, _, _ = self.served_with_record(body, record=record)
+        self.assertOutcome(self.trace(url), EXIT_OK, f"Run {run_id} made them")
 
     def test_an_origin_with_no_catalogue_is_an_error_not_a_verdict(self) -> None:
         url, _, _, _ = self.served_with_record(b"PAR1" + b"no catalogue" * 30)
