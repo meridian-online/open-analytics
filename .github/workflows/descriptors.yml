@@ -98,6 +98,13 @@
 # fails only at the next rebuild. It reads each manifest under `datasets/` and `examples/`
 # as YAML, needs no `arc`, and its test asserts it checked at least one `uv@` step.
 #
+# `lambda-syntax` refuses any shipped `.sql` under `datasets/`, `contracts/` or
+# `examples/` that sets, resets or pragmas DuckDB's `lambda_syntax`. `protocol-tests`
+# already refuses a bare single-arrow lambda, since its DuckDB will not bind one, but
+# `SET lambda_syntax='ENABLE_SINGLE_ARROW'` turns the arrow back on and passes; a model
+# restoring both would break only at the engine bump that drops the setting. Comments
+# and strings are blanked first, and a root holding no SQL is refused.
+#
 # `publish-seam` holds `publish_dataset.py` to declaring what it uploaded, against a
 # scratch HTTP object store and scratch Run records.
 name: descriptors
@@ -293,6 +300,19 @@ jobs:
         run: python -m pip install --disable-pip-version-check "pyyaml==${PYYAML_VERSION}"
       - name: scratch manifests that each break a pin, and the shipped ones
         run: python scripts/test_check_uv_digests.py
+
+  lambda-syntax:
+    name: no model turns the deprecated lambda arrow back on
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: scratch models that each plant the setting, and the shipped tree
+        run: python scripts/test_check_lambda_syntax.py
+      - name: every shipped SQL file
+        run: python scripts/check_lambda_syntax.py
 
   registry-agrees-with-itself:
     name: the registry's addresses, namespaces and reserved names agree
