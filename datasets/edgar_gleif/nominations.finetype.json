@@ -18,6 +18,10 @@
         "label": "representation.text.word",
         "why": "GLEIF's LEI registration status, a single upper-case token such as ISSUED or LAPSED: the same register element gleif.registration_status carries, declared with the same label."
       },
+      "legal_name": {
+        "label": "representation.text.entity_name",
+        "why": "GLEIF's registered legal name of the entity, carried through the join unchanged: the same register element gleif.legal_name carries, declared with the same label. Inferred, the label moves with the sample: finetype 0.6.69 typed it `unknown` on a cold run where the published descriptor reads it as an entity name. The length bounds are NOT the label's: descriptor.overrides.json keeps the register's own (LEI-CDF NameType, 1 to 500 characters), as gleif.legal_name does."
+      },
       "company_name": {
         "label": "representation.text.entity_name",
         "why": "The SEC display name of the registrant, carried through the join. Inferred, the label is a draw between samples; declared, it carries the label edgar.company_name carries."
