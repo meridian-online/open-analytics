@@ -65,9 +65,10 @@ steps:
         User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
 
   # ── Outline: USITC's rows in order, with their indent chains and every code prefix ─
-  # The file is shared: the Schedule B Protocol runs it by relative path.
+  # The file is shared: it is the model of the outline/ Protocol in this folder, which the
+  # Schedule B Protocol runs as a step.
   - name: outline
-    sql: models/outline.sql
+    sql: outline/models/outline.sql
     depends_on: [build/hts.json]
 
   # ── Load: the ladder, parents, text, rates and release ───────────────────────────

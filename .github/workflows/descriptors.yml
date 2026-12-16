@@ -85,9 +85,11 @@
 # folder and Meridian's policy inputs at their repository paths: `contracts/` and the
 # four policy files under `datasets/` (`registry.json`, `label-agreement.json`,
 # `licence-notices.json`, `frictionless-rejections.json`). A step that reads any other
-# file outside its folder fails there. Three Protocols still run a model from a sibling
-# Protocol's folder, until one Protocol can run another as a step: the matrix's
-# `shares` names those files, and each entry's list empties when its Protocol moves.
+# file outside its folder fails there. Three Protocols run another Protocol as a step
+# (`run_protocol@1`) to share a model with its owner: the NAICS index and concordance
+# run `datasets/naics/code_list`, and Schedule B runs `datasets/hts/outline`. The
+# matrix's `shares` names each Protocol folder a step runs, which is copied in beside
+# the Protocol whole. A step reading a file from a sibling's folder still fails.
 #
 # `uv-script-digests` holds every `uv@1` step's pinned `sha256` to the bytes of the script
 # it runs. `arc` refuses such a step when the two disagree, and `protocol-tests` runs one
@@ -144,7 +146,7 @@ env:
   # move all three literals together; `arc-manifest-load` refuses a Cargo.lock whose
   # arcform sources are not all at this rev, and `--locked` refuses a Cargo.toml the lock
   # does not match.
-  ARC_REV: "7386d40c693c8e36e5214e41c852f937caec2bc4"
+  ARC_REV: "03575929fcfc5bbe5d24b4f3e1b07f9c8e793db8"
   # The toolchain and the DuckDB C library arcform's own CI builds `arc` with at
   # `ARC_REV`, and they move with it. The loader calls no DuckDB function; it links the
   # library because `arc` does. This is a separate literal from `DUCKDB_VERSION`, which
@@ -474,12 +476,12 @@ jobs:
           - { name: hcpcs, dir: datasets/hcpcs }
           - { name: hts, dir: datasets/hts }
           - { name: naics, dir: datasets/naics }
-          - { name: naics_2017_to_2022, dir: datasets/naics_2017_to_2022, shares: datasets/naics/models/load.sql }
-          - { name: naics_2022_titles, dir: datasets/naics_2022_titles, shares: datasets/naics/models/load.sql }
+          - { name: naics_2017_to_2022, dir: datasets/naics_2017_to_2022, shares: datasets/naics/code_list }
+          - { name: naics_2022_titles, dir: datasets/naics_2022_titles, shares: datasets/naics/code_list }
           - { name: naturalearth, dir: datasets/naturalearth }
           - { name: ndc, dir: datasets/ndc }
           - { name: ourairports, dir: datasets/ourairports }
-          - { name: schedule_b, dir: datasets/schedule_b, shares: datasets/hts/models/outline.sql }
+          - { name: schedule_b, dir: datasets/schedule_b, shares: datasets/hts/outline }
           - { name: schedule_b_2021_to_2022, dir: datasets/schedule_b_2021_to_2022 }
           - { name: soc_2018, dir: datasets/soc_2018 }
           - { name: soc_2020, dir: datasets/soc_2020 }
@@ -539,8 +541,9 @@ jobs:
             --rev "${ARC_REV}" --bin arc --root "$HOME/arc"
       - name: put arc on PATH
         run: echo "$HOME/arc/bin" >> "$GITHUB_PATH"
-      # The Protocol alone, beside Meridian's policy inputs and any sibling file the matrix
-      # names in `shares`, so a step reading anything else outside its folder fails.
+      # The Protocol alone, beside Meridian's policy inputs and any Protocol folder the
+      # matrix names in `shares` (one its steps run), so a step reading anything else
+      # outside its folder fails.
       - name: copy the Protocol out on its own
         shell: bash
         env:
@@ -555,8 +558,9 @@ jobs:
           cp datasets/registry.json datasets/label-agreement.json \
             datasets/licence-notices.json datasets/frictionless-rejections.json "$alone/datasets/"
           for f in $SHARES; do
+            test -f "$f/arcform.yaml" || { echo "::error::shares entry $f is not a Protocol folder"; exit 1; }
             mkdir -p "$alone/$(dirname "$f")"
-            cp "$f" "$alone/$f"
+            cp -R "$f" "$alone/$f"
           done
           find "$alone" -maxdepth 2 | sort
       # Run east of UTC: GitHub's runners are on UTC, so a Protocol that reads a UTC

@@ -1,0 +1,52 @@
+# USITC's outline of the Harmonized Tariff Schedule, as a Protocol other Protocols run as
+# a step.
+#
+# The HTS Protocol (the folder above) builds its outline with models/outline.sql here.
+# The Schedule B Protocol (../../schedule_b) reads the same outline from its own fetch of
+# USITC's export, so it runs this Protocol with `run_protocol@1`: it hands it the export
+# as the `hts_json` input and takes back the two tables as Parquet. A change to how the
+# outline is read then reaches both, and Schedule B reads no file from another
+# Protocol's folder.
+#
+# SELF-CONTAINED. arc refuses to run a child Protocol whose steps read outside its own
+# folder, so this one fetches nothing and reads only its input.
+#
+# Produces: build/hts_outline.parquet ordered by seq, and build/hts_levels.parquet
+# ordered by prefix: the `hts_outline` and `hts_levels` tables as outline.sql leaves them.
+name: hts_outline
+engine: duckdb
+engine_version: ">=2.0"
+db: build/hts_outline.db
+
+inputs:
+  # USITC's JSON export of the schedule, at the path outline.sql reads.
+  hts_json:
+    path: build/hts.json
+
+steps:
+  # ── Outline: USITC's rows in order, with their indent chains and every code prefix ─
+  - name: outline
+    sql: models/outline.sql
+    depends_on: [build/hts.json]
+    produces: [hts_outline, hts_levels]
+
+  # ── Export: the two tables, for the caller to read ───────────────────────────────
+  - name: export_outline
+    op: parquet_export@1
+    with:
+      input: hts_outline
+      dest: build/hts_outline.parquet
+      compression: zstd
+      order_by: "seq"
+
+  - name: export_levels
+    op: parquet_export@1
+    with:
+      input: hts_levels
+      dest: build/hts_levels.parquet
+      compression: zstd
+      order_by: "prefix"
+
+outputs:
+  - build/hts_outline.parquet
+  - build/hts_levels.parquet

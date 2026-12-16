@@ -1,7 +1,8 @@
 -- Load Census's 2022 NAICS descriptions workbook as a ladder of codes, in the code-list
 -- contract's shape (docs/code-lists.md) less `corpus`, which package.sql adds.
--- Run by the `load` step, and by the NAICS index's and concordance's `load_naics` steps,
--- which read `code`, `level` and `title` from the table it writes.
+-- Run by census/naics_2022's `load` step, and by the code_list Protocol around it, which
+-- the NAICS index and concordance run as their `load_naics` step and read `code`, `level`
+-- and `title` from the table it writes.
 --
 -- Source quirks handled:
 --   • Census flattens a superscript 'T' (the trilateral-comparable marker) onto some
