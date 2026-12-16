@@ -16,8 +16,8 @@
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
 # network: testdata/lake_descriptors.json, the shared copy of
 # scripts/testdata/lake_descriptors.json that test_emit_descriptor.py holds every
-# Protocol to, which does not hold this table, and testdata/published/, this table's
-# descriptor as the branch built it, standing in for the copy the lake will hold.
+# Protocol to (including unece.unlocode), and testdata/published/, this table's
+# descriptor as emitted from the live lake after snapshot 30.
 # finetype infers a descriptor from the rows it reads, and on the fixture's rows it may
 # label columns differently from the full table, so the pass case fixtures `describe:
 # testdata/unlocode.described.json` (the descriptor describe wrote over the full 2025-1 table),

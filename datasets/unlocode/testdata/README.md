@@ -17,10 +17,10 @@ UNECE's files the Protocol fetches, cut down, downloaded on 2026-12-09, for the 
 
 The variant ZIPs exist because UNECE's CSV files have no header row, so a test cannot rewrite them with a `break:` as a table.
 
-The lake fixtures, before this table's first publish (the two descriptors were written by the branch build on 2026-12-09):
+The lake fixtures, from the lake after this table's first publish on 2026-12-16 (`unlocode.described.json` was written by the branch build on 2026-12-09):
 
 | Fixture | Stands in for | Kept |
 |---|---|---|
-| `lake_descriptors.json` | `emit_descriptors`' `all`, every published table's descriptor | A byte-for-byte copy of `scripts/testdata/lake_descriptors.json`, as every Protocol keeps (the lake does not hold this table yet). The label check before publish compares the build against it. `scripts/test_emit_descriptor.py` fails if the copies differ, so it is regenerated with all of them |
-| `published/unece.unlocode.datapackage.json` | `emit_descriptors`' `out`, the table's descriptor as the lake holds it | The descriptor the branch built, since the lake holds none yet. Its `hash` is the full table's, which no fixture build matches, so the stamp keeps the `created` that `describe` wrote. Replace it with the lake's copy after the first publish |
-| `unlocode.described.json` | `describe`, in every test, and the descriptor `scripts/test_check_label_agreement.py` lays out for this table until the lake holds it | The descriptor `describe` wrote over the full 2025-1 table. finetype's reading of the fixture's rows could label a column differently, and the pre-publish checks are meant to hold the full table's descriptor |
+| `lake_descriptors.json` | `emit_descriptors`' `all`, every published table's descriptor | A byte-for-byte copy of `scripts/testdata/lake_descriptors.json`, as every Protocol keeps. The label check before publish compares the build against it. `scripts/test_emit_descriptor.py` fails if the copies differ, so it is regenerated with all of them |
+| `published/unece.unlocode.datapackage.json` | `emit_descriptors`' `out`, the table's descriptor as the lake holds it | The lake's copy, as `scripts/emit_descriptor.py unece.unlocode` emits it. Its `hash` is the full table's, which no fixture build matches, so the stamp keeps the `created` that `describe` wrote |
+| `unlocode.described.json` | `describe`, in every test, and the descriptor `scripts/test_check_label_agreement.py` lays out for this table where the lake bundle does not hold it | The descriptor `describe` wrote over the full 2025-1 table. finetype's reading of the fixture's rows could label a column differently, and the pre-publish checks are meant to hold the full table's descriptor |

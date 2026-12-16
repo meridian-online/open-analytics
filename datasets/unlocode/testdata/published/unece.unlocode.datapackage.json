@@ -17,7 +17,7 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-12-09T09:15:04Z",
+  "created": "2026-12-16T08:19:56Z",
   "description": "UNECE's UN/LOCODE, the United Nations Code for Trade and Transport Locations (UN/CEFACT Recommendation 16): one row per country and per location code, the five-character codes (USNYC, NLRTM, SGSIN) that shipping, customs, trade and logistics data use for ports, airports, rail and road terminals, inland clearance depots, border crossings and other places goods move through. Each location carries UNECE's name, with and without diacritics, the subdivision it is in, its functions, its status, the date of its entry, its coordinates and UNECE's remarks. Built from UNECE's official release, which is published twice a year; reference entries that only point one name at another are left out, and UNECE's IATA column is not carried. UN/LOCODE, release 2025-1, © United Nations Economic Commission for Europe, from unlocode.unece.org, licensed under CC BY 4.0. Meridian prepared this table from UNECE's files; UNECE does not endorse it.",
   "homepage": "https://meridian.online/datasets/unece/unlocode",
   "licenses": [
@@ -32,9 +32,9 @@
   "name": "unlocode",
   "resources": [
     {
-      "bytes": 5105289,
+      "bytes": 5104169,
       "format": "parquet",
-      "hash": "sha256:8426a94ff04502c9d1d5bde87108cb25e2f4f8af85892961caded2cfdadfd548",
+      "hash": "sha256:a43e0240dcebcade678715dccff3d25b02611c30ae135cc1845bb539117a1502",
       "mediatype": "application/vnd.apache.parquet",
       "name": "unlocode",
       "path": "https://openlake.meridian.online/unece/unlocode.parquet",
@@ -55,11 +55,7 @@
               "pattern"
             ],
             "x-finetype-label": "geography.transportation.unlocode",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Z]{2}[A-Z2-9]{3}$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -76,11 +72,7 @@
               "pattern"
             ],
             "x-finetype-label": "geography.transportation.unlocode",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Z]{2}[A-Z2-9]{3}$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -229,11 +221,7 @@
               "pattern"
             ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -267,11 +255,7 @@
               "pattern"
             ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "omitted"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -295,11 +279,7 @@
               "pattern"
             ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "omitted"
-            }
+            "x-finetype-nominated": true
           },
           {
             "description": "True where function_code marks a port (1 in the first position). NULL on a country.",
@@ -856,11 +836,7 @@
               "rows": 547
             },
             "x-finetype-label": "representation.text.word",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[a-zA-Z0-9]([a-zA-Z0-9\\-_]*[a-zA-Z0-9])?$",
-              "outcome": "omitted"
-            }
+            "x-finetype-nominated": true
           }
         ],
         "primaryKey": [
@@ -880,7 +856,7 @@
     }
   ],
   "title": "UN/LOCODE — trade and transport location codes — UNECE",
-  "x-finetype-version": "0.6.67",
+  "x-finetype-version": "0.6.69",
   "x-meridian-code-list": {
     "levels": [
       "country",
