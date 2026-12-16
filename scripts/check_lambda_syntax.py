@@ -14,9 +14,11 @@ the `lambda` keyword.
 
 It reads every `*.sql` file under the roots, recursively, which covers each Protocol's
 `models/` (including nested Protocols such as `datasets/hts/outline/`), the shared
-`check:` SQL under `contracts/`, and the shipped `examples/`. Comments and quoted
-strings are blanked before matching, so prose that explains the old setting, as
-`datasets/edgar_gleif/models/load.sql` does, is not a finding. Line numbers are kept.
+`check:` SQL under `contracts/`, and the shipped `examples/`. A `build/` folder is
+skipped: a local `arc run` copies Protocols into one, and those copies are not shipped.
+Comments (nested block comments included) and string literals (`'...'`, `E'...'` and
+dollar-quoted) are blanked before matching, so prose that explains the old setting is
+not a finding. Line numbers are kept.
 
 Every run prints how many SQL files it read, and a root that is missing or holds no
 SQL file is refused, because a check over an emptied tree otherwise reads like a pass.
@@ -49,17 +51,26 @@ STATEMENT = re.compile(
 )
 
 
-def blank_comments_and_strings(sql: str) -> str:
-    """Return `sql` with every comment and single-quoted string replaced by spaces.
+DOLLAR_TAG = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
 
-    Newlines are kept so a match's line number is the source's. A double-quoted
-    identifier is kept as written, since `"lambda_syntax"` names the setting.
+
+def blank_comments_and_strings(sql: str) -> str:
+    """Return `sql` with every comment and string literal replaced by spaces.
+
+    Covers `--` comments, `/* */` comments (nested, as DuckDB's parser allows),
+    `'...'` strings with `''` escapes, `E'...'` strings with backslash escapes, and
+    dollar-quoted strings (`$$...$$`, `$tag$...$tag$`). Newlines are kept so a match's
+    line number is the source's. A double-quoted identifier is kept as written, since
+    `"lambda_syntax"` names the setting.
     """
     out: list[str] = []
     i, n = 0, len(sql)
 
     def blank(segment: str) -> None:
         out.append("".join(c if c == "\n" else " " for c in segment))
+
+    def ident_char(k: int) -> bool:
+        return k >= 0 and (sql[k].isalnum() or sql[k] in "_$")
 
     while i < n:
         c = sql[i]
@@ -69,10 +80,31 @@ def blank_comments_and_strings(sql: str) -> str:
             blank(sql[i:end])
             i = end
         elif sql.startswith("/*", i):
-            end = sql.find("*/", i + 2)
-            end = n if end == -1 else end + 2
-            blank(sql[i:end])
-            i = end
+            depth, j = 1, i + 2
+            while j < n and depth:
+                if sql.startswith("/*", j):
+                    depth, j = depth + 1, j + 2
+                elif sql.startswith("*/", j):
+                    depth, j = depth - 1, j + 2
+                else:
+                    j += 1
+            blank(sql[i:j])
+            i = j
+        elif c in "Ee" and sql.startswith("'", i + 1) and not ident_char(i - 1):
+            j = i + 2
+            while j < n:
+                if sql[j] == "\\":
+                    j += 2
+                    continue
+                if sql[j] == "'":
+                    if sql.startswith("''", j):
+                        j += 2
+                        continue
+                    j += 1
+                    break
+                j += 1
+            blank(sql[i:j])
+            i = j
         elif c == "'":
             j = i + 1
             while j < n:
@@ -85,6 +117,11 @@ def blank_comments_and_strings(sql: str) -> str:
                 j += 1
             blank(sql[i:j])
             i = j
+        elif c == "$" and not ident_char(i - 1) and (tag := DOLLAR_TAG.match(sql, i)):
+            close = sql.find(tag.group(0), tag.end())
+            end = n if close == -1 else close + len(tag.group(0))
+            blank(sql[i:end])
+            i = end
         elif c == '"':
             end = sql.find('"', i + 1)
             end = n if end == -1 else end + 1
@@ -114,7 +151,11 @@ def main(argv: list[str]) -> int:
         if not root.is_dir():
             print(f"error: {root} is not a directory", file=sys.stderr)
             return EXIT_ERROR
-        files = sorted(root.rglob("*.sql"))
+        files = sorted(
+            p
+            for p in root.rglob("*.sql")
+            if p.is_file() and "build" not in p.relative_to(root).parts
+        )
         if not files:
             print(f"error: {root} holds no .sql file", file=sys.stderr)
             return EXIT_ERROR

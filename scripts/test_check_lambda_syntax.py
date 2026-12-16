@@ -107,6 +107,28 @@ class CheckLambdaSyntax(unittest.TestCase):
         )
         self.assertOutcome(run_check(self.root), EXIT_OK, "no SQL file sets lambda_syntax")
 
+    def test_a_statement_after_an_escaped_or_dollar_quoted_string_reddens(self) -> None:
+        for prefix in ("SELECT E'don\\'t';", "SELECT $$don't$$;", "SELECT $q$it's$q$;"):
+            with self.subTest(prefix=prefix):
+                path = self.write("load.sql", f"{prefix}\n{PLANTED}\n")
+                self.assertOutcome(run_check(self.root), EXIT_FOUND, f"{path}:2:")
+
+    def test_a_mention_in_a_dollar_string_or_nested_comment_is_not_a_finding(self) -> None:
+        self.write(
+            "load.sql",
+            "SELECT $$SET lambda_syntax='x'$$;\n"
+            "/* outer /* inner */ SET lambda_syntax='x'; */\n"
+            "SELECT 1;\n",
+        )
+        self.assertOutcome(run_check(self.root), EXIT_OK, "no SQL file sets lambda_syntax")
+
+    def test_a_build_folder_is_skipped(self) -> None:
+        self.write("load.sql", "SELECT 1;")
+        build = self.root / "datasets" / "some_protocol" / "build" / "models"
+        build.mkdir(parents=True)
+        (build / "load.sql").write_text(PLANTED, encoding="utf-8")
+        self.assertOutcome(run_check(self.root), EXIT_OK, "read 1 SQL file")
+
     def test_other_settings_are_not_findings(self) -> None:
         self.write("load.sql", "SET threads = 4;\nSET lambda_syntax_note = 1;\n")
         self.assertOutcome(run_check(self.root), EXIT_OK, "no SQL file sets lambda_syntax")
