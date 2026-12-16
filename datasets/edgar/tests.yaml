@@ -1,0 +1,105 @@
+# The sec/company_tickers_exchange Protocol's tests, run by `arc test` from this folder
+# (see README.md).
+#
+# Fixture, in testdata/ (see testdata/README.md): edgar.json, a cut-down copy of the SEC's
+# company_tickers_exchange.json, 13 of its rows in the SEC's own order and serialisation.
+# It keeps two companies listed under two tickers each, the lowest CIK in the file, every
+# exchange the file names and a row with no exchange.
+#
+# What these tests hold is the table's shape: its columns, in order, and each one's type.
+# A model change that alters a type (casting cik back to text, say) passes every step of
+# the run and is refused only at the publish, against the lake's descriptor, after the
+# merge. Here the pull request fails instead.
+#
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/lake_descriptors.json, the shared copy of
+# scripts/testdata/lake_descriptors.json, and testdata/published/, this table's
+# descriptor from it. finetype infers a descriptor from the rows it reads, and on the
+# fixture's 13 rows it can label columns differently from the full table, so the first
+# test fixtures stamp_descriptor's outputs to testdata/described.json (the lake's own
+# descriptor of this table), and the last fixtures `describe` with it, so the stamp and
+# every check before publish run for real.
+
+- name: the fixture builds the table
+  risk: a ticker table published with rows lost or repeated, a column renamed, moved or retyped, or the SEC's values changed
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/sec.company_tickers_exchange.datapackage.json: testdata/published/sec.company_tickers_exchange.datapackage.json
+    build/datapackage.json: testdata/described.json
+    build/edgar.parquet: testdata/described.json
+    fetch_edgar: testdata/edgar.json
+  checks:
+    # One row per (cik, ticker), every row of the fixture.
+    - SELECT * FROM (SELECT count(*) AS n FROM edgar_out) WHERE n <> 13
+    - SELECT cik, ticker FROM edgar_out GROUP BY ALL HAVING count(*) > 1
+    # The columns, in order, and their types: cik is an integer, as the lake's descriptor
+    # of this table declares it, and the rest are text.
+    - >-
+      SELECT * FROM (
+        SELECT list(column_name ORDER BY ordinal_position) AS cols
+        FROM information_schema.columns WHERE table_name = 'edgar_out')
+      WHERE cols IS DISTINCT FROM ['cik', 'company_name', 'ticker', 'exchange', 'corpus']
+    - >-
+      SELECT column_name, data_type FROM information_schema.columns
+      WHERE table_name = 'edgar_out'
+        AND data_type <> CASE column_name WHEN 'cik' THEN 'BIGINT' ELSE 'VARCHAR' END
+    # The exported Parquet the descriptor and the publish read carries the same types.
+    - >-
+      SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM read_parquet('build/stage/edgar.parquet'))
+      EXCEPT
+      SELECT * FROM (VALUES ('cik', 'BIGINT'), ('company_name', 'VARCHAR'), ('ticker', 'VARCHAR'),
+        ('exchange', 'VARCHAR'), ('corpus', 'VARCHAR'))
+    - SELECT * FROM (SELECT count(*) AS n FROM read_parquet('build/stage/edgar.parquet')) WHERE n <> 13
+    # The SEC's values, as the SEC writes them.
+    - >-
+      SELECT * FROM (VALUES
+        (320193, 'Apple Inc.', 'AAPL', 'Nasdaq'),
+        (1067983, 'BERKSHIRE HATHAWAY INC', 'BRK-B', 'NYSE'),
+        (1067983, 'BERKSHIRE HATHAWAY INC', 'BRK-A', 'NYSE'),
+        (12927, 'BOEING CO', 'BA', 'NYSE'),
+        (12927, 'BOEING CO', 'BA-PA', 'NYSE'),
+        (1108329, 'PETROCHINA CO LTD', 'PCCYF', 'OTC'),
+        (1374310, 'Cboe Global Markets, Inc.', 'CBOE', 'CBOE'),
+        (39263, 'CULLEN/FROST BANKERS, INC.', 'CFR', 'TXSE'),
+        (1531152, 'BJ''s Wholesale Club Holdings, Inc.', 'BJ', 'NYSE'),
+        (1750, 'AAR CORP', 'AIR', 'NYSE')) v(cik, company_name, ticker, exchange)
+      WHERE NOT EXISTS (SELECT 1 FROM edgar_out o WHERE o.cik = v.cik AND o.company_name = v.company_name
+                        AND o.ticker = v.ticker AND o.exchange = v.exchange)
+    # A ticker the SEC lists on no exchange keeps a NULL exchange.
+    - >-
+      SELECT * FROM edgar_out WHERE ticker = 'CORE'
+        AND (cik IS DISTINCT FROM 1834261 OR exchange IS NOT NULL)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM edgar_out WHERE ticker = 'CORE')
+    # The search corpus: name, ticker and exchange, lowered, with no exchange left out.
+    - >-
+      SELECT * FROM (VALUES ('BJ', 'bj''s wholesale club holdings, inc. bj nyse'),
+        ('CORE', 'core specialty insurance holdings, inc. core')) v(ticker, corpus)
+      WHERE NOT EXISTS (SELECT 1 FROM edgar_out o WHERE o.ticker = v.ticker AND o.corpus = v.corpus)
+
+- name: a CIK that is not a number is refused
+  risk: a malformed CIK from the SEC publishes, or turns the column to text
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/sec.company_tickers_exchange.datapackage.json: testdata/published/sec.company_tickers_exchange.datapackage.json
+    build/datapackage.json: testdata/described.json
+    build/edgar.parquet: testdata/described.json
+    fetch_edgar: testdata/edgar_cik_text.json
+  expect:
+    fails_with: "Could not convert string 'CIK0000320193' to INT64"
+
+- name: a build carrying the lake's descriptor passes the check before publish
+  risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/sec.company_tickers_exchange.datapackage.json: testdata/published/sec.company_tickers_exchange.datapackage.json
+    describe: testdata/described.json
+    fetch_edgar: testdata/edgar.json
+  checks:
+    - SELECT * FROM (SELECT count(*) AS n FROM edgar_out) WHERE n <> 13
+    # With describe fixtured, nothing in the run reads the column types against the
+    # descriptor, so this case holds them itself.
+    - >-
+      SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM read_parquet('build/edgar.parquet'))
+      EXCEPT
+      SELECT * FROM (VALUES ('cik', 'BIGINT'), ('company_name', 'VARCHAR'), ('ticker', 'VARCHAR'),
+        ('exchange', 'VARCHAR'), ('corpus', 'VARCHAR'))

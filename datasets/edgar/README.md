@@ -47,9 +47,10 @@ in the object served at `openlake.meridian.online/sec/company_tickers_exchange.p
 its descriptor and `descriptor.overrides.json`.** Step 2 once ended
 `CAST(… AS BIGINT)::VARCHAR` — a cast to integer thrown away immediately — so it built
 text while the descriptor declared an integer, and the served object carried that text
-column until it was republished from the corrected Protocol. `scripts/check_descriptors.py`
-holds both this repo's descriptor and the copy the object carries in its own footer to
-the served column type, so a regression to text shows up there.
+column until it was republished from the corrected Protocol. A model change that turns it
+back to text fails this Protocol's `tests.yaml` on the pull request (see *Tests*), and after
+a publish the weekly lake check's `scripts/check_descriptors.py` holds the copy of the
+descriptor the object carries in its own footer to the served column type.
 
 Republishing this package does not have to republish the crosswalk.
 `datasets/edgar_gleif`'s `x-joins` records, as `measuredAgainst`, the hash of the
@@ -63,6 +64,10 @@ the served `edgar`, so until the crosswalk's next build writes one, republishing
 Neither representation loses information — no published CIK carries a leading zero
 and the text/integer round trip is exact, measured in `datasets/edgar_gleif` — so the
 choice is settled by what the descriptor already declares rather than by the data.
+
+## Tests
+
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against a cut-down copy of the SEC's file in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixture in place of the fetch and the publish left out. One case builds the fixture and holds the table to inline checks (13 rows, one per `cik` and `ticker`, the five columns in order with `cik` a `BIGINT` and the rest text, in the table and in the exported Parquet, the SEC's values, a NULL exchange, the search corpus); one gives `load` a CIK that is not a number and shows the cast refuses it; and one runs the check before publish for real, holding the published Parquet's column types too. A model change that renames, moves or retypes a column fails the pull request rather than the publish after the merge. CI runs them in the `protocol-tests` job.
 
 ## Publish
 
