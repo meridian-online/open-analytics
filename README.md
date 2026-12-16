@@ -188,38 +188,9 @@ states a restriction its identifier lacks — because a vocabulary check cannot 
 
 Rule 10 holds a licence that asks a copy to carry a notice to carrying it. `datasets/licence-notices.json` says, per licence identifier, what that licence asks; a descriptor's `licenses[]` entry then carries the attribution line as `x-attribution`, what Meridian changed as `x-changes` and the licence's text as `x-licence-text`, as its licence requires, and the package `description` repeats the attribution line. It reads every descriptor in `datasets/`, unpublished ones included, so a descriptor stops before it publishes; a licence identifier the table does not list is refused, so a new licence cannot publish unread. For an unpublished descriptor, which rule 9 does not read, it also reports a missing `licenses` and a non-object or nameless entry. The table's `clause` strings are the reading of each licence, not quotations. [`docs/licence-notices.md`](docs/licence-notices.md) is the guide: what each licence asks, where the notice travels and the lines each source carries.
 
-`scripts/publish_dataset.py` reads in the other direction — from the endpoint
-back into the descriptor. `verify` re-reads every published object in full and
-refuses when a descriptor and its endpoint disagree on either `bytes` or `hash`.
-`restamp` writes what the endpoint currently serves into the descriptor. Its
-`publish` subcommand makes uploading and declaring one act rather than two, and
-the publishing pipeline, which lives outside this repository, calls it for every
-dataset a descriptor here describes. When a Protocol with arcform state governs
-the descriptor, `publish` requires, before the upload, one finished Run to have
-produced both the bytes and the descriptor, from the records `arc run` leaves
-under the Protocol's `build/.arcform/runs/`. With no such Protocol, no Run is
-required.
+`scripts/publish_dataset.py` reads in the other direction, from a served object back to what describes and made it, and publishes nothing. Each Protocol publishes by its own last step, arc's `ducklake_write@1`, inside the Run (see [`docs/publishing.md`](docs/publishing.md)); the pipeline outside this repository that once uploaded each dataset through this script has stopped, and the subcommands it called (`publish`, `provenance` and `restamp`) were retired with it. Two remain, each a reader's check by a code path apart from the one that wrote the object. `verify` reads `<datasets-dir>/<slug>/datapackage.json`, re-reads in full every object those descriptors name, and refuses when a descriptor and its endpoint disagree on either `bytes` or `hash`. No descriptor is committed under `datasets/`, so point `--datasets-dir` at `DIR/datasets` in a tree `emit_descriptor.py --all --tree DIR` lays out from the lake. It does not read the per-table `<slug>/<table>.datapackage.json` files a multi-table Protocol emits; `lake_check.py --check verify` runs the same measurement over every stored descriptor, those included, by importing it.
 
-**`publish --run-record PATH` writes that Run's record to `PATH` before the
-uploader runs**, so the pipeline can serve it beside the object. It is the record
-`arc run` wrote with one field changed: `run.protocol.dir`, an absolute path on
-the machine that ran the Protocol, becomes `datasets/<slug>`. The publish stops
-with exit 2 and nothing uploaded when the record cannot be written at `PATH`, when
-no Run governs the bytes, or when any other absolute path is left in the record;
-a publish that fails after the record is written removes it again.
-
-`trace URL` is the reader's half. It needs the object's URL and `duckdb` (with
-the `ducklake` and `httpfs` extensions), with no checkout and no credentials. It
-attaches `catalog/open.ducklake` at the object's origin (or `--catalog`), finds
-the snapshot whose commit info (`copies`) or publish report uploaded bytes
-matching the served SHA-256, fetches the Run record that snapshot names
-(`run_log` or `run_record`), and prints the run id, the Protocol's
-`manifest_sha256`, the engine versions and the start and finish times. `trace`
-exits 0 only when a file the Run produced has the served bytes' sha256 as its
-`content_hash`. Exit 1 names which link is missing: no catalogue snapshot
-matches the bytes, which is how an object replaced by hand after its last
-publish shows up; the snapshot names no record; the record cannot be fetched or
-read; or the record's hash for the artefact differs from the bytes served.
+`trace URL` names the Run that made a served object. It needs the object's URL and `duckdb` (with the `ducklake` and `httpfs` extensions), with no checkout and no credentials. It attaches `catalog/open.ducklake` at the object's origin (or `--catalog`), finds the snapshot whose commit info (`copies`) or publish report uploaded bytes matching the served SHA-256, fetches the Run record that snapshot names (`run_log` or `run_record`), and prints the run id, the Protocol's `manifest_sha256`, the engine versions and the start and finish times. `trace` exits 0 only when a file the Run produced has the served bytes' sha256 as its `content_hash`. Exit 1 names which link is missing: no catalogue snapshot matches the bytes, which is how an object replaced by hand after its last publish shows up; the snapshot names no record; the record cannot be fetched or read; or the record's hash for the artefact differs from the bytes served.
 
 Each Protocol's stamp step writes the third direction — from the descriptor into
 the object. It is arc's `parquet_export@1` run a second time over the built table,
@@ -310,7 +281,7 @@ python scripts/lake_check.py --tree /tmp/oa-tree --repo . --runs /tmp/oa-runs.js
 python scripts/check_descriptors.py --datasets-dir /tmp/oa-tree/datasets --readme README.md --write-catalogue   # rewrite the Rows column from the counted rows
 python scripts/test_check_descriptors.py       # the self-test: the check on deliberately broken fixtures
 python scripts/test_stamp_descriptor.py        # the self-test: the footer reader, and the script's own stamp
-python scripts/test_publish_dataset.py         # the self-test: publish against a scratch object store
+python scripts/test_publish_dataset.py         # the self-test: verify and trace against a scratch object store
 python scripts/check_protocol_readme.py        # every README's step list against its manifest
 python scripts/check_protocol_readme.py --write  # regenerate each README's step block
 python scripts/test_check_protocol_readme.py   # the self-test: the step-list check on broken fixtures

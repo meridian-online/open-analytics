@@ -48,8 +48,8 @@ removed from the package (below), and `check_descriptors.py` holds it to that.
 
 That is why `stamp` also rewrites the descriptor's `bytes` and `hash`: stamping
 lengthens the file, so the figures `describe` measured off the unstamped build are
-stale the instant the stamp lands. Stamping and re-measuring are one act here for
-the same reason uploading and declaring are one act in `publish_dataset.py`.
+stale the instant the stamp lands. Stamping and re-measuring are one act here, so
+no descriptor can declare figures measured off bytes it no longer describes.
 
 **The embedded copy carries no `created` either.** `describe` stamps `created` from
 the wall clock, so a file that embeds it is a different file on every publish even
@@ -150,7 +150,7 @@ def embedded_text(document: dict[str, Any]) -> str:
     """The exact bytes stamped into the footer.
 
     2-space indent, unescaped non-ASCII and a trailing newline — the formatting
-    `describe` and `publish_dataset.py` already write, so what comes back out of a
+    `describe` already writes, so what comes back out of a
     file diffs against the repository copy line for line rather than as one blob.
     """
     return json.dumps(embedded_form(document), indent=2, ensure_ascii=False) + "\n"
