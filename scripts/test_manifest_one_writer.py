@@ -19,8 +19,9 @@ keeps it), the `dest:`, `out:`, `descriptor_out:`, `all:` and `dates:` of that b
 destinations of a `run_protocol@1` step's `outputs:` mapping (the parent paths the child's
 files are handed back to). A manifest that lists a path in a comment declares nothing.
 
-Every dataset Protocol, and every child Protocol one folder inside one, is held to this: since each stamps with a second
-`parquet_export@1` to the published path, none rewrites the file its export wrote.
+Every dataset Protocol is held to this: since each stamps with a second
+`parquet_export@1` to the published path, none rewrites the file its export wrote. So is
+every child Protocol one folder inside one, which exports each file once and stamps none.
 
 Nothing here touches the network, and the shipped manifests are only read.
 """
