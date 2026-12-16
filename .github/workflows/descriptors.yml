@@ -98,8 +98,8 @@
 # fails only at the next rebuild. It reads each manifest under `datasets/` and `examples/`
 # as YAML, needs no `arc`, and its test asserts it checked at least one `uv@` step.
 #
-# `publish-seam` holds `publish_dataset.py` to declaring what it uploaded, against a
-# scratch HTTP object store and scratch Run records.
+# `publish-seam` holds `publish_dataset.py`'s `verify` and `trace` to their verdicts,
+# against a scratch HTTP object store, a scratch DuckLake catalogue and Run records.
 name: descriptors
 
 on:
@@ -635,7 +635,7 @@ jobs:
         run: python scripts/test_check_frictionless.py
 
   publish-seam:
-    name: a publish declares what it uploaded
+    name: verify and trace read a served object
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
