@@ -4,8 +4,8 @@ geoBoundaries' second- and third-level administrative divisions (ADM2 and ADM3),
 
 | Table | Address | Job | Rows (2026-12-12) |
 |---|---|---|---|
-| `adm2_simplified` | `geoboundaries/adm2_simplified` | one row per second-level division (a county, district or department) of 133 countries, keyed on geoBoundaries' `shape_id`, with its country's `iso_a3`, its name, what the country calls the level, its country's source, licence and year, and its outline as GeoJSON text (built 2026-12-12, not yet published) | 36,677 |
-| `adm3_simplified` | `geoboundaries/adm3_simplified` | the same at the third level (a ward, commune or sub-district) for 57 countries (built 2026-12-12, not yet published) | 45,831 |
+| `adm2_simplified` | `geoboundaries/adm2_simplified` | one row per second-level division (a county, district or department) of 133 countries, keyed on geoBoundaries' `shape_id`, with its country's `iso_a3`, its name, what the country calls the level, its country's source, licence and year, and its outline as GeoJSON text | 36,677 |
+| `adm3_simplified` | `geoboundaries/adm3_simplified` | the same at the third level (a ward, commune or sub-district) for 57 countries | 45,831 |
 
 A map fills a choropleth below the first level from either table with no spatial extension and no network, since each outline is GeoJSON text (`geom`). Both join to naturalearth's countries tables on `iso_a3` where both use ISO's code. Both are registered in `../registry.json`. This directory holds their facets:
 
