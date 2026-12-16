@@ -517,6 +517,18 @@ class TheExamplesAreHeldAndTheCountIsTheRepository(ScratchTree):
         self.assertIn("not held   (not a top-level", result.stdout)
         self.assertIn("alpha/outline/arcform.yaml", result.stdout)
 
+    def test_an_examples_dir_named_another_way_is_not_counted_twice(self) -> None:
+        """`--examples-dir` absolute beside a relative `--datasets-dir` is the same place."""
+        self.example("demo", readme=True)
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        result = subprocess.run(
+            [sys.executable, str(CHECK), "--datasets-dir", "datasets",
+             "--examples-dir", str(self.examples.resolve())],
+            capture_output=True, text=True, cwd=self.datasets.parent,
+        )
+        self.assertEqual(result.returncode, EXIT_OK, result.stdout + result.stderr)
+        self.assertIn("examined 2 manifest(s) of 2 found", result.stdout)
+
     def test_build_output_is_not_counted(self) -> None:
         build = self.datasets / "alpha" / "build"
         build.mkdir()

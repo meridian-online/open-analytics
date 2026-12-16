@@ -322,7 +322,12 @@ def main(argv: list[str] | None = None) -> int:
     # check knows how to hold. A count taken over the roots the check walks would read
     # `18 of 18` while two example READMEs went unchecked, which is the full-coverage
     # claim this line exists to make honest.
-    everywhere = census(args.datasets_dir.parent) | set(manifests) | set(example_manifests)
+    # Keyed by resolved path, so `--examples-dir` given in another form (absolute where
+    # `--datasets-dir` is relative) does not count each example twice. The walked roots'
+    # own spelling wins, so the listing reads as the caller named them.
+    by_place = {path.resolve(): path for path in census(args.datasets_dir.parent)}
+    by_place.update({path.resolve(): path for path in [*manifests, *example_manifests]})
+    everywhere = set(by_place.values())
     status: dict[Path, str] = {
         path: "not held   (not a top-level datasets/ or examples/ Protocol)" for path in everywhere
     }
