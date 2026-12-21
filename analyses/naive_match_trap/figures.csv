@@ -1,6 +1,9 @@
 figure,value
 companies,7944
+lei_records,3526561
 linked,4931
+linked_by_name_only,4509
+not_linked,3013
 registered,422
 registered_funds,413
 rule1_any_match,1084
@@ -44,6 +47,7 @@ rule4_linked_same,3529
 rule4_linked_several,525
 rule4_orion_records,29
 rule4_registered_none,56
+rule4_registered_one_match,327
 rule4_registered_right,324
 rule4_registered_several,39
 rule4_registered_wrong,3

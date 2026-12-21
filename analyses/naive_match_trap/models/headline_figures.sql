@@ -38,6 +38,10 @@ SELECT figure, CAST(value AS BIGINT) AS value FROM (
   UNION ALL SELECT 'companies', count(DISTINCT cik) FROM o
   UNION ALL SELECT 'linked', count(DISTINCT cik) FROM o WHERE crosswalk_links_it
   UNION ALL SELECT 'registered', count(DISTINCT cik) FROM o WHERE registered
+  UNION ALL SELECT 'lei_records', records FROM sources WHERE source = 'gleif.lei'
+  UNION ALL SELECT 'not_linked', count(DISTINCT cik) FROM o WHERE NOT crosswalk_links_it
+  UNION ALL SELECT 'linked_by_name_only', count(DISTINCT cik) FROM o WHERE crosswalk_links_it AND NOT registered
+  UNION ALL SELECT 'rule4_registered_one_match', count(*) FROM o WHERE rule_number = 4 AND registered AND lei_records = 1
   UNION ALL SELECT 'registered_funds', count(*) FROM crosswalk_links WHERE registered_fund
   UNION ALL SELECT 'rule4_several_current_records', count(*) FROM current_records
   UNION ALL SELECT 'rule4_orion_records', max(lei_records) FROM o WHERE rule_number = 4 AND company_name = 'Orion S.A.'

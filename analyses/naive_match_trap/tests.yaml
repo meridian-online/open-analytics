@@ -20,7 +20,6 @@
       EXCEPT SELECT * FROM (VALUES ('gleif.lei', DATE '2026-12-13'), ('library.edgar_lei', DATE '2026-12-16'),
         ('sec.company_tickers_exchange', DATE '2026-12-16'))
     - SELECT count(*) AS n FROM sources HAVING count(*) <> 3
-    - SELECT records FROM sources WHERE source = 'gleif.lei' AND records <> 3526561
     # The main chart's bars each add up to the companies the crosswalk links.
     - >-
       SELECT rule, sum(companies) AS n FROM linked_outcomes GROUP BY rule

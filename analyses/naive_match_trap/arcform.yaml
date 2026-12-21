@@ -95,9 +95,9 @@ steps:
     produces: [shared_names]
 
   - name: headline_figures
-    description: "Every figure the report quotes, one row each"
+    description: "Every count the report quotes, one row each"
     sql: models/headline_figures.sql
-    depends_on: [company_outcomes, name_matches, name_keys, crosswalk_links]
+    depends_on: [company_outcomes, name_matches, name_keys, crosswalk_links, sources]
     produces: [headline_figures]
 
   - name: check_headline_figures

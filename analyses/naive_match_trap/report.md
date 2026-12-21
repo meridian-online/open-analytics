@@ -43,7 +43,7 @@ Hugh Cameron is responsible for this analysis. An AI agent (Claude) built the Pr
 11. `registered_outcomes`: The same count for the companies whose LEI is known from an official registration, the only ones where a name match can be marked right or wrong (success), made `registered_outcomes` (14 rows)
 12. `mismatches`: The companies whose only match under the loosest rule is a different LEI from the crosswalk's, with both names (success), made `mismatches` (16 rows)
 13. `shared_names`: The listed companies whose name fits the most LEI records once the legal suffix is ignored (success), made `shared_names` (15 rows)
-14. `headline_figures`: Every figure the report quotes, one row each (success), made `headline_figures` (50 rows)
+14. `headline_figures`: Every count the report quotes, one row each (success), made `headline_figures` (54 rows)
 15. `check_headline_figures`: Each figure is the one committed in figures.csv, which the report was written from (success)
 
 ## Charts
@@ -57,8 +57,8 @@ Findings are checked against the Protocol's current database, not the run's.
 
 ## Run
 
-- Run: `20261221-222839-0fbc4648`
-- Finished: 2026-12-21T22:29:19Z
+- Run: `20261221-224408-20d80138`
+- Finished: 2026-12-21T22:44:38Z
 - Outcome: success
 - Assets, by content hash:
   - `file:build/crosswalk.parquet`: 9eb1cffbd76c9bd7d864acbb95610ef308940bd29dbe3c7e04e0087733976671
@@ -69,8 +69,8 @@ Findings are checked against the Protocol's current database, not the run's.
   - `source:company_tickers_exchange`: not measured
   - `table:crosswalk_links`: 504789f1dd60c499c00509c232270e1da4c319d1bd81b15d9ca6356349da9e84
   - `source:edgar_lei`: not measured
-  - `file:figures.csv`: 5f477a077b5377aaa2a14c5cdec4701281eb71b454067ae1075f6311a1eabc7f
-  - `table:headline_figures`: 1d35b5bcfaadee343408349a78483c59e74f44ff5e3c80b0dfef6300c29cc773
+  - `file:figures.csv`: d8cd4989d22d05034d7e967960a7064475a61afbecb769d84c1de201c6fcd793
+  - `table:headline_figures`: c8f7eefd7d0141dd52bd0b4e6427e489573cbdc73396670144d6995c13e31597
   - `source:lei`: not measured
   - `table:linked_outcomes`: 0914ab28edd60013bedabf3d3c1e7b129c9da4b7e2030101b024593ec3a9d313
   - `table:listed_companies`: 3552b8971a7c172999782893b8a2560aa44eac5b3724cc4a6582ce103007f930
