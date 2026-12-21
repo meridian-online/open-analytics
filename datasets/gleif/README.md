@@ -19,7 +19,7 @@ freshness lever. The step DAG:
    golden-copy full CSV (~510 MB zip) from the fixed address that redirects to the
    day's file, and unzip it. The golden copy is republished daily; a re-run on the same
    day downloads nothing.
-2. **load / normalise** (`models/load.sql`) — read the ~200-column golden copy as
+2. **load / normalise** (`models/load.sql`) — read the 338-column golden copy as
    text and project the published 10-field schema (`lei`, `legal_name`, `country`,
    `city`, `jurisdiction`, `legal_form`, `entity_status`, `registration_status`,
    `initial_registration`, `next_renewal`); slice the two ISO timestamps to plain

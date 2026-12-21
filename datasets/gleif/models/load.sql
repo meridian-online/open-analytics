@@ -1,6 +1,6 @@
 -- Load the GLEIF golden-copy full CSV into the published 10-field schema.
 -- Run by the `load` step. `all_varchar=true` avoids type-inference surprises across
--- the ~200 golden-copy columns; only the two dates are cast. The [1:10] slice turns
+-- the 338 golden-copy columns; only the two dates are cast. The [1:10] slice turns
 -- the ISO timestamps into plain calendar dates. Normalisation is deliberately light:
 -- these are the official register's own values, passed through verbatim.
 --
