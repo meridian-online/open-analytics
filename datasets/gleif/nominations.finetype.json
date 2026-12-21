@@ -8,7 +8,7 @@
       },
       "legal_form": {
         "label": "representation.identifier.alphanumeric_id",
-        "why": "The entity's ELF (Entity Legal Form, ISO 20275) code, four upper-case letters or digits. Inferred, the label moves with the sample: the published descriptor reads it as an alphanumeric identifier, while finetype 0.6.69 typed a full build `identity.medical.icd10` at 0.31, which fails label agreement and stops the publish. The length and pattern are NOT the label's: descriptor.overrides.json keeps the code's own."
+        "why": "The entity's ELF (Entity Legal Form, ISO 20275) code, four upper-case letters or digits. Inferred, the label moves with the sample: the published descriptor reads it as an alphanumeric identifier, while finetype 0.6.71 typed a full build `identity.medical.icd10` at 0.31, which fails label agreement and stops the publish. The length and pattern are NOT the label's: descriptor.overrides.json keeps the code's own."
       },
       "corpus": {
         "label": "representation.text.plain_text",
