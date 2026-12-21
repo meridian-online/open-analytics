@@ -103,9 +103,9 @@
 # its matrix, `protocol-tests` already refuses a bare single-arrow lambda, since its
 # DuckDB will not bind one, but `SET lambda_syntax='ENABLE_SINGLE_ARROW'` turns the
 # arrow back on and passes; a model restoring both would break only at the engine bump
-# that drops the setting. Protocols outside that matrix (`datasets/gleif/`, `examples/`)
-# are never run, so this check is the only lambda guard they have, and it does not see
-# a bare arrow. Comments, strings and `build/` folders are skipped, and a root holding
+# that drops the setting. The matrix holds every Protocol under `datasets/`; those under
+# `examples/` are never run, so this check is the only lambda guard they have, and it does
+# not see a bare arrow. Comments, strings and `build/` folders are skipped, and a root holding
 # no SQL is refused.
 #
 # `publish-seam` holds `publish_dataset.py`'s `verify` and `trace` to their verdicts,
@@ -497,6 +497,7 @@ jobs:
           - { name: edgar_gleif, dir: datasets/edgar_gleif }
           - { name: fips, dir: datasets/fips }
           - { name: geoboundaries, dir: datasets/geoboundaries }
+          - { name: gleif, dir: datasets/gleif }
           - { name: hcpcs, dir: datasets/hcpcs }
           - { name: hts, dir: datasets/hts }
           - { name: naics, dir: datasets/naics }

@@ -36,6 +36,10 @@ freshness lever. The step DAG:
 
 Produces `build/gleif.parquet` and its search index, `build/gleif_search.parquet`.
 
+## Tests
+
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against a cut-down copy of GLEIF's golden copy in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixture in place of the fetch and the publish left out. One case builds the fixture and holds the table and its search index to inline checks (14 rows, one per `lei`, the eleven columns in order with the two dates as dates and the rest text, GLEIF's values, the calendar day of a timestamp whatever its offset, the string `NULL` as a status and an empty jurisdiction as missing, the search corpus, and each entity's words in the index). One gives `load` two days' CSVs and shows only the newest is read. Two show a refusal: a registration status the register does not define, by `validate`, and an LEI on two rows, by `describe`. The last runs the check before publish for real, holding the published Parquet's columns, types and row order too. CI runs them in the `protocol-tests` job.
+
 ## Publish
 
 The last step publishes `gleif.lei` into the open lake (<https://openlake.meridian.online/>), a DuckLake catalog on R2 that readers attach over https without a credential, and writes its readable copy, one Parquet file at <https://openlake.meridian.online/gleif/lei.parquet>. Each publish upserts the table on `lei`: entities the golden copy adds are inserted, changed rows updated, and entities it no longer carries deleted, all in one snapshot a reader can time-travel back through. The same step uploads the search index to <https://openlake.meridian.online/gleif/lei/search.parquet>, after the catalogue holds the snapshot; the website finds it from the publishing Run's log. The index is a file beside the lake, not a table in it.
