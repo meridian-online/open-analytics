@@ -40,7 +40,7 @@ steps:
 ";
 
 /// The census the floors were cut against: four under `datasets/`, eleven under
-/// `examples/`. `examples/e1` fetches, so the operator catalog is exercised.
+/// `examples/`, one under `analyses/`. `examples/e1` fetches, so the operator catalog is exercised.
 fn census(root: &Path) {
     for i in 1..=4 {
         write(root, &format!("datasets/d{i}"), &plain(&format!("d{i}")));
@@ -49,6 +49,7 @@ fn census(root: &Path) {
     for i in 2..=11 {
         write(root, &format!("examples/e{i}"), &plain(&format!("e{i}")));
     }
+    write(root, "analyses/a1", &plain("a1"));
 }
 
 fn write(root: &Path, dir: &str, yaml: &str) {
@@ -104,8 +105,9 @@ fn accepts_the_census() {
     assert_eq!(run.code, 0, "stdout:\n{}\nstderr:\n{}", run.stdout, run.stderr);
     assert!(
         run.stdout.contains(
-            "15 of 15 manifest(s) loaded through arc's loader, 0 refused; \
-             datasets/ 4 (floor 4), examples/ 11 (floor 11); total floor 15"
+            "16 of 16 manifest(s) loaded through arc's loader, 0 refused; \
+             datasets/ 4 (floor 4), examples/ 11 (floor 11), \
+             analyses/ 1 (floor 1); total floor 16"
         ),
         "{}",
         run.stdout
@@ -132,7 +134,7 @@ fn refuses_an_unknown_precondition_with_arcs_own_message() {
         "{}",
         run.stderr
     );
-    assert!(run.stdout.contains("14 of 15 manifest(s) loaded through arc's loader, 1 refused"), "{}", run.stdout);
+    assert!(run.stdout.contains("15 of 16 manifest(s) loaded through arc's loader, 1 refused"), "{}", run.stdout);
     assert_no_build_dir(&root);
 }
 
@@ -200,6 +202,17 @@ fn refuses_datasets_alone() {
     let run = gate(&root);
     assert_eq!(run.code, 2, "{}", run.stderr);
     assert!(run.stderr.contains("has no examples/ subtree"), "{}", run.stderr);
+}
+
+#[test]
+fn refuses_a_root_without_analyses() {
+    let root = scratch("refuses_a_root_without_analyses");
+    census(&root);
+    fs::remove_dir_all(root.join("analyses")).unwrap();
+    write(&root, "examples/e12", &plain("e12"));
+    let run = gate(&root);
+    assert_eq!(run.code, 2, "{}", run.stderr);
+    assert!(run.stderr.contains("has no analyses/ subtree"), "{}", run.stderr);
 }
 
 #[test]

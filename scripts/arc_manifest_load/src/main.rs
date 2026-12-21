@@ -1,6 +1,6 @@
 //! Load every shipped Protocol manifest through `arc`'s own loader.
 //!
-//! `arc-manifest-load [ROOT]` walks `ROOT/datasets/` and `ROOT/examples/` (ROOT
+//! `arc-manifest-load [ROOT]` walks `ROOT/datasets/`, `ROOT/examples/` and `ROOT/analyses/` (ROOT
 //! defaults to the current directory), hands each `arcform.yaml` it finds to
 //! `arc::spec::Manifest::load`, and reports the loader's verdict on each one.
 //!
@@ -36,15 +36,15 @@ const MANIFEST: &str = "arcform.yaml";
 /// Per subtree, not only in total: one total floor stays green when `datasets/`
 /// disappears and `examples/` grows by as many, which is the arrangement that
 /// would quietly stop checking the published packages. The numbers are the census on
-/// `main` when they were last raised, four datasets and eleven examples. Brightfield
+/// `main` when they were last raised, four datasets, eleven examples and one analysis. Brightfield
 /// holds its own walk of this repository to floors of its own, which can lag these
 /// without either walk passing wrongly. They are floors:
-/// a new Protocol in either subtree does not trip them. What they catch is a subtree
+/// a new Protocol in any subtree does not trip them. What they catch is a subtree
 /// shrinking or vanishing, which a walk would otherwise report as success.
-const SUBTREE_FLOORS: &[(&str, usize)] = &[("datasets", 4), ("examples", 11)];
+const SUBTREE_FLOORS: &[(&str, usize)] = &[("datasets", 4), ("examples", 11), ("analyses", 1)];
 
 /// The sum of the subtree floors, stated once so the log shows what the walk expected.
-const TOTAL_FLOOR: usize = 15;
+const TOTAL_FLOOR: usize = 16;
 
 fn main() -> ExitCode {
     let root = std::env::args_os()

@@ -1,0 +1,107 @@
+# The naive-match trap: what goes wrong when company names are matched by text alone.
+#
+# Every company in the SEC's ticker list is looked up by name in GLEIF's register of Legal
+# Entity Identifiers (LEIs), under four rules from strict to loose, and each answer is set
+# against Meridian's EDGAR to LEI crosswalk.
+#
+# PINNED. `read_lake` reads the open lake at one snapshot (39, committed 2026-12-16), so a
+# later run gives the same figures after the lake's tables refresh. To move the analysis to
+# newer data, change the snapshot in models/read_lake.sql, run, and follow README.md's
+# "Moving to a newer snapshot". Nothing here is published to the lake, and no credential
+# is needed.
+#
+# Company data only: names and identifiers of legal entities, no personal data.
+name: naive_match_trap
+engine: duckdb
+engine_version: ">=2.0"
+db: build/naive_match_trap.db
+
+steps:
+  - name: read_lake
+    description: "Read the SEC ticker list, GLEIF's LEI register and the crosswalk's company links from the open lake at snapshot 39 (reaches the network, about 100 MB)"
+    sql: models/read_lake.sql
+    produces: [build/listed.parquet, build/lei.parquet, build/crosswalk.parquet, build/sources.parquet]
+
+  - name: sources
+    description: "One row per source: its rows, the lake snapshot read, the date that table was last published, and the date it was read"
+    sql: models/sources.sql
+    depends_on: [build/sources.parquet]
+    produces: [sources]
+
+  - name: listed_companies
+    description: "One row per company in the SEC ticker list, since a company with several listed securities has several rows"
+    sql: models/listed_companies.sql
+    depends_on: [build/listed.parquet]
+    produces: [listed_companies]
+
+  - name: name_keys
+    description: "Write each name the four ways the rules compare it, from the exact text to the name without its legal suffix, keeping the LEI records that share a name with a listed company"
+    sql: models/name_keys.sql
+    depends_on: [build/lei.parquet, listed_companies]
+    produces: [name_keys]
+
+  - name: name_matches
+    description: "Every pair of a listed company and an LEI record whose names are equal under a rule"
+    sql: models/name_matches.sql
+    depends_on: [name_keys]
+    produces: [name_matches]
+
+  - name: crosswalk_links
+    description: "The LEIs the crosswalk asserts for each listed company, and those among them that rest on an official registration instead of a name"
+    sql: models/crosswalk_links.sql
+    depends_on: [build/crosswalk.parquet, listed_companies]
+    produces: [crosswalk_links]
+
+  - name: company_outcomes
+    description: "What each rule returns for each company (one match, several or none), and whether the crosswalk agrees"
+    sql: models/company_outcomes.sql
+    depends_on: [listed_companies, name_matches, crosswalk_links]
+    produces: [company_outcomes]
+
+  - name: check_every_company_once
+    description: "Each company has exactly one outcome under each rule"
+    check: checks/every_company_once.sql
+    depends_on: [company_outcomes, listed_companies]
+    risk: a company dropped or counted twice moves every share in the analysis
+
+  - name: outcomes_by_rule
+    description: "Companies counted by rule and outcome, apart for those the crosswalk links to an LEI and those it does not"
+    sql: models/outcomes_by_rule.sql
+    depends_on: [company_outcomes]
+    produces: [outcomes_by_rule]
+
+  - name: linked_outcomes
+    description: "The count the main chart draws: only the companies the crosswalk links, so a company with no LEI is not counted as a miss"
+    sql: models/linked_outcomes.sql
+    depends_on: [outcomes_by_rule]
+    produces: [linked_outcomes]
+
+  - name: registered_outcomes
+    description: "The same count for the companies whose LEI is known from an official registration, the only ones where a name match can be marked right or wrong"
+    sql: models/registered_outcomes.sql
+    depends_on: [company_outcomes]
+    produces: [registered_outcomes]
+
+  - name: mismatches
+    description: "The companies whose only match under the loosest rule is a different LEI from the crosswalk's, with both names"
+    sql: models/mismatches.sql
+    depends_on: [company_outcomes, crosswalk_links, build/lei.parquet]
+    produces: [mismatches]
+
+  - name: shared_names
+    description: "The listed companies whose name fits the most LEI records once the legal suffix is ignored"
+    sql: models/shared_names.sql
+    depends_on: [company_outcomes]
+    produces: [shared_names]
+
+  - name: headline_figures
+    description: "Every figure the report quotes, one row each"
+    sql: models/headline_figures.sql
+    depends_on: [company_outcomes, name_matches, name_keys, crosswalk_links]
+    produces: [headline_figures]
+
+  - name: check_headline_figures
+    description: "Each figure is the one committed in figures.csv, which the report was written from"
+    check: checks/headline_figures.sql
+    depends_on: [headline_figures, figures.csv]
+    risk: the report quotes a number the data no longer gives

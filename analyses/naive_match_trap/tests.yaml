@@ -1,0 +1,54 @@
+# Run by `arc test` from this folder, with no network: read_lake's four files are replaced
+# by testdata/, real rows cut from them by testdata/cut_fixtures.sql. Because every row a
+# rule matches is there, the first test runs the Protocol's own checks against the committed
+# figures.csv, so it holds each number report.md quotes.
+#
+# What it cannot see: a rule changed to match records the fixture leaves out. `arc run`
+# against the lake's pinned snapshot sees those.
+
+- name: the committed figures come from the data
+  risk: the report quotes a number the Protocol does not produce
+  fixtures:
+    build/listed.parquet: testdata/listed.parquet
+    build/lei.parquet: testdata/lei.parquet
+    build/crosswalk.parquet: testdata/crosswalk.parquet
+    build/sources.parquet: testdata/sources.parquet
+  checks:
+    # The dates the report gives.
+    - >-
+      SELECT source, published_on FROM sources
+      EXCEPT SELECT * FROM (VALUES ('gleif.lei', DATE '2026-12-13'), ('library.edgar_lei', DATE '2026-12-16'),
+        ('sec.company_tickers_exchange', DATE '2026-12-16'))
+    - SELECT count(*) AS n FROM sources HAVING count(*) <> 3
+    - SELECT records FROM sources WHERE source = 'gleif.lei' AND records <> 3526561
+    # The main chart's bars each add up to the companies the crosswalk links.
+    - >-
+      SELECT rule, sum(companies) AS n FROM linked_outcomes GROUP BY rule
+      HAVING sum(companies) <> (SELECT value FROM headline_figures WHERE figure = 'linked')
+    - >-
+      SELECT rule FROM registered_outcomes GROUP BY rule
+      HAVING max(running_total) <> (SELECT value FROM headline_figures WHERE figure = 'registered')
+         OR max(running_total) <> sum(companies)
+    # The wrong companies the report names.
+    - >-
+      SELECT * FROM (VALUES ('KROGER CO', 'Kröger AG', 'DE'), ('ELI LILLY & Co', 'Eli Lilly SA', 'CH'),
+        ('BRISTOL MYERS SQUIBB CO', 'BRISTOL MYERS SQUIBB S.A.', 'ES'), ('KOREA FUND INC', 'Korea Fund', 'LU'))
+      EXCEPT SELECT company_name, name_match, name_match_country FROM mismatches
+    # The crosswalk error the report owns up to.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM mismatches WHERE company_name = 'ESG Inc.' AND crosswalk_country = 'KR')
+    # A name in another script that contains ABB is not ABB.
+    - SELECT id, name FROM name_keys WHERE side = 'lei' AND key_suffix = 'abb' AND regexp_matches(name, '\p{Han}')
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM read_parquet('build/lei.parquet') WHERE legal_name = '北京ABB开关有限公司')
+
+# The same crosswalk with Kroger's link removed, cut beside the others. arc cannot rewrite a
+# Parquet fixture in a `break:`, so the change is a file of its own; the test above, on the
+# unchanged files, shows the failure comes from it.
+- name: a crosswalk that has lost one company is refused
+  risk: the data moves under the report and the run still passes
+  fixtures:
+    build/listed.parquet: testdata/listed.parquet
+    build/lei.parquet: testdata/lei.parquet
+    build/sources.parquet: testdata/sources.parquet
+    build/crosswalk.parquet: testdata/crosswalk_without_kroger.parquet
+  expect:
+    fails_with: check_headline_figures

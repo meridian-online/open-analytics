@@ -10,7 +10,7 @@ when the two disagree. `protocol-tests` runs such a step only for a Protocol tha
 tests.yaml whose cases do not fixture the step out, so an edit to the script (a
 docstring is enough) in any other Protocol, or in an example, passes every pull-request
 job and fails only at the next rebuild. This check covers every manifest under
-`datasets/` and `examples/`, without building `arc`. It reads each manifest as YAML, finds every step
+`datasets/`, `examples/` and `analyses/`, without building `arc`. It reads each manifest as YAML, finds every step
 whose `op:` is `uv@` anything, hashes the file its `with: script:` names (resolved from
 the manifest's own folder, as `arc` resolves it) and compares the digest with the
 step's `with: sha256:`.
@@ -20,7 +20,7 @@ a skip. Every run prints how many `uv@` steps it checked across how many manifes
 a root that is missing or holds no manifest is refused, because a check over an emptied
 tree otherwise reads like a pass.
 
-Usage: check_uv_digests.py [ROOT ...]  (default: the repository's datasets/ and examples/)
+Usage: check_uv_digests.py [ROOT ...]  (default: the repository's datasets/, examples/ and analyses/)
 Exit 0 when every digest agrees, 1 on a disagreement or missing input, 2 when a root
 holds no manifest or a manifest cannot be parsed.
 """
@@ -35,7 +35,7 @@ from typing import Any
 import yaml
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_ROOTS = (REPO / "datasets", REPO / "examples")
+DEFAULT_ROOTS = (REPO / "datasets", REPO / "examples", REPO / "analyses")
 
 EXIT_OK = 0
 EXIT_DISAGREEMENT = 1
