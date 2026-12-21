@@ -27,9 +27,9 @@ The crosswalk's `authoritative` links come from official registrations. Its `con
 
 ## Moving to a newer snapshot
 
-1. Change the snapshot number in the three places `models/read_lake.sql` names it, and run `arc run`. `check_headline_figures` fails and lists what moved.
+1. Change the snapshot number everywhere `models/read_lake.sql` names it, and in `arcform.yaml` and this file, and run `arc run`. `check_headline_figures` fails and lists what moved.
 2. Copy the `headline_figures` table to `figures.csv`, then run `testdata/cut_fixtures.sql` to cut new fixtures.
-3. Rewrite the findings with `arc report write`, the title of `charts/match_outcomes.yaml`, and the dates and names in `tests.yaml`.
+3. Rewrite the findings with `arc report write`, the titles of `charts/match_outcomes.yaml` and `charts/registered_outcomes.yaml`, and the dates and names in `tests.yaml`.
 
 ## Licences
 

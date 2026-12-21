@@ -2,7 +2,7 @@ Match company names by text alone and you lose either way: a strict rule misses 
 
 **A strict match misses most of them.** Comparing the exact text returns the crosswalk's LEI for 1,049 of the 4,931, about one in five. The SEC writes "KROGER CO" and GLEIF writes "THE KROGER CO.", and a computer sees two different names.
 
-**A loose match gives several answers.** Ignoring case, accents and punctuation raises that to 3,122. Ignoring endings such as "Inc", "Ltd" and "SA" as well finds 407 more, and makes 439 more ambiguous, with two or more LEI records fitting one name. "Orion S.A." fits 29 records, "ABB LTD" 18 and "AbbVie Inc." 10. Leaving out retired, duplicate and annulled records does not cure it: 460 of the 557 ambiguous companies on the whole ticker list stay ambiguous.
+**A loose match gives several answers.** Ignoring case, accents and punctuation raises that to 3,122. Ignoring endings such as "Inc", "Ltd" and "SA" as well finds 407 more, and makes 439 more ambiguous, with two or more LEI records fitting one name. "Orion S.A." fits 29 records, "ABB LTD" 18 and "AbbVie Inc." 10. Keeping only issued and lapsed LEI records does not cure it: 460 of the 557 ambiguous companies on the whole ticker list stay ambiguous.
 
 **Sometimes the one answer is the wrong company.** Under the loosest rule, 16 companies get a single match that is not the crosswalk's LEI. Nothing in the result warns you:
 
@@ -57,8 +57,8 @@ Findings are checked against the Protocol's current database, not the run's.
 
 ## Run
 
-- Run: `20261221-221149-34f75380`
-- Finished: 2026-12-21T22:12:24Z
+- Run: `20261221-222839-0fbc4648`
+- Finished: 2026-12-21T22:29:19Z
 - Outcome: success
 - Assets, by content hash:
   - `file:build/crosswalk.parquet`: 9eb1cffbd76c9bd7d864acbb95610ef308940bd29dbe3c7e04e0087733976671

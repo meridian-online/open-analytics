@@ -23,7 +23,7 @@ by_rule AS (
                   ('registered_right', registered_right), ('registered_wrong', registered_wrong),
                   ('registered_several', registered_several), ('registered_none', registered_none)) u(name, value)
 ),
--- Does leaving out retired, duplicate and annulled LEI records clear the ambiguity?
+-- Does keeping only issued and lapsed LEI records clear the ambiguity?
 current_records AS (
   SELECT m.cik FROM name_matches m
   JOIN name_keys l ON l.side = 'lei' AND l.id = m.lei
@@ -33,8 +33,8 @@ current_records AS (
 SELECT figure, CAST(value AS BIGINT) AS value FROM (
   SELECT * FROM by_rule
   -- What the last rule adds to the third, the two numbers in the main chart's title.
-  UNION ALL SELECT 'rule4_added_same', max(value) - min(value) FROM by_rule WHERE figure IN ('rule3_linked_same', 'rule4_linked_same')
-  UNION ALL SELECT 'rule4_added_several', max(value) - min(value) FROM by_rule WHERE figure IN ('rule3_linked_several', 'rule4_linked_several')
+  UNION ALL SELECT 'rule4_added_same', sum(CASE WHEN figure = 'rule4_linked_same' THEN value ELSE -value END) FROM by_rule WHERE figure IN ('rule3_linked_same', 'rule4_linked_same')
+  UNION ALL SELECT 'rule4_added_several', sum(CASE WHEN figure = 'rule4_linked_several' THEN value ELSE -value END) FROM by_rule WHERE figure IN ('rule3_linked_several', 'rule4_linked_several')
   UNION ALL SELECT 'companies', count(DISTINCT cik) FROM o
   UNION ALL SELECT 'linked', count(DISTINCT cik) FROM o WHERE crosswalk_links_it
   UNION ALL SELECT 'registered', count(DISTINCT cik) FROM o WHERE registered
