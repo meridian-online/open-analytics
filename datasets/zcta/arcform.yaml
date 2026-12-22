@@ -176,7 +176,8 @@ steps:
   # ── Load: one row per ZCTA in each table, and each table's release ──────────────
   # Fails the run on a changed header in any file, a code or GEO_ID of the wrong shape,
   # a repeated ZCTA, a coordinate out of range, a negative area, an estimate or margin
-  # that is negative and not one of Census's sentinels, or an ACS ZCTA the Gazetteer
+  # that is negative and not one of Census's sentinels, an ACS table that tabulates too
+  # few of the population table's ZCTAs or one it lacks, or an ACS ZCTA the Gazetteer
   # does not list. See the model's header.
   - name: load
     sql: models/load.sql

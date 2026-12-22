@@ -23,7 +23,8 @@
 --     that is not a number or lies outside -90 to 90 (latitude) or -180 to 180 (longitude);
 --   * an ACS line of summary level 860 whose GEO_ID is not 860Z200US and five digits, or
 --     with the wrong number of fields; a ZCTA repeated in one file; ACS files of
---     different releases; B01003 with no ZCTA line;
+--     different releases; B01003 with no ZCTA line; a table that tabulates fewer than
+--     four in five of B01003's ZCTAs, or one holding a ZCTA that B01003 does not;
 --   * an estimate or margin of error that is not a number, or that is negative and not
 --     one of Census's sentinels;
 --   * an ACS ZCTA that zcta_2020_out, built here from the Gazetteer, does not hold.
@@ -250,7 +251,9 @@ acs_checks AS (
     (SELECT CASE WHEN count(*) > 0
                  THEN error('ACS ' || min(table_id || ' has a ZCTA that B01003 does not: ' || zcta))
                  ELSE true END
-     FROM acs_rows WHERE zcta NOT IN (SELECT zcta FROM acs_base))
+     FROM acs_rows
+     -- Silent when B01003 is empty, which the check above reports by its own name.
+     WHERE EXISTS (SELECT 1 FROM acs_base) AND zcta NOT IN (SELECT zcta FROM acs_base))
     AND
     (SELECT CASE WHEN count(*) > 0
                  THEN error('ACS ZCTA is not in zcta_2020, built from the Gazetteer: ' || min(zcta))
