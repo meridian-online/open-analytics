@@ -319,6 +319,23 @@ After its merge, `arc run --force` with no credential rebuilt all 37 steps on Du
 
 Both descriptors record `x-finetype-version` 0.6.71, the `finetype` binary on the publisher's `PATH`, not the 0.6.69 extension the run loaded. Every label in both tables is nominated, so no label came from inference; only the recorded version differs from the extension's.
 
+## Postcode reference tables
+
+`datasets/zcta` (`census/zcta_2020`, `census/acs_zcta`), `datasets/imd_england` (`mhclg/imd_england`), `datasets/poa` (`abs/poa_2021`, `abs/seifa_poa_2021`) and `datasets/postcodes_gb` (`ons/postcodes_gb`) hold the tables an analyst joins a postcode column to (see [`docs/postcode-reference-data.md`](postcode-reference-data.md)). All six published for the first time on 2026-12-22, one Protocol at a time, after their pull request merged. `arc run --force` with no credential ran each Protocol on DuckDB 2.0.1 with finetype's 0.6.69 extension and published into `build/lake/`. Then `arc run --publish` with the credential exported in a subshell committed them to the live lake:
+
+| Snapshot | Run | Table | Rows | Bytes | SHA-256 of the readable copy |
+|---|---|---|---|---|---|
+| 44 | `20261222-134758-226a2e40` | `census.zcta_2020` | 33,791 | 1,029,813 | `22db3e4c1044cf5313e2ac5904a4e8326fd3395f31472e83803dc8b5503fd190` |
+| 44 | `20261222-134758-226a2e40` | `census.acs_zcta` | 33,772 | 1,683,830 | `2da95ca66ef111ea06a695a21b987360bf46ceca6e5ebb293117cfebe868e669` |
+| 45 | `20261222-213216-38127630` | `mhclg.imd_england` | 33,755 | 3,219,071 | `525d03f83501cdbde0c0a8bc9611b9288cf71cb8f294555d38047eca06fd85ad` |
+| 46 | `20261222-213332-00feab50` | `abs.poa_2021` | 2,641 | 43,506 | `6acab51d0be015573746ac7c583e65bc175cfeb7d683779c3ccda0826565b506` |
+| 46 | `20261222-213332-00feab50` | `abs.seifa_poa_2021` | 2,641 | 385,414 | `f4426f1cbc7cf4522fee4496bd72684c00f26587c8f9e0ae28aa1c04aeaf74a1` |
+| 47 | `20261222-213558-11924698` | `ons.postcodes_gb` | 2,655,278 | 55,437,374 | `c588495b8b2637b29adf1a85fe466a3945f265e2fd9f9cc33987f7d051ab98e3` |
+
+Each readable copy and the catalogue matched origin at the edge under `scripts/check_edge.py`, the catalogue served each table's row count, and `lake.yml` completed green after the publishes. The published `ons/postcodes_gb.parquet` holds no postcode beginning `BT`, `GY`, `JE` or `IM`.
+
+All six descriptors record `x-finetype-version` 0.6.71, the `finetype` binary on the publisher's `PATH`, not the 0.6.69 extension the runs loaded.
+
 ## What is left
 
 - **Every open Protocol has moved.** edgar_gleif was the last, on 2026-11-17 (see its section above). Each publishes by `arc run` alone, on DuckDB 2.0, and the engine check holds its footers to that pin.

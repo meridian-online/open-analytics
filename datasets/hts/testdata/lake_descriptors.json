@@ -1,4 +1,296 @@
 {
+  "abs.poa_2021": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.abs.gov.au/",
+        "roles": [
+          "author"
+        ],
+        "title": "Australian Bureau of Statistics"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-22T21:34:24Z",
+    "description": "The Australian Bureau of Statistics' 2021 Postal Areas: one row per Postal Area, 2,641 in all, with its area in square kilometres, the number of Mesh Blocks it is built from, the state or territory it lies in and whether it crosses a state border. A Postal Area is the ABS's approximation of a postcode, built from whole Mesh Blocks, the smallest areas ABS defines; its four digits are the postcode it stands for, so a postcode column joins to poa_code. It is not an Australia Post postcode and its outline does not match one exactly. Some postcodes have no Postal Area: postcodes that are not street delivery areas (post office boxes, large volume receivers, competition and specialist delivery postcodes) are not included, nor is a postcode whose Mesh Blocks were all allocated to other postcodes. These are the Postal Areas of ASGS Edition 3 (July 2021 to June 2026), the ones the 2021 Census and SEIFA 2021 are published on; ABS has since published Postal Areas 2026 under Edition 4, which this table is not. ABS's three special purpose codes (9494, 9797 and ZZZZ), which are not places, are left out. Based on Australian Bureau of Statistics data: Australian Statistical Geography Standard (ASGS) Edition 3, Postal Areas 2021, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0. Meridian prepared this table from ABS's Mesh Block allocation file; ABS does not endorse it.",
+    "homepage": "https://meridian.online/datasets/abs/poa_2021",
+    "keywords": [
+      "geography",
+      "postal code",
+      "reference",
+      "AU"
+    ],
+    "licenses": [
+      {
+        "name": "CC-BY-4.0",
+        "path": "https://creativecommons.org/licenses/by/4.0/",
+        "title": "CC BY 4.0",
+        "x-attribution": "Based on Australian Bureau of Statistics data: Australian Statistical Geography Standard (ASGS) Edition 3, Postal Areas 2021, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.",
+        "x-changes": "Meridian grouped ABS's Mesh Block allocation file into one row per Postal Area: summed the Mesh Blocks' areas and counted them; derived each area's state or territory as the one holding most of its Mesh Blocks, read from the first digit of their codes, with the list of states it lies in and whether it crosses a state border; wrote the Postal Area's linked-data identifier by ABS's pattern; left out the three special purpose codes (9494, 9797 and ZZZZ), the Postal Area name (which repeats the code) and the Australia code and name; added a release column; and sorted the rows by code."
+      }
+    ],
+    "name": "poa_2021",
+    "resources": [
+      {
+        "bytes": 43506,
+        "format": "parquet",
+        "hash": "sha256:6acab51d0be015573746ac7c583e65bc175cfeb7d683779c3ccda0826565b506",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "poa_2021",
+        "path": "https://openlake.meridian.online/abs/poa_2021.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^[0-9]{4}$"
+              },
+              "description": "The Postal Area's code, the key: four digits, the postcode the area approximates (2000 for Sydney's centre, 0800 for Darwin's). Text, so a leading zero is kept. Join a postcode column on this.",
+              "name": "poa_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "geography.address.postal_code",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maximum": 99999.0
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "The Postal Area's size in square kilometres: the sum of its Mesh Blocks' areas as ABS measures them on the Albers equal-area projection, rounded to four decimal places as ABS prints them. From 0.5588 to 989,085.5326 (0872, which covers remote parts of three states).",
+              "name": "area_sq_km",
+              "type": "number",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "How many Mesh Blocks ABS allocated to the Postal Area. A Mesh Block is the smallest area ABS defines, designed where possible to hold 30 to 60 dwellings, so an area with few Mesh Blocks is small or sparsely settled.",
+              "name": "mesh_blocks",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "NSW",
+                  "VIC",
+                  "QLD",
+                  "SA",
+                  "WA",
+                  "TAS",
+                  "NT",
+                  "ACT",
+                  "OT"
+                ]
+              },
+              "description": "The state or territory holding most of the Postal Area's Mesh Blocks, as ABS abbreviates it: NSW, VIC, QLD, SA, WA, TAS, NT, ACT, or OT for the Other Territories. For the 2,626 areas in one state it is that state. For the 15 that cross a border it is the state with the most Mesh Blocks, which for every one of them is the state the postcode belongs to (2611 is ACT, 4377 is QLD), though for four of them most of the land lies in the neighbouring state.",
+              "name": "state",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 9,
+                "domain": [
+                  "ACT",
+                  "NSW",
+                  "NT",
+                  "OT",
+                  "QLD",
+                  "SA",
+                  "TAS",
+                  "VIC",
+                  "WA"
+                ],
+                "open": true,
+                "rows": 2641
+              },
+              "x-finetype-label": "geography.location.state_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(NSW|VIC|QLD|SA|WA|TAS|NT|ACT|OT)(,(NSW|VIC|QLD|SA|WA|TAS|NT|ACT|OT))*$"
+              },
+              "description": "Every state or territory the Postal Area lies in, as ABS's abbreviations separated by commas with no spaces, the one holding most of its Mesh Blocks first (NSW,ACT for 2620). One abbreviation, the same as state, for an area in one state.",
+              "name": "states",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 0.5289999842643738,
+                "distinct": 17,
+                "domain": [
+                  "ACT",
+                  "ACT,NSW",
+                  "NSW",
+                  "NSW,ACT",
+                  "NSW,OT",
+                  "NSW,QLD",
+                  "NT",
+                  "NT,SA,WA",
+                  "OT",
+                  "QLD",
+                  "QLD,NSW",
+                  "QLD,NT",
+                  "SA",
+                  "TAS",
+                  "VIC",
+                  "VIC,NSW",
+                  "WA"
+                ],
+                "open": true,
+                "rows": 2641
+              },
+              "x-finetype-label": "geography.location.state_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "True for the 15 Postal Areas with Mesh Blocks in more than one state or territory, the same 15 ABS lists as crossing a boundary; false otherwise.",
+              "falseValues": [
+                "false",
+                "no",
+                "off",
+                "False",
+                "No",
+                "Off",
+                "FALSE",
+                "NO",
+                "OFF",
+                "disabled",
+                "Disabled",
+                "DISABLED",
+                "inactive",
+                "Inactive",
+                "INACTIVE"
+              ],
+              "name": "crosses_state_border",
+              "trueValues": [
+                "true",
+                "yes",
+                "on",
+                "True",
+                "Yes",
+                "On",
+                "TRUE",
+                "YES",
+                "ON",
+                "enabled",
+                "Enabled",
+                "ENABLED",
+                "active",
+                "Active",
+                "ACTIVE"
+              ],
+              "type": "boolean",
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 2,
+                "domain": [
+                  "false",
+                  "true"
+                ],
+                "open": true,
+                "rows": 2641
+              },
+              "x-finetype-label": "representation.boolean.terms",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^http://linked\\.data\\.gov\\.au/dataset/asgsed3/POA/[0-9]{4}$"
+              },
+              "description": "ABS's linked-data identifier for the Postal Area (http://linked.data.gov.au/dataset/asgsed3/POA/2000), written by ABS's pattern for ASGS Edition 3. It names the area in linked data; it is not a download address.",
+              "format": "uri",
+              "name": "uri",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "technology.internet.url",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "ASGS Edition 3 (2021)"
+                ]
+              },
+              "description": "The edition of the Australian Statistical Geography Standard these Postal Areas belong to: always ASGS Edition 3 (2021), in effect from July 2021 to June 2026.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "poa_code"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/non-abs-structures/postal-areas",
+        "title": "Postal Areas, Australian Statistical Geography Standard (ASGS) Edition 3, Australian Bureau of Statistics"
+      },
+      {
+        "path": "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/allocation-files/POA_2021_AUST.xlsx",
+        "title": "Postal Areas 2021 allocation file (POA_2021_AUST.xlsx), Australian Bureau of Statistics"
+      }
+    ],
+    "title": "Australian Postal Areas (POA), 2021: areas and states",
+    "x-finetype-version": "0.6.71",
+    "x-meridian-notes": [
+      "poa_code is text, so a leading zero is kept: 0800 is Darwin. A postcode column read as a number has lost the zeros of the Northern Territory's postcodes (0800 to 0886); pad it back to four digits before joining.",
+      "A postcode with no row here is not necessarily wrong. Postcodes for post office boxes, large volume receivers and other postcodes with no street delivery have no Postal Area, and the areas are those ABS drew for 2021, so a postcode Australia Post created or changed later is not reflected.",
+      "state is the state or territory holding most of the Postal Area's Mesh Blocks. ABS draws Mesh Blocks around dwellings, so the count follows where people live more closely than land does. It is one of ABS's abbreviations: NSW, VIC, QLD, SA, WA, TAS, NT, ACT, or OT for the Other Territories (Jervis Bay, Christmas Island, the Cocos (Keeling) Islands and Norfolk Island). Fifteen Postal Areas cross a state or territory border; for them crosses_state_border is true and states lists each state, the one with most Mesh Blocks first.",
+      "By Mesh Blocks, each of the 15 cross-border Postal Areas takes the state its postcode belongs to: 2611 and 2618 are ACT, and 4377 and 4383 are QLD. By land area those four would fall in New South Wales, where they have fewer Mesh Blocks over more land, so state does not say where most of the land is; area_sq_km is the whole area's, across every state in states.",
+      "area_sq_km is the sum of ABS's Mesh Block areas (Albers equal-area projection), and equals the area ABS prints for the Postal Area in its boundary file. abs/poa_2021_outlines holds each area's outline and centroid and joins on poa_code.",
+      "abs/seifa_poa_2021 holds ABS's four socio-economic indexes for the same 2,641 Postal Areas and joins on poa_code."
+    ]
+  },
   "abs.poa_2021_outlines": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
     "contributors": [
@@ -209,6 +501,1033 @@
       "The outlines are at full detail, about 198 MB of text across the table and 5.5 MB for the longest (7116, in Tasmania's south-west), so select the rows you need, and simplify before drawing many. Reading poa_code, latitude and longitude from the Parquet file does not download the outlines.",
       "Coordinates are longitude then latitude in GDA2020 (EPSG:7844), as ABS publishes them, and are not converted to WGS 84.",
       "abs/poa_2021 holds the same 2,641 codes and joins one to one on poa_code. The codes were compared at the two source files on 2026-12-22; no run checks it."
+    ]
+  },
+  "abs.seifa_poa_2021": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.abs.gov.au/",
+        "roles": [
+          "author"
+        ],
+        "title": "Australian Bureau of Statistics"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-22T21:34:24Z",
+    "description": "The Australian Bureau of Statistics' Socio-Economic Indexes for Areas (SEIFA) 2021 for Postal Areas: one row per Postal Area, 2,641 in all, with its usual resident population and, for each of ABS's four indexes, its score, its rank, decile and percentile within Australia and within its state, the range of scores among the small areas it is built from, and the share of its population those scores leave out. The four indexes summarise 2021 Census answers about income, education, employment, occupation and housing: the Index of Relative Socio-economic Disadvantage (irsd), the Index of Relative Socio-economic Advantage and Disadvantage (irsad), the Index of Economic Resources (ier) and the Index of Education and Occupation (ieo). On every index a low score, rank, decile or percentile is the disadvantaged end: decile 1 is the most disadvantaged tenth of Postal Areas. A Postal Area is the ABS's approximation of a postcode, so a postcode column joins to poa_code; it is not an Australia Post postcode, and postcodes with no street delivery have none. ABS gave 14 Postal Areas no score in any index and three a score in ieo only, because too few people live there or too many Census answers were missing; they are rows here with their population and NULL where ABS gave no figure. An index describes the area, not each person in it. Based on Australian Bureau of Statistics data: Socio-Economic Indexes for Areas (SEIFA), Australia, 2021, Postal Area indexes, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0. Meridian prepared this table from ABS's workbook; ABS does not endorse it.",
+    "homepage": "https://meridian.online/datasets/abs/seifa_poa_2021",
+    "keywords": [
+      "demographics",
+      "socio-economic",
+      "deprivation",
+      "postal code",
+      "AU"
+    ],
+    "licenses": [
+      {
+        "name": "CC-BY-4.0",
+        "path": "https://creativecommons.org/licenses/by/4.0/",
+        "title": "CC BY 4.0",
+        "x-attribution": "Based on Australian Bureau of Statistics data: Socio-Economic Indexes for Areas (SEIFA), Australia, 2021, Postal Area indexes, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.",
+        "x-changes": "Meridian joined ABS's four index tables (Tables 2 to 5 of the workbook) into one row per Postal Area with a set of columns for each index; added the areas ABS left out of an index (Table 6) as rows with their population and no score; left out the two special purpose codes (9494 and 9797); turned ABS's NA into NULL and its Y flags into true and false; renamed the columns; added a release column; and sorted the rows by code. No figure was recalculated."
+      }
+    ],
+    "name": "seifa_poa_2021",
+    "resources": [
+      {
+        "bytes": 385414,
+        "format": "parquet",
+        "hash": "sha256:f4426f1cbc7cf4522fee4496bd72684c00f26587c8f9e0ae28aa1c04aeaf74a1",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "seifa_poa_2021",
+        "path": "https://openlake.meridian.online/abs/seifa_poa_2021.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^[0-9]{4}$"
+              },
+              "description": "The Postal Area's code, the key: four digits, the postcode the area approximates (2000, 0800). Text, so a leading zero is kept. The same 2,641 codes as abs/poa_2021, which it joins to.",
+              "name": "poa_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "geography.address.postal_code",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maximum": 99999.0
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "The Postal Area's usual resident population at the 2021 Census: people counted where they usually live, as reported on Census night. Given for every area, the 14 with no index score included; one area (6182) has 0.",
+              "name": "usual_resident_population",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "NSW",
+                  "VIC",
+                  "QLD",
+                  "SA",
+                  "WA",
+                  "TAS",
+                  "NT",
+                  "ACT",
+                  "OT",
+                  "Cross Border"
+                ]
+              },
+              "description": "The state or territory ABS ranks the Postal Area in, as ABS abbreviates it (NSW, VIC, QLD, SA, WA, TAS, NT, ACT, or OT for the Other Territories), or Cross Border for the 15 areas that cross a state or territory boundary. NULL for the 14 areas with no score in any index, which ABS lists without a state; abs/poa_2021 gives a state for every area.",
+              "name": "state",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 0.8999999761581421,
+                "distinct": 10,
+                "domain": [
+                  "ACT",
+                  "Cross Border",
+                  "NSW",
+                  "NT",
+                  "OT",
+                  "QLD",
+                  "SA",
+                  "TAS",
+                  "VIC",
+                  "WA"
+                ],
+                "open": true,
+                "rows": 2627
+              },
+              "x-finetype-label": "geography.location.state_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "True where ABS flags that the Postal Area crosses a state or territory boundary (15 areas, the ones whose state is Cross Border), false otherwise. NULL for the 14 areas with no score in any index, which ABS lists without the flag.",
+              "falseValues": [
+                "false",
+                "no",
+                "off",
+                "False",
+                "No",
+                "Off",
+                "FALSE",
+                "NO",
+                "OFF",
+                "disabled",
+                "Disabled",
+                "DISABLED",
+                "inactive",
+                "Inactive",
+                "INACTIVE"
+              ],
+              "name": "crosses_state_border",
+              "trueValues": [
+                "true",
+                "yes",
+                "on",
+                "True",
+                "Yes",
+                "On",
+                "TRUE",
+                "YES",
+                "ON",
+                "enabled",
+                "Enabled",
+                "ENABLED",
+                "active",
+                "Active",
+                "ACTIVE"
+              ],
+              "type": "boolean",
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 2,
+                "domain": [
+                  "false",
+                  "true"
+                ],
+                "open": true,
+                "rows": 2627
+              },
+              "x-finetype-label": "representation.boolean.terms",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "True where ABS flags that the figures should be used with caution because the Postal Area is not well represented by the Statistical Areas Level 1 (SA1s) its score is built from, so the score takes in people and dwellings outside the area (167 areas, mostly small ones). False otherwise. NULL for the 14 areas with no score in any index.",
+              "falseValues": [
+                "false",
+                "no",
+                "off",
+                "False",
+                "No",
+                "Off",
+                "FALSE",
+                "NO",
+                "OFF",
+                "disabled",
+                "Disabled",
+                "DISABLED",
+                "inactive",
+                "Inactive",
+                "INACTIVE"
+              ],
+              "name": "caution",
+              "trueValues": [
+                "true",
+                "yes",
+                "on",
+                "True",
+                "Yes",
+                "On",
+                "TRUE",
+                "YES",
+                "ON",
+                "enabled",
+                "Enabled",
+                "ENABLED",
+                "active",
+                "Active",
+                "ACTIVE"
+              ],
+              "type": "boolean",
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 2,
+                "domain": [
+                  "false",
+                  "true"
+                ],
+                "open": true,
+                "rows": 2627
+              },
+              "x-finetype-label": "representation.boolean.terms",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The Postal Area's score on the Index of Relative Socio-economic Disadvantage (IRSD), standardised by ABS so that the average across Australia's SA1s is 1,000 with a standard deviation of 100. A low score means more disadvantage; a high score means less disadvantage, not advantage, since the index counts only measures of disadvantage. Use scores to order or group areas; ABS says they should be used only in distributive analysis, so a score twice another's does not mean twice the advantage. NULL where ABS gave the area no IRSD score.",
+              "name": "irsd_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "The area's IRSD rank among the Postal Areas ABS scored on this index, 1 for the lowest score (the most disadvantaged). Two areas may show the same score with different ranks, since ABS ranks before rounding. NULL where there is no score.",
+              "name": "irsd_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The area's IRSD decile within Australia, 1 to 10: the scored Postal Areas ordered by score and cut into ten groups of equal numbers of areas, not people. Decile 1 holds the lowest scores (the most disadvantaged) and decile 10 the highest (the least disadvantaged). NULL where there is no score.",
+              "name": "irsd_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 100,
+                "minimum": 1
+              },
+              "description": "The area's IRSD percentile within Australia, 1 to 100: the scored Postal Areas ordered by score and cut into one hundred groups of equal numbers of areas, not people. Percentile 1 holds the lowest scores. NULL where there is no score.",
+              "name": "irsd_percentile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "The area's IRSD rank among the scored Postal Areas of its own state or territory, 1 for the lowest score. It compares areas within one state only. NULL where there is no score, for the 15 cross-border areas, and for the three Other Territories areas (2899, 6798, 6799), which ABS ranks in no state.",
+              "name": "irsd_state_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The area's IRSD decile within its own state or territory, 1 to 10, 1 holding that state's lowest scores. It compares areas within one state only: decile 1 in one state is not the same level as decile 1 in another. NULL where state_rank is.",
+              "name": "irsd_state_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 100,
+                "minimum": 1
+              },
+              "description": "The area's IRSD percentile within its own state or territory, 1 to 100, 1 holding that state's lowest scores. It compares areas within one state only. NULL where state_rank is.",
+              "name": "irsd_state_percentile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The lowest IRSD score among the SA1s that make up the Postal Area, which with the maximum shows how mixed the area is. Equal to the maximum where only one SA1 in the area has a score. NULL where there is no score.",
+              "name": "irsd_min_sa1_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "description": "The highest IRSD score among the SA1s that make up the Postal Area. NULL where there is no score.",
+              "name": "irsd_max_sa1_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1,
+                "minimum": 0
+              },
+              "description": "The share of the area's usual residents living in an SA1 that ABS gave no IRSD score, as a fraction from 0 to 1 (0.25 is a quarter of residents), though ABS heads the column with a per cent sign. Where it is high the score may not represent the whole population. NULL where there is no score.",
+              "name": "irsd_population_share_unscored",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "description": "The Postal Area's score on the Index of Relative Socio-economic Advantage and Disadvantage (IRSAD), standardised by ABS so that the average across Australia's SA1s is 1,000 with a standard deviation of 100. A low score means more disadvantage and less advantage; a high score means more advantage and less disadvantage. Use scores to order or group areas; ABS says they should be used only in distributive analysis, so a score twice another's does not mean twice the advantage. NULL where ABS gave the area no IRSAD score.",
+              "name": "irsad_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "The area's IRSAD rank among the Postal Areas ABS scored on this index, 1 for the lowest score (the most disadvantaged). Two areas may show the same score with different ranks, since ABS ranks before rounding. NULL where there is no score.",
+              "name": "irsad_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The area's IRSAD decile within Australia, 1 to 10: the scored Postal Areas ordered by score and cut into ten groups of equal numbers of areas, not people. Decile 1 holds the lowest scores (the most disadvantaged) and decile 10 the highest (the most advantaged). NULL where there is no score.",
+              "name": "irsad_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 100,
+                "minimum": 1
+              },
+              "description": "The area's IRSAD percentile within Australia, 1 to 100: the scored Postal Areas ordered by score and cut into one hundred groups of equal numbers of areas, not people. Percentile 1 holds the lowest scores. NULL where there is no score.",
+              "name": "irsad_percentile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "The area's IRSAD rank among the scored Postal Areas of its own state or territory, 1 for the lowest score. It compares areas within one state only. NULL where there is no score, for the 15 cross-border areas, and for the three Other Territories areas (2899, 6798, 6799), which ABS ranks in no state.",
+              "name": "irsad_state_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The area's IRSAD decile within its own state or territory, 1 to 10, 1 holding that state's lowest scores. It compares areas within one state only: decile 1 in one state is not the same level as decile 1 in another. NULL where state_rank is.",
+              "name": "irsad_state_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 100,
+                "minimum": 1
+              },
+              "description": "The area's IRSAD percentile within its own state or territory, 1 to 100, 1 holding that state's lowest scores. It compares areas within one state only. NULL where state_rank is.",
+              "name": "irsad_state_percentile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The lowest IRSAD score among the SA1s that make up the Postal Area, which with the maximum shows how mixed the area is. Equal to the maximum where only one SA1 in the area has a score. NULL where there is no score.",
+              "name": "irsad_min_sa1_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "description": "The highest IRSAD score among the SA1s that make up the Postal Area. NULL where there is no score.",
+              "name": "irsad_max_sa1_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1,
+                "minimum": 0
+              },
+              "description": "The share of the area's usual residents living in an SA1 that ABS gave no IRSAD score, as a fraction from 0 to 1 (0.25 is a quarter of residents), though ABS heads the column with a per cent sign. Where it is high the score may not represent the whole population. NULL where there is no score.",
+              "name": "irsad_population_share_unscored",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "description": "The Postal Area's score on the Index of Economic Resources (IER), standardised by ABS so that the average across Australia's SA1s is 1,000 with a standard deviation of 100. A low score means less access to economic resources (income, housing and wealth); a high score means more. Use scores to order or group areas; ABS says they should be used only in distributive analysis, so a score twice another's does not mean twice the advantage. NULL where ABS gave the area no IER score.",
+              "name": "ier_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "The area's IER rank among the Postal Areas ABS scored on this index, 1 for the lowest score (the least access to economic resources). Two areas may show the same score with different ranks, since ABS ranks before rounding. NULL where there is no score.",
+              "name": "ier_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The area's IER decile within Australia, 1 to 10: the scored Postal Areas ordered by score and cut into ten groups of equal numbers of areas, not people. Decile 1 holds the lowest scores (the least access to economic resources) and decile 10 the highest (the most access). NULL where there is no score.",
+              "name": "ier_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 100,
+                "minimum": 1
+              },
+              "description": "The area's IER percentile within Australia, 1 to 100: the scored Postal Areas ordered by score and cut into one hundred groups of equal numbers of areas, not people. Percentile 1 holds the lowest scores. NULL where there is no score.",
+              "name": "ier_percentile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "The area's IER rank among the scored Postal Areas of its own state or territory, 1 for the lowest score. It compares areas within one state only. NULL where there is no score, for the 15 cross-border areas, and for the three Other Territories areas (2899, 6798, 6799), which ABS ranks in no state.",
+              "name": "ier_state_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The area's IER decile within its own state or territory, 1 to 10, 1 holding that state's lowest scores. It compares areas within one state only: decile 1 in one state is not the same level as decile 1 in another. NULL where state_rank is.",
+              "name": "ier_state_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 100,
+                "minimum": 1
+              },
+              "description": "The area's IER percentile within its own state or territory, 1 to 100, 1 holding that state's lowest scores. It compares areas within one state only. NULL where state_rank is.",
+              "name": "ier_state_percentile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The lowest IER score among the SA1s that make up the Postal Area, which with the maximum shows how mixed the area is. Equal to the maximum where only one SA1 in the area has a score. NULL where there is no score.",
+              "name": "ier_min_sa1_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "description": "The highest IER score among the SA1s that make up the Postal Area. NULL where there is no score.",
+              "name": "ier_max_sa1_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1,
+                "minimum": 0
+              },
+              "description": "The share of the area's usual residents living in an SA1 that ABS gave no IER score, as a fraction from 0 to 1 (0.25 is a quarter of residents), though ABS heads the column with a per cent sign. Where it is high the score may not represent the whole population. NULL where there is no score.",
+              "name": "ier_population_share_unscored",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "description": "The Postal Area's score on the Index of Education and Occupation (IEO), standardised by ABS so that the average across Australia's SA1s is 1,000 with a standard deviation of 100. A low score means lower levels of education and less skilled occupations; a high score means higher. Use scores to order or group areas; ABS says they should be used only in distributive analysis, so a score twice another's does not mean twice the advantage. NULL where ABS gave the area no IEO score.",
+              "name": "ieo_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "The area's IEO rank among the Postal Areas ABS scored on this index, 1 for the lowest score (the lowest education and occupation levels). Two areas may show the same score with different ranks, since ABS ranks before rounding. NULL where there is no score.",
+              "name": "ieo_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The area's IEO decile within Australia, 1 to 10: the scored Postal Areas ordered by score and cut into ten groups of equal numbers of areas, not people. Decile 1 holds the lowest scores (the lowest education and occupation levels) and decile 10 the highest (the highest). NULL where there is no score.",
+              "name": "ieo_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 100,
+                "minimum": 1
+              },
+              "description": "The area's IEO percentile within Australia, 1 to 100: the scored Postal Areas ordered by score and cut into one hundred groups of equal numbers of areas, not people. Percentile 1 holds the lowest scores. NULL where there is no score.",
+              "name": "ieo_percentile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 1
+              },
+              "description": "The area's IEO rank among the scored Postal Areas of its own state or territory, 1 for the lowest score. It compares areas within one state only. NULL where there is no score, for the 15 cross-border areas, and for the three Other Territories areas (2899, 6798, 6799), which ABS ranks in no state.",
+              "name": "ieo_state_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The area's IEO decile within its own state or territory, 1 to 10, 1 holding that state's lowest scores. It compares areas within one state only: decile 1 in one state is not the same level as decile 1 in another. NULL where state_rank is.",
+              "name": "ieo_state_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 100,
+                "minimum": 1
+              },
+              "description": "The area's IEO percentile within its own state or territory, 1 to 100, 1 holding that state's lowest scores. It compares areas within one state only. NULL where state_rank is.",
+              "name": "ieo_state_percentile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The lowest IEO score among the SA1s that make up the Postal Area, which with the maximum shows how mixed the area is. Equal to the maximum where only one SA1 in the area has a score. NULL where there is no score.",
+              "name": "ieo_min_sa1_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "description": "The highest IEO score among the SA1s that make up the Postal Area. NULL where there is no score.",
+              "name": "ieo_max_sa1_score",
+              "type": "number",
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1,
+                "minimum": 0
+              },
+              "description": "The share of the area's usual residents living in an SA1 that ABS gave no IEO score, as a fraction from 0 to 1 (0.25 is a quarter of residents), though ABS heads the column with a per cent sign. Where it is high the score may not represent the whole population. NULL where there is no score.",
+              "name": "ieo_population_share_unscored",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "SEIFA 2021"
+                ]
+              },
+              "description": "The SEIFA release: always SEIFA 2021, built from the 2021 Census and published by ABS on 27 April 2023.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "poa_code"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.abs.gov.au/statistics/people/people-and-communities/socio-economic-indexes-areas-seifa-australia/2021",
+        "title": "Socio-Economic Indexes for Areas (SEIFA), Australia, 2021, Australian Bureau of Statistics"
+      },
+      {
+        "path": "https://www.abs.gov.au/statistics/people/people-and-communities/socio-economic-indexes-areas-seifa-australia/2021/Postal%20Area%2C%20Indexes%2C%20SEIFA%202021.xlsx",
+        "title": "Postal Area, Indexes, SEIFA 2021 (workbook), Australian Bureau of Statistics"
+      }
+    ],
+    "title": "SEIFA 2021 by Australian Postal Area: socio-economic indexes",
+    "x-finetype-version": "0.6.71",
+    "x-joins": {
+      "$comment": "How to join this table to abs/poa_2021, and how far the join reaches. It is declared as a join and not as a `schema.foreignKeys` entry, which would name a resource this one-resource package does not hold and assert a guarantee about the published bytes of another package; the Protocol checks it instead, in every Run, against the table built in the same Run.",
+      "joins": [
+        {
+          "cardinality": "One to one: every row has exactly one match, and every Postal Area of abs/poa_2021 has a row here. The Protocol's `check_seifa_codes_match_poa` step fails the run if the two tables' codes differ.",
+          "compareAs": "exact",
+          "description": "The Postal Area each row describes. Join `poa_code` to `poa_2021.poa_code`; both sides are four-digit text.",
+          "evidence": "ABS built SEIFA 2021 on the 2021 Postal Areas of ASGS Edition 3, and its workbook lists every one of them: 2,627 with at least one index score and 14 more among the excluded areas.",
+          "fields": [
+            "poa_code"
+          ],
+          "name": "poa_2021",
+          "package": "https://meridian.online/datasets/abs/poa_2021/datapackage.json",
+          "reference": {
+            "fields": [
+              "poa_code"
+            ],
+            "resource": "poa_2021"
+          }
+        }
+      ],
+      "verifiedBy": "Protocol steps `check_seifa_codes_match_poa`, `check_seifa_state_matches_poa` and `check_seifa_border_matches_poa` hold the two tables' codes, states and cross-border flags to each other in the Run that builds both."
+    },
+    "x-meridian-notes": [
+      "Low is disadvantaged on every index: rank 1, decile 1 and percentile 1 hold the lowest scores. For irsd a high score means a lack of disadvantage, not advantage; irsad is the index to use for both ends.",
+      "Deciles and percentiles are groups of equal numbers of Postal Areas, not people, so decile 1 does not hold a tenth of the population. The columns with state_ in their name rank an area against the other areas of its own state or territory only, and cannot be compared across states.",
+      "poa_code is text, so a leading zero is kept (0800). A postcode column read as a number has lost the zeros of the Northern Territory's postcodes; pad it back to four digits before joining.",
+      "17 areas have NULLs where ABS gave no score: 14 in every index, and 2624, 5160 and 6106 in irsd, irsad and ier. The 14 also have NULL state, crosses_state_border and caution, since ABS lists them with a population only. Count scored areas with irsd_score IS NOT NULL, not with a row count.",
+      "The 15 Postal Areas that cross a state or territory boundary have state Cross Border and no within-state rank, decile or percentile. Nor do the three Other Territories areas (2899 Norfolk Island, 6798 Christmas Island, 6799 Cocos (Keeling) Islands).",
+      "caution is ABS's flag that an area does not line up with the SA1s its score is built from, so the score takes in people who live outside it; each population_share_unscored column says how much of the area's population had no SA1 score for that index. Treat a flagged or thinly covered area's figures as rough.",
+      "The areas are the 2021 Postal Areas of abs/poa_2021, which gives each one's size and the states it lies in and joins on poa_code. SEIFA is released once per Census, so this table does not change until ABS publishes SEIFA 2026."
     ]
   },
   "bls.soc_2010_to_2018": {
@@ -929,6 +2248,609 @@
     "x-meridian-title-index": {
       "codeList": "bls/soc_2018"
     }
+  },
+  "census.acs_zcta": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.census.gov/",
+        "roles": [
+          "author"
+        ],
+        "title": "U.S. Census Bureau"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-22T13:48:54Z",
+    "description": "Headline figures of the Census Bureau's American Community Survey (ACS) for each 2020 ZIP Code Tabulation Area: one row per ZCTA the 2020 to 2024 5-year release tabulates, 33,772 in all, with its population, median age, households, median household income, per capita income, population below the poverty level, housing units and their tenure, median home value, median gross rent, and population aged 25 and over with a bachelor's degree or higher. The figures are estimates from a sample surveyed over the five years 2020 to 2024, not counts, and population, median age, households, the two income figures, housing units, median home value and median gross rent each carry Census's margin of error beside them. The poverty universe, the three tenure counts and the population aged 25 and over are given without theirs, which Census publishes in the source tables, and the two sums have none. They come from the first lines of eleven tables of the ACS 5-year table-based summary file (B01003, B01002, B11001, B19013, B19301, C17002, B25001, B25003, B25077, B25064 and B15003), read as bulk files. Dollar figures are in 2024 inflation-adjusted dollars. A ZCTA is the Census Bureau's approximation of the area a USPS ZIP Code delivers to, built from census blocks; it is not a ZIP Code. Not every ZIP Code has one, and the table uses no USPS data. It covers the 50 states, the District of Columbia and Puerto Rico. Source: U.S. Census Bureau, 2020-2024 American Community Survey 5-Year Estimates, a US Government work in the public domain; Meridian prepared this table from Census's files, and Census does not endorse it.",
+    "homepage": "https://meridian.online/datasets/census/acs_zcta",
+    "keywords": [
+      "demographics",
+      "geography",
+      "housing",
+      "income",
+      "postal code",
+      "US"
+    ],
+    "licenses": [
+      {
+        "name": "other-pd",
+        "path": "https://www.census.gov/about/policies/open-gov/open-data.html",
+        "title": "Public domain (U.S. Census Bureau)"
+      }
+    ],
+    "name": "acs_zcta",
+    "resources": [
+      {
+        "bytes": 1683830,
+        "format": "parquet",
+        "hash": "sha256:2da95ca66ef111ea06a695a21b987360bf46ceca6e5ebb293117cfebe868e669",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "acs_zcta",
+        "path": "https://openlake.meridian.online/census/acs_zcta.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 5,
+                "minLength": 5,
+                "pattern": "^[0-9]{5}$"
+              },
+              "description": "The ZCTA's five-digit code, the last five characters of Census's GEO_ID (860Z200US02138 gives 02138). Join a postcode column on this, and census/zcta_2020 on its zcta; it is text, so a leading zero is kept.",
+              "name": "zcta",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "geography.address.postal_code",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maximum": 99999.0
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Total population (table B01003, line 1). An estimate; 0 for a ZCTA where the survey found no residents. Never NULL.",
+              "name": "population",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Margin of error of population. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL for the 13 ZCTAs whose population Census calls controlled.",
+              "name": "population_moe",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Median age in years of the total population (table B01002, line 1), to one decimal place. NULL where Census could not compute it.",
+              "name": "median_age",
+              "type": "number",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Margin of error of median_age, in years. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where median_age is NULL.",
+              "name": "median_age_moe",
+              "type": "number",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Households (table B11001, line 1): occupied housing units, each counted as one household.",
+              "name": "households",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Margin of error of households. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value.",
+              "name": "households_moe",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Median household income in the past 12 months, in 2024 inflation-adjusted dollars (table B19013, line 1). 250001 means $250,000 or more and 2499 means less than $2,500. NULL where Census could not compute it.",
+              "name": "median_household_income",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Margin of error of median_household_income, in dollars. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where the median is NULL or is one of the two bounds.",
+              "name": "median_household_income_moe",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Per capita income in the past 12 months, in 2024 inflation-adjusted dollars (table B19301, line 1): total income divided by total population. NULL where Census could not compute it, and for the 469 ZCTAs the table leaves out.",
+              "name": "per_capita_income",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Margin of error of per_capita_income, in dollars. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where per_capita_income is NULL.",
+              "name": "per_capita_income_moe",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Population for whom poverty status is determined (table C17002, line 1), the denominator for a poverty rate. It leaves out people in institutions, military group quarters and college dormitories, and unrelated children under 15, so it is at most population.",
+              "name": "poverty_universe",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "People whose income in the past 12 months was below the poverty level: Meridian's sum of table C17002's lines 2 and 3, a ratio of income to poverty level under .50 and from .50 to .99. Not a figure Census publishes, so it has no margin of error. Divide by poverty_universe for a poverty rate.",
+              "name": "below_poverty",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Housing units, occupied or vacant (table B25001, line 1).",
+              "name": "housing_units",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Margin of error of housing_units. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value.",
+              "name": "housing_units_moe",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Occupied housing units (table B25003, line 1), the sum of owner_occupied and renter_occupied and the same figure as households.",
+              "name": "occupied_housing_units",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Occupied housing units lived in by their owner (table B25003, line 2).",
+              "name": "owner_occupied",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Occupied housing units that are rented (table B25003, line 3).",
+              "name": "renter_occupied",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Median value in dollars of owner-occupied housing units, as their owners estimate it (table B25077, line 1). 2000001 means $2,000,000 or more and 9999 means less than $10,000. NULL where Census could not compute it.",
+              "name": "median_home_value",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Margin of error of median_home_value, in dollars. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where the median is NULL or is one of the two bounds.",
+              "name": "median_home_value_moe",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Median gross rent in dollars a month, the contract rent plus the estimated cost of utilities and fuels, of renter-occupied housing units paying cash rent (table B25064, line 1). 3501 means $3,500 or more and 99 means less than $100. NULL where Census could not compute it.",
+              "name": "median_gross_rent",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Margin of error of median_gross_rent, in dollars. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where the median is NULL or is one of the two bounds.",
+              "name": "median_gross_rent_moe",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Population 25 years and over (table B15003, line 1), the denominator for educational attainment.",
+              "name": "population_25_plus",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "People 25 and over whose highest attainment is a bachelor's degree or more: Meridian's sum of table B15003's lines 22 to 25, a bachelor's, master's, professional school and doctorate degree. Not a figure Census publishes, so it has no margin of error. Divide by population_25_plus for a share.",
+              "name": "bachelors_or_higher",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 9,
+                "minLength": 9,
+                "pattern": "^[0-9]{4}-[0-9]{4}$"
+              },
+              "description": "The five years the ACS 5-year release covers, such as '2020-2024', read from the files' names. One value for every row. A later release replaces the rows, and this column says which release they are.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            }
+          ],
+          "foreignKeys": [
+            {
+              "fields": [
+                "zcta"
+              ],
+              "reference": {
+                "fields": [
+                  "zcta"
+                ],
+                "resource": "zcta_2020"
+              },
+              "x-package": "https://meridian.online/datasets/census/zcta_2020/datapackage.json"
+            }
+          ],
+          "primaryKey": [
+            "zcta"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+        "title": "American Community Survey summary file data, U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01003.dat",
+        "title": "ACS 5-year 2020 to 2024, table B01003 (total population), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01002.dat",
+        "title": "ACS 5-year 2020 to 2024, table B01002 (median age by sex), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b11001.dat",
+        "title": "ACS 5-year 2020 to 2024, table B11001 (household type), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19013.dat",
+        "title": "ACS 5-year 2020 to 2024, table B19013 (median household income), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19301.dat",
+        "title": "ACS 5-year 2020 to 2024, table B19301 (per capita income), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-c17002.dat",
+        "title": "ACS 5-year 2020 to 2024, table C17002 (ratio of income to poverty level), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25001.dat",
+        "title": "ACS 5-year 2020 to 2024, table B25001 (housing units), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25003.dat",
+        "title": "ACS 5-year 2020 to 2024, table B25003 (tenure), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat",
+        "title": "ACS 5-year 2020 to 2024, table B25077 (median value of owner-occupied units), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25064.dat",
+        "title": "ACS 5-year 2020 to 2024, table B25064 (median gross rent), U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b15003.dat",
+        "title": "ACS 5-year 2020 to 2024, table B15003 (educational attainment, population 25 and over), U.S. Census Bureau"
+      }
+    ],
+    "title": "American Community Survey by ZCTA, 2020 to 2024: population, income, housing and education",
+    "x-finetype-version": "0.6.71",
+    "x-meridian-notes": [
+      "zcta is text, so a leading zero is kept. Join a postcode column on it after padding the postcode to five digits, and join census/zcta_2020 on zcta for the area and the internal point. Every zcta here is in census/zcta_2020; 19 ZCTAs there have no row here: the 17 of the U.S. Virgin Islands, Guam, the Northern Mariana Islands and American Samoa, which the ACS does not survey, and 11717 and 11798 in New York.",
+      "A NULL estimate is one Census did not publish, most often because too few people or homes were sampled to compute it: 952 ZCTAs have no median_age, and 3,225 no median_household_income. per_capita_income is also NULL for the 469 ZCTAs its table leaves out. A population of 0 is a real estimate, not a missing one.",
+      "A column ending _moe is NULL where its estimate is NULL, where Census calls the estimate controlled, meaning it was set to an independent population estimate and has no sampling error to state (population_moe for 13 ZCTAs), and where a median lies beyond the end of the range Census reports.",
+      "A median beyond the end of Census's range is given as the end's figure with a NULL margin: median_household_income is 250001 for $250,000 or more and 2499 for less than $2,500, median_home_value 2000001 for $2,000,000 or more and 9999 for less than $10,000, and median_gross_rent 3501 for $3,500 or more and 99 for less than $100. Treat these as bounds, not amounts.",
+      "below_poverty and bachelors_or_higher are Meridian's sums of Census's lines, not figures Census publishes, so they carry no margin of error; a share is below_poverty over poverty_universe, or bachelors_or_higher over population_25_plus. Small ZCTAs have wide margins: compare population_moe with population before relying on a figure."
+    ]
   },
   "census.fips": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
@@ -2921,6 +4843,247 @@
       "from": "2021",
       "to": "2022"
     }
+  },
+  "census.zcta_2020": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.census.gov/",
+        "roles": [
+          "author"
+        ],
+        "title": "U.S. Census Bureau"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-22T13:48:54Z",
+    "description": "The Census Bureau's 2020 ZIP Code Tabulation Areas: one row per ZCTA, 33,791 in all, with its land and water area and the latitude and longitude of Census's internal point, from the 2026 Gazetteer's ZCTA file. A ZCTA is the Census Bureau's approximation of the area a USPS ZIP Code delivers to, built from census blocks; it is not a ZIP Code. Census builds each from the census blocks where a ZIP Code is the most common one among addresses, so a ZCTA's five digits are usually the ZIP Code most of its addresses carry, and a postcode column joins to zcta on those five digits. Not every ZIP Code has a ZCTA: a ZIP Code for post office boxes only, for one large-volume customer, or for an area with few addresses has none, and a ZIP Code the USPS has added or changed since 2020 is not reflected. The table uses no USPS data, and ZIP Code is a trademark of the United States Postal Service. It covers the 50 states, the District of Columbia, Puerto Rico and the Island Areas. Source: U.S. Census Bureau, 2026 Gazetteer Files, a US Government work in the public domain; Meridian prepared this table from Census's file, and Census does not endorse it.",
+    "homepage": "https://meridian.online/datasets/census/zcta_2020",
+    "keywords": [
+      "geography",
+      "postal code",
+      "reference",
+      "US"
+    ],
+    "licenses": [
+      {
+        "name": "other-pd",
+        "path": "https://www.census.gov/about/policies/open-gov/open-data.html",
+        "title": "Public domain (U.S. Census Bureau)"
+      }
+    ],
+    "name": "zcta_2020",
+    "resources": [
+      {
+        "bytes": 1029813,
+        "format": "parquet",
+        "hash": "sha256:22db3e4c1044cf5313e2ac5904a4e8326fd3395f31472e83803dc8b5503fd190",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "zcta_2020",
+        "path": "https://openlake.meridian.online/census/zcta_2020.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 5,
+                "minLength": 5,
+                "pattern": "^[0-9]{5}$"
+              },
+              "description": "The ZCTA's five-digit code (Census's GEOID), such as 02138. Join a postcode column on this; it is text, so a leading zero is kept. It is usually the ZIP Code most addresses in the area carry, but it is Census's code for an area, not a USPS ZIP Code.",
+              "name": "zcta",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "geography.address.postal_code",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maximum": 99999.0
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 14,
+                "minLength": 14,
+                "pattern": "^860Z200US[0-9]{5}$"
+              },
+              "description": "Census's full identifier for the ZCTA (GEOIDFQ): 860Z200US and the code, such as 860Z200US02138. 860 is Census's summary level for ZCTAs and Z2 marks the 2020 areas. Census's own data files, the ACS among them, carry it as GEO_ID.",
+              "name": "geoid",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Land area in square metres (Census's ALAND), a whole number. Never NULL; the smallest is 3,551 square metres.",
+              "name": "land_area_sq_m",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Water area in square metres (Census's AWATER), a whole number. 0 where the ZCTA holds no water.",
+              "name": "water_area_sq_m",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Land area in square miles (Census's ALAND_SQMI), to three decimal places as Census gives it.",
+              "name": "land_area_sq_mi",
+              "type": "number",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "Water area in square miles (Census's AWATER_SQMI), to three decimal places as Census gives it.",
+              "name": "water_area_sq_mi",
+              "type": "number",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              "description": "Latitude of Census's internal point for the ZCTA (INTPTLAT), in decimal degrees, north positive. The internal point lies inside the area, at or near its centre.",
+              "name": "latitude",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": "~f"
+              },
+              "x-finetype-label": "geography.coordinate.latitude",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?([0-8]?\\d(\\.\\d+)?|90(\\.0+)?)$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              "description": "Longitude of Census's internal point for the ZCTA (INTPTLONG), in decimal degrees, east positive, so every state's is negative and Guam's and the Northern Mariana Islands' are positive.",
+              "name": "longitude",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": "~f"
+              },
+              "x-finetype-label": "geography.coordinate.longitude",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 14,
+                "minLength": 14,
+                "pattern": "^[0-9]{4} Gazetteer$"
+              },
+              "description": "The Gazetteer vintage the rows came from, such as '2026 Gazetteer', read from the file's name. One value for every row. The ZCTAs themselves are the 2020 areas in every vintage.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "zcta"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html",
+        "title": "Gazetteer files, U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip",
+        "title": "2026 Gazetteer ZCTA file, U.S. Census Bureau"
+      }
+    ],
+    "title": "ZIP Code Tabulation Areas (ZCTAs), 2020: areas and internal points",
+    "x-finetype-version": "0.6.71",
+    "x-meridian-notes": [
+      "zcta is text, so a leading zero is kept: 00601 is in Puerto Rico and 02138 in Massachusetts. A postcode column read as a number has lost those zeros; pad it back to five digits before joining, and cut a ZIP+4 (02138-1234) to its first five.",
+      "A postcode with no row here is not necessarily wrong. ZIP Codes for post office boxes, single organisations and sparsely settled areas have no ZCTA, and the areas are those Census drew for the 2020 Census, so a ZIP Code the USPS created later has none either.",
+      "latitude and longitude are Census's internal point, a point inside the ZCTA at or near its centre, not the centre of its population. The areas are Census's own figures in square metres and in square miles; neither is computed here.",
+      "census/acs_zcta holds population, income, housing and education figures for the same ZCTAs and joins on zcta. census/zcta_2020_outlines holds the areas' outlines and joins on zcta."
+    ]
   },
   "census.zcta_2020_outlines": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
@@ -6002,6 +8165,1152 @@
       "The data is as of the date in its release column, the day of the last change OurAirports made to its files before Meridian read them. OurAirports' airport file changes nightly; Meridian refreshes this dataset fortnightly in place under one name."
     ]
   },
+  "mhclg.imd_england": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government",
+        "roles": [
+          "author"
+        ],
+        "title": "Ministry of Housing, Communities and Local Government"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-22T21:33:03Z",
+    "description": "The English Indices of Deprivation 2025, the official measure of relative deprivation for small areas in England, from the Ministry of Housing, Communities and Local Government (MHCLG): one row per 2021 Lower layer Super Output Area (LSOA), 33,755 in all, with the score, rank and decile of the Index of Multiple Deprivation, of its seven domains, of the two supplementary indices for children and older people, and of the six sub-domains, and the mid-2022 population figures MHCLG publishes for weighting. Rank 1 and decile 1 are the most deprived. The indices are relative: they order England's small areas against each other in this edition, they do not measure how deprived an area is or identify deprived people, and they are not comparable with the indices of Scotland, Wales or Northern Ireland or, rank for rank, with earlier English editions. lsoa_code matches lsoa21_code in ons/postcodes_gb, so a postcode in England can be given the deprivation of the area it falls in. LSOAs are the 2021 areas and local authority districts are on 2024 boundaries. Meridian prepared this table from File 7 of MHCLG's release; MHCLG does not endorse it. Source: Ministry of Housing, Communities and Local Government, English Indices of Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.",
+    "homepage": "https://meridian.online/datasets/mhclg/imd_england",
+    "keywords": [
+      "deprivation",
+      "geography",
+      "statistics",
+      "reference",
+      "UK"
+    ],
+    "licenses": [
+      {
+        "name": "OGL-UK-3.0",
+        "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "title": "Open Government Licence v3.0",
+        "x-attribution": "Source: Ministry of Housing, Communities and Local Government, English Indices of Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.",
+        "x-changes": "Meridian prepared this table from File 7 of MHCLG's release: the columns renamed, every row and value kept as published, a release column added, and the rows sorted by LSOA code."
+      }
+    ],
+    "name": "imd_england",
+    "resources": [
+      {
+        "bytes": 3219071,
+        "format": "parquet",
+        "hash": "sha256:525d03f83501cdbde0c0a8bc9611b9288cf71cb8f294555d38047eca06fd85ad",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "imd_england",
+        "path": "https://openlake.meridian.online/mhclg/imd_england.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 9,
+                "minLength": 9,
+                "pattern": "^E01[0-9]{6}$"
+              },
+              "description": "The code of the 2021 Lower layer Super Output Area (LSOA), the Office for National Statistics' small area of about 1,500 people: E01 and six digits (E01000001). Unique, and the column to join on: it matches lsoa21_code in ons/postcodes_gb, and the 2021 LSOA code in any other data. It does not match 2011 LSOA codes where an area was split or merged for 2021.",
+              "name": "lsoa_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "description": "The LSOA's name as MHCLG lists it: the name of its Middle layer Super Output Area and a letter (City of London 001A). The district in the name is the one the area was named under, which can differ from local_authority after a boundary change or where the district's name is written differently (Kingston upon Hull 025A is in Kingston upon Hull, City of).",
+              "name": "lsoa_name",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 9,
+                "minLength": 9,
+                "pattern": "^E0[6-9][0-9]{6}$"
+              },
+              "description": "The code of the local authority district the LSOA is in, on 2024 boundaries: E06 (unitary authority), E07 (non-metropolitan district), E08 (metropolitan district) or E09 (London borough) and six digits (E09000001).",
+              "name": "local_authority_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "description": "The name of that local authority district as MHCLG lists it (City of London; Kingston upon Hull, City of). One name for each local_authority_code.",
+              "name": "local_authority",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The Index of Multiple Deprivation (IMD) score: MHCLG's overall measure of relative deprivation, which combines the seven domains with these weights: Income 22.5%, Employment 22.5%, Education, Skills and Training 13.5%, Health Deprivation and Disability 13.5%, Crime 9.3%, Barriers to Housing and Services 9.3% and Living Environment 9.3%. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on imd_rank or imd_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "imd_score",
+              "type": "number",
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Index of Multiple Deprivation (IMD) among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than imd_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "imd_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Index of Multiple Deprivation (IMD), from imd_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "imd_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1,
+                "minimum": 0
+              },
+              "description": "The Income Deprivation Domain score: the proportion of the area's population experiencing deprivation relating to low income. It is a rate from 0 to 1, so 0.38 means 38%, and unlike most scores here it can be compared between areas on an absolute scale. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "income_score",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Income Deprivation Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than income_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "income_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Income Deprivation Domain, from income_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "income_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1,
+                "minimum": 0
+              },
+              "description": "The Employment Deprivation Domain score: the proportion of the area's working-age population (aged 18 to 66) involuntarily excluded from the labour market. It is a rate from 0 to 1, so 0.38 means 38%, and unlike most scores here it can be compared between areas on an absolute scale. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "employment_score",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.9791,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Employment Deprivation Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than employment_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "employment_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Employment Deprivation Domain, from employment_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "employment_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Education, Skills and Training Deprivation Domain score, which measures the lack of attainment and skills in the local population, combining the children_young_people and adult_skills sub-domains. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on education_rank or education_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "education_score",
+              "type": "number",
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Education, Skills and Training Deprivation Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than education_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "education_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Education, Skills and Training Deprivation Domain, from education_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "education_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Health Deprivation and Disability Domain score, which measures the risk of premature death and the impairment of quality of life through poor physical or mental health. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on health_rank or health_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "health_score",
+              "type": "number",
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Health Deprivation and Disability Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than health_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "health_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Health Deprivation and Disability Domain, from health_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "health_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Crime Domain score, which measures the risk of personal and material victimisation at local level. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on crime_rank or crime_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "crime_score",
+              "type": "number",
+              "x-finetype-confidence": 0.6911,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Crime Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than crime_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "crime_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Crime Domain, from crime_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "crime_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Barriers to Housing and Services Domain score, which measures the physical and financial accessibility of housing and local services, combining the geographical_barriers and wider_barriers sub-domains. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on housing_barriers_rank or housing_barriers_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "housing_barriers_score",
+              "type": "number",
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Barriers to Housing and Services Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than housing_barriers_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "housing_barriers_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Barriers to Housing and Services Domain, from housing_barriers_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "housing_barriers_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Living Environment Deprivation Domain score, which measures the quality of the local environment, combining the indoors and outdoors sub-domains. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on living_environment_rank or living_environment_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "living_environment_score",
+              "type": "number",
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Living Environment Deprivation Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than living_environment_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "living_environment_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Living Environment Deprivation Domain, from living_environment_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "living_environment_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1,
+                "minimum": 0
+              },
+              "description": "The Income Deprivation Affecting Children Index (IDACI) score: the proportion of all children aged 0 to 15 living in income deprived families. It is a supplementary index, a subset of the Income domain, and is not a further part of the IMD. It is a rate from 0 to 1, so 0.38 means 38%, and unlike most scores here it can be compared between areas on an absolute scale. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "idaci_score",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.9731,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Income Deprivation Affecting Children Index (IDACI) among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than idaci_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "idaci_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Income Deprivation Affecting Children Index (IDACI), from idaci_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "idaci_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1,
+                "minimum": 0
+              },
+              "description": "The Income Deprivation Affecting Older People Index (IDAOPI) score: the proportion of all those aged 60 or over who experience income deprivation. It is a supplementary index, a subset of the Income domain, and is not a further part of the IMD. It is a rate from 0 to 1, so 0.38 means 38%, and unlike most scores here it can be compared between areas on an absolute scale. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "idaopi_score",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.9829,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Income Deprivation Affecting Older People Index (IDAOPI) among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than idaopi_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "idaopi_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Income Deprivation Affecting Older People Index (IDAOPI), from idaopi_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "idaopi_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Children and Young People Sub-domain score, which measures the attainment of qualifications and associated measures among children and young people, one of the two sub-domains of the Education, Skills and Training domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on children_young_people_rank or children_young_people_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "children_young_people_score",
+              "type": "number",
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Children and Young People Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than children_young_people_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "children_young_people_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Children and Young People Sub-domain, from children_young_people_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "children_young_people_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Adult Skills Sub-domain score, which measures the lack of qualifications in the resident working-age adult population, one of the two sub-domains of the Education, Skills and Training domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on adult_skills_rank or adult_skills_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "adult_skills_score",
+              "type": "number",
+              "x-finetype-confidence": 0.9275,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Adult Skills Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than adult_skills_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "adult_skills_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Adult Skills Sub-domain, from adult_skills_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "adult_skills_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Geographical Barriers Sub-domain score, which measures how hard key local services and amenities are to reach, one of the two sub-domains of the Barriers to Housing and Services domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on geographical_barriers_rank or geographical_barriers_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "geographical_barriers_score",
+              "type": "number",
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Geographical Barriers Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than geographical_barriers_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "geographical_barriers_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Geographical Barriers Sub-domain, from geographical_barriers_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "geographical_barriers_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Wider Barriers Sub-domain score, which measures broader barriers to housing, such as affordability and overcrowding, one of the two sub-domains of the Barriers to Housing and Services domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on wider_barriers_rank or wider_barriers_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "wider_barriers_score",
+              "type": "number",
+              "x-finetype-confidence": 0.4896,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Wider Barriers Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than wider_barriers_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "wider_barriers_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Wider Barriers Sub-domain, from wider_barriers_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "wider_barriers_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Indoors Sub-domain score, which measures the quality of the home environment, one of the two sub-domains of the Living Environment domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on indoors_rank or indoors_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "indoors_score",
+              "type": "number",
+              "x-finetype-confidence": 0.948,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Indoors Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than indoors_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "indoors_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Indoors Sub-domain, from indoors_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "indoors_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "The Outdoors Sub-domain score, which measures the quality of the local neighbourhood environment, one of the two sub-domains of the Living Environment domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on outdoors_rank or outdoors_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it.",
+              "name": "outdoors_score",
+              "type": "number",
+              "x-finetype-confidence": 0.7515,
+              "x-finetype-display": {
+                "number": ","
+              },
+              "x-finetype-label": "representation.numeric.decimal_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 33755,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Outdoors Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than outdoors_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+              "name": "outdoors_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of England's LSOAs the area falls in on the Outdoors Sub-domain, from outdoors_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "outdoors_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "MHCLG's mid-2022 total population for the LSOA, the denominator it publishes for weighting the IMD, every domain but Employment, and the sub-domains when LSOAs are combined into a larger area. A count of people.",
+              "name": "population_total",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.6,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "MHCLG's mid-2022 population of dependent children aged 0 to 15 for the LSOA, the denominator it publishes for weighting IDACI when LSOAs are combined into a larger area. A count of people.",
+              "name": "population_children_0_15",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.994,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "MHCLG's mid-2022 population aged 60 and over for the LSOA, the denominator it publishes for weighting IDAOPI when LSOAs are combined into a larger area. A count of people.",
+              "name": "population_older_60_plus",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.9472,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "minimum": 0
+              },
+              "description": "MHCLG's mid-2022 working-age population, aged 18 to 66 for the LSOA, the denominator it publishes for weighting the Employment domain when LSOAs are combined into a larger area. A count of people.",
+              "name": "population_working_age_18_66",
+              "type": "integer",
+              "x-curated-constraints": [
+                "minimum"
+              ],
+              "x-finetype-confidence": 0.964,
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^[0-9]{4}$"
+              },
+              "description": "The edition of the English Indices of Deprivation the row is from, 2025, as text. One value for every row.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "lsoa_code"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025",
+        "title": "English indices of deprivation 2025 - Ministry of Housing, Communities and Local Government"
+      },
+      {
+        "path": "https://assets.publishing.service.gov.uk/media/691ded56d140bbbaa59a2a7d/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv",
+        "title": "File 7: All ranks, scores, deciles and population denominators for the Indices of Deprivation (File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv) - Ministry of Housing, Communities and Local Government"
+      }
+    ],
+    "title": "English Indices of Deprivation 2025, by LSOA",
+    "x-finetype-version": "0.6.71",
+    "x-meridian-notes": [
+      "Rank 1 and decile 1 are the most deprived, on every index. A rank runs from 1 to 33,755, the number of 2021 LSOAs in England, and a decile from 1 (the most deprived 10% of LSOAs) to 10 (the least deprived 10%). For most uses imd_rank or imd_decile is the column to take.",
+      "The indices are relative. They say which areas are more deprived than others in England, not how deprived an area is, and not everyone in a deprived area is deprived. Scores for the IMD, five of its domains and the sub-domains have no unit; use their ranks and deciles. Four scores are rates from 0 to 1 that can be compared directly: income_score, employment_score, idaci_score and idaopi_score.",
+      "Editions do not form a time series. The 2025 edition uses new data, methods and areas, so a rank here does not compare with a rank in the 2019 edition, and the indices do not compare with those of Scotland, Wales or Northern Ireland.",
+      "To attach deprivation to a postcode in England, join lsoa_code to lsoa21_code in ons.postcodes_gb. Postcodes in Scotland and Wales have no row here.",
+      "imd_rank is unique. On other indices a few LSOAs share a rank, so those rank columns are not keys.",
+      "To summarise a larger area, weight each LSOA by the population MHCLG gives for the index: population_working_age_18_66 for the Employment domain, population_children_0_15 for IDACI, population_older_60_plus for IDAOPI, and population_total for everything else."
+    ]
+  },
   "naturalearth.countries_10m": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
     "contributors": [
@@ -7237,6 +10546,574 @@
     ],
     "title": "States and provinces at 1:10m — Natural Earth",
     "x-finetype-version": "0.6.69"
+  },
+  "ons.postcodes_gb": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.ons.gov.uk",
+        "roles": [
+          "author"
+        ],
+        "title": "Office for National Statistics"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-22T21:37:18Z",
+    "description": "Every postcode of England, Scotland and Wales in the Office for National Statistics' ONS Postcode Directory, November 2026: one row per postcode, 2,655,278 in all, of which 1,749,386 are live and 905,892 terminated. Each row gives the postcode with and without its space, its outward code, when it was introduced and terminated, whether it is a large user's, its position (British National Grid easting and northing, latitude and longitude, and ONS's grade for how exact the position is), and the areas the position falls in: country, region (England only), local authority district, electoral ward, Westminster constituency, the 2021 Census Output Area, Lower layer and Middle layer Super Output Areas (Scotland's 2022 Output Area, Data Zone and Intermediate Zone), and the 2021 rural-urban class. Join a postcode column to postcode, or to postcode_compact when the other data has no space. Northern Ireland's postcodes (those starting BT) are not in the table, because ONS's licence leaves them out of the open grant; the Channel Islands' and the Isle of Man's (GY, JE and IM) are not in it either. Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Licensed under the Open Government Licence v3.0. Meridian prepared this table from ONS's files; ONS, Ordnance Survey and Royal Mail do not endorse it.",
+    "homepage": "https://meridian.online/datasets/ons/postcodes_gb",
+    "keywords": [
+      "geography",
+      "postcode",
+      "reference",
+      "UK"
+    ],
+    "licenses": [
+      {
+        "name": "OGL-UK-3.0",
+        "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "title": "Open Government Licence v3.0",
+        "x-attribution": "Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Licensed under the Open Government Licence v3.0.",
+        "x-changes": "Meridian left out every row for Northern Ireland (postcodes starting BT), the Channel Islands (GY, JE) and the Isle of Man (IM); carried 18 of ONS's 55 columns, leaving out the Output Area Classification and deprivation indicators, the seven- and eight-character forms of the postcode, the county, county electoral division and parish, the health, education, police, enterprise, travel-to-work, built-up area, national park, workplace zone and ITL geographies, the standard statistical and European electoral regions, and the 2001 and 2011 ward, census and rural-urban geographies; renamed the columns; wrote the two dates as YYYY-MM and the user type as a word; set ONS's pseudo codes and its values for a missing position to NULL; added the postcode without its space, the outward code, a live flag and a release column; added the names of the country, region and local authority district from ONS's lookups, in English only; and sorted the rows by postcode."
+      }
+    ],
+    "name": "postcodes_gb",
+    "resources": [
+      {
+        "bytes": 55437374,
+        "format": "parquet",
+        "hash": "sha256:c588495b8b2637b29adf1a85fe466a3945f265e2fd9f9cc33987f7d051ab98e3",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "postcodes_gb",
+        "path": "https://openlake.meridian.online/ons/postcodes_gb.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 8,
+                "minLength": 6,
+                "pattern": "^([A-Z]{1,2}[0-9][0-9A-Z]?|GIR|NPT) [0-9][A-Z]{2}$"
+              },
+              "description": "The postcode in upper case with one space before its last three characters (SW1A 1AA, M1 1AA), which is ONS's pcds form and the way a postcode is usually written. The key: one row per postcode. Two shapes fall outside the usual letters-then-digits outward code: GIR 0AA, the old Girobank postcode, and the terminated NPT postcodes of Newport.",
+              "name": "postcode",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "geography.address.postal_code",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maximum": 99999.0
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 7,
+                "minLength": 5,
+                "pattern": "^([A-Z]{1,2}[0-9][0-9A-Z]?|GIR|NPT)[0-9][A-Z]{2}$"
+              },
+              "description": "The postcode with no space (SW1A1AA), for joining data that stores it that way. Also unique.",
+              "name": "postcode_compact",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "geography.address.postal_code",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maximum": 99999.0
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 2,
+                "pattern": "^([A-Z]{1,2}[0-9][0-9A-Z]?|GIR|NPT)$"
+              },
+              "description": "The outward code, the part of the postcode before the space (SW1A, M1): the postcode district. Group by it for district-level work.",
+              "name": "outcode",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "true when the postcode is in use in this release (ONS gives no termination date), false when it has been terminated. 1,749,386 rows are live.",
+              "falseValues": [
+                "false",
+                "no",
+                "off",
+                "False",
+                "No",
+                "Off",
+                "FALSE",
+                "NO",
+                "OFF",
+                "disabled",
+                "Disabled",
+                "DISABLED",
+                "inactive",
+                "Inactive",
+                "INACTIVE"
+              ],
+              "name": "live",
+              "trueValues": [
+                "true",
+                "yes",
+                "on",
+                "True",
+                "Yes",
+                "On",
+                "TRUE",
+                "YES",
+                "ON",
+                "enabled",
+                "Enabled",
+                "ENABLED",
+                "active",
+                "Active",
+                "ACTIVE"
+              ],
+              "type": "boolean",
+              "x-finetype-confidence": 0.9441,
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 2,
+                "domain": [
+                  "false",
+                  "true"
+                ],
+                "open": true,
+                "rows": 2655278
+              },
+              "x-finetype-label": "representation.boolean.terms"
+            },
+            {
+              "description": "The month the postcode was introduced, as YYYY-MM (ONS's dointr). For a postcode that was terminated and brought back, the most recent introduction. The earliest is 1973-08, and 1,332,444 rows, half the table, carry 1980-01.",
+              "name": "date_introduced",
+              "type": "yearmonth",
+              "x-finetype-confidence": 0.981,
+              "x-finetype-display": {
+                "time": "%Y-%m"
+              },
+              "x-finetype-label": "datetime.date.year_month",
+              "x-finetype-unsupported-constraints": {
+                "maxLength": 7,
+                "minLength": 7,
+                "pattern": "^\\d{4}-\\d{2}$"
+              }
+            },
+            {
+              "description": "The month the postcode was terminated, as YYYY-MM (ONS's doterm); NULL for a live postcode.",
+              "name": "date_terminated",
+              "type": "yearmonth",
+              "x-finetype-confidence": 0.9894,
+              "x-finetype-display": {
+                "time": "%Y-%m"
+              },
+              "x-finetype-label": "datetime.date.year_month",
+              "x-finetype-unsupported-constraints": {
+                "maxLength": 7,
+                "minLength": 7,
+                "pattern": "^\\d{4}-\\d{2}$"
+              }
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "small",
+                  "large"
+                ]
+              },
+              "description": "'small' for an ordinary postcode shared by a group of addresses, 'large' for one Royal Mail gives to a single organisation that receives a lot of mail, or to a PO Box (ONS's usrtypind, 0 and 1).",
+              "name": "user_type",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 2,
+                "domain": [
+                  "large",
+                  "small"
+                ],
+                "open": true,
+                "rows": 2655278
+              },
+              "x-finetype-label": "representation.text.word",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "British National Grid easting of the postcode's position, in metres (ONS's east1m). Between 54,899 and 655,448 in this release. NULL when the postcode has no position.",
+              "name": "easting",
+              "type": "integer",
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "description": "British National Grid northing of the postcode's position, in metres (ONS's north1m, which is zero-padded text there and a whole number here). Between 8,132 and 1,213,658 in this release. NULL when the postcode has no position.",
+              "name": "northing",
+              "type": "integer",
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "enum": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  8,
+                  9
+                ]
+              },
+              "description": "ONS's grade for how exact the position is (gridind): 1 within the building of the matched address nearest the postcode's mean position; 2 the same, placed by eye on a map (Scotland only); 3 approximate to within 50 metres; 4 the mean of the postcode's matched addresses, not snapped to a building; 5 imputed by ONS from nearby postcodes; 6 the mean of the postcode sector (mainly PO Boxes); 8 a terminated postcode placed at ONS's last known grid reference for it; 9 no position, in which case easting, northing, latitude and longitude are NULL. ONS uses no 7.",
+              "name": "grid_quality",
+              "type": "integer",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              "description": "Latitude of the postcode's position in decimal degrees (WGS 84), which ONS computes from the easting and northing. Between 49.89 and 60.80 in this release. NULL when the postcode has no position.",
+              "name": "latitude",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": "~f"
+              },
+              "x-finetype-label": "geography.coordinate.latitude",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?([0-8]?\\d(\\.\\d+)?|90(\\.0+)?)$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              "description": "Longitude of the postcode's position in decimal degrees (WGS 84), negative west of Greenwich. Between -7.65 and 1.76 in this release. NULL when the postcode has no position.",
+              "name": "longitude",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": "~f"
+              },
+              "x-finetype-label": "geography.coordinate.longitude",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "E92000001",
+                  "S92000003",
+                  "W92000004"
+                ]
+              },
+              "description": "ONS's GSS code for the country: E92000001 England, S92000003 Scotland, W92000004 Wales. On every row.",
+              "name": "country_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "England",
+                  "Scotland",
+                  "Wales"
+                ],
+                "maxLength": 100,
+                "minLength": 2
+              },
+              "description": "The country's name: England, Scotland or Wales. On every row.",
+              "name": "country",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum",
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 3,
+                "domain": [
+                  "England",
+                  "Scotland",
+                  "Wales"
+                ],
+                "open": true,
+                "rows": 2655278
+              },
+              "x-finetype-label": "geography.location.country",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^E12[0-9]{6}$"
+              },
+              "description": "ONS's GSS code for the English region (E12000001 to E12000009; the former Government Office Regions). NULL for Scotland and Wales, which have no regions, and for a postcode with no position.",
+              "name": "region_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "North East",
+                  "North West",
+                  "Yorkshire and The Humber",
+                  "East Midlands",
+                  "West Midlands",
+                  "East of England",
+                  "London",
+                  "South East",
+                  "South West"
+                ]
+              },
+              "description": "The English region's name, from ONS's lookup: North East, North West, Yorkshire and The Humber, East Midlands, West Midlands, East of England, London, South East or South West. NULL wherever region_code is.",
+              "name": "region",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 0.6669999957084656,
+                "distinct": 9,
+                "domain": [
+                  "East Midlands",
+                  "East of England",
+                  "London",
+                  "North East",
+                  "North West",
+                  "South East",
+                  "South West",
+                  "West Midlands",
+                  "Yorkshire and The Humber"
+                ],
+                "open": true,
+                "rows": 2274657
+              },
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(E06|E07|E08|E09|S12|W06)[0-9]{6}$"
+              },
+              "description": "ONS's GSS code for the local authority district the position falls in, on 2026 boundaries (lad26cd): E06 a unitary authority, E07 a non-metropolitan district, E08 a metropolitan district, E09 a London borough, S12 a Scottish council area, W06 a Welsh unitary authority. NULL for a postcode with no position.",
+              "name": "local_authority_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 100,
+                "minLength": 2
+              },
+              "description": "The local authority district's name in English, from ONS's lookup (Westminster, City of Edinburgh, Cardiff). NULL wherever local_authority_code is.",
+              "name": "local_authority",
+              "type": "string",
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(E05|S13|W05)[0-9]{6}$"
+              },
+              "description": "ONS's GSS code for the electoral ward the position falls in, on 2026 boundaries (wd26cd): E05 in England, S13 in Scotland, W05 in Wales. NULL for a postcode with no position.",
+              "name": "ward_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(E14|S14|W07)[0-9]{6}$"
+              },
+              "description": "ONS's GSS code for the Westminster parliamentary constituency the position falls in, on the boundaries first used at the 2024 general election (pcon24cd): E14 in England, S14 in Scotland, W07 in Wales. NULL for a postcode with no position.",
+              "name": "constituency_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(E00|S00|W00)[0-9]{6}$"
+              },
+              "description": "The census Output Area the position falls in (oa21cd): a 2021 Census Output Area in England (E00) and Wales (W00), and a 2022 Census Output Area in Scotland (S00). The smallest census area. NULL for a postcode with no position.",
+              "name": "oa21_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(E01|S01|W01)[0-9]{6}$"
+              },
+              "description": "The 2021 Census Lower layer Super Output Area in England (E01) and Wales (W01), and the 2022 Data Zone in Scotland (S01) (lsoa21cd). For England's rows it joins mhclg.imd_england on lsoa_code. NULL for a postcode with no position.",
+              "name": "lsoa21_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(E02|S02|W02)[0-9]{6}$"
+              },
+              "description": "The 2021 Census Middle layer Super Output Area in England (E02) and Wales (W02), and the 2022 Intermediate Zone in Scotland (S02) (msoa21cd). NULL for a postcode with no position.",
+              "name": "msoa21_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "UN1",
+                  "UF1",
+                  "RLN1",
+                  "RLF1",
+                  "RSN1",
+                  "RSF1",
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ]
+              },
+              "description": "The rural-urban class of the postcode's Output Area (ruc21ind), which uses a different classification in each country group. England and Wales, the 2021 Rural Urban Classification: UN1 urban, nearer to a major town or city; UF1 urban, further from one; RLN1 larger rural, nearer; RLF1 larger rural, further; RSN1 smaller rural, nearer; RSF1 smaller rural, further. Scotland, the Scottish Government's six-fold Urban Rural Classification: 1 large urban area, 2 other urban area, 3 accessible small town, 4 remote small town, 5 accessible rural, 6 remote rural. Read it with country_code, and do not compare the two classifications directly. NULL for a postcode with no position.",
+              "name": "rural_urban_2021",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(January|February|March|April|May|June|July|August|September|October|November|December) [0-9]{4}$"
+              },
+              "description": "The release of the ONS Postcode Directory the table was built from, as a month and year (November 2026), read from the name of ONS's file. One value for every row. ONS issues the directory quarterly.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "postcode"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://geoportal.statistics.gov.uk/datasets/c30935856807445cb57da840abf54b29/about",
+        "title": "ONS Postcode Directory (November 2026), Office for National Statistics, Open Geography Portal"
+      },
+      {
+        "path": "https://www.arcgis.com/sharing/rest/content/items/c30935856807445cb57da840abf54b29/data",
+        "title": "ONS Postcode Directory (November 2026), ZIP file"
+      },
+      {
+        "path": "https://www.ons.gov.uk/methodology/geography/licences",
+        "title": "Licences, Office for National Statistics"
+      }
+    ],
+    "title": "Postcodes of England, Scotland and Wales (ONS Postcode Directory)",
+    "x-finetype-version": "0.6.71",
+    "x-meridian-notes": [
+      "Join on postcode when the other data writes a postcode with one space (SW1A 1AA), and on postcode_compact when it writes none (SW1A1AA). Upper-case the other column and trim it first. outcode is the part before the space, for work by postcode district.",
+      "Terminated postcodes are kept, since older extracts carry them: live is false and date_terminated gives the month. Royal Mail can reuse a terminated postcode, and ONS then keeps one row with its latest dates. Filter on live for current postcodes.",
+      "8,217 postcodes have no position: grid_quality is 9, the four position columns are NULL, and so is every area column but country_code and country. Nearly all of them (8,041) are large users' postcodes, and most (7,328) are terminated.",
+      "A large user's postcode (user_type = 'large') often sits at a Royal Mail sorting office or at the centre of its postcode sector, not at the addressee's premises, so check grid_quality before using a position for distance or mapping work. A terminated postcode keeps a position (for 225,688 of them ONS's last known one, grid_quality 8) and is placed in today's areas, not the areas of its day.",
+      "The area codes are ONS's nine-character GSS codes. local_authority_code and ward_code follow the boundaries in force in 2026, constituency_code the 2024 Westminster constituencies, and the three census columns the 2021 Census areas in England and Wales and the 2022 Census areas in Scotland. region_code and region are filled for England only.",
+      "lsoa21_code joins mhclg.imd_england on lsoa_code for England's rows, which gives each English postcode its deprivation ranks. Scotland's and Wales's rows have no match there.",
+      "Northern Ireland's postcodes are left out as whole rows. ONS's licence excludes Northern Ireland data, which it defines as postcodes starting BT, from the Open Government Licence, and a commercial user needs a licence from Land and Property Services. The Channel Islands' and the Isle of Man's postcodes are left out too: ONS states nothing about their terms, and its file gives them no position or area."
+    ]
   },
   "ons.soc_2010_to_2020": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",

@@ -12,8 +12,8 @@
 # refusal that needs a changed SEIFA workbook has a second fixture with the change made.
 #
 # The lake: every test gives emit_descriptors' and emit_seifa_poa_2021's files fixtures,
-# so no test reads the network: testdata/published/, a placeholder for each of these two
-# tables, which the lake does not hold yet, and a bundle of the lake's descriptors.
+# so no test reads the network: testdata/published/, the lake's copy of each of these two
+# tables' descriptors, and a bundle of the lake's descriptors.
 # finetype infers a descriptor from the rows it reads, so the tests that build the
 # tables run each describe and stamp step for real on the fixture's rows against
 # testdata/lake_descriptors_none.json, a lake holding no other table to disagree with;
