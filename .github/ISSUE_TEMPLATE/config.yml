@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Privacy, rights or legal notice
+    url: https://meridian.online/report
+    about: Don't open a public issue for these. The Report page gives the private address.
   - name: Email
     url: mailto:hello@meridian.online
-    about: Anything that doesn't fit an issue — privacy requests, partnerships, or just a question.
+    about: Anything that doesn't fit an issue — partnerships, or just a question.
