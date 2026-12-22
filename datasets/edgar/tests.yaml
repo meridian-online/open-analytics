@@ -15,18 +15,17 @@
 # network: testdata/lake_descriptors.json, the shared copy of
 # scripts/testdata/lake_descriptors.json, and testdata/published/, this table's
 # descriptor from it. finetype infers a descriptor from the rows it reads, and on the
-# fixture's 13 rows it can label columns differently from the full table, so the first
-# test fixtures stamp_descriptor's outputs to testdata/described.json (the lake's own
-# descriptor of this table), and the last fixtures `describe` with it, so the stamp and
-# every check before publish run for real.
+# fixture's 13 rows it can label columns differently from the full table. So the first two
+# tests let `describe` run on the fixture and give the lake no other table to disagree
+# with (testdata/lake_descriptors_none.json), and the last fixtures `describe` with
+# testdata/described.json (the lake's own descriptor of this table) against the whole
+# lake. The stamp and every check before publish run for real in both.
 
 - name: the fixture builds the table
   risk: a ticker table published with rows lost or repeated, a column renamed, moved or retyped, or the SEC's values changed
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.company_tickers_exchange.datapackage.json: testdata/published/sec.company_tickers_exchange.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/edgar.parquet: testdata/described.json
     fetch_edgar: testdata/edgar.json
   checks:
     # One row per (cik, ticker), every row of the fixture.
@@ -81,10 +80,8 @@
 - name: a CIK that is not a number is refused
   risk: a malformed CIK from the SEC publishes, or turns the column to text
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.company_tickers_exchange.datapackage.json: testdata/published/sec.company_tickers_exchange.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/edgar.parquet: testdata/described.json
     fetch_edgar: testdata/edgar_cik_text.json
   expect:
     fails_with: "Could not convert string 'CIK0000320193' to INT64"

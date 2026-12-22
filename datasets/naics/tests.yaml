@@ -20,14 +20,15 @@
 #
 # The shared code-list checks in ../../contracts/code_list/ run natively as `check:`
 # steps on every test; each rule's own refusal is proven in contracts/tests.yaml.
+#
+# The first test lets `describe` run on the fixture instead, against a lake holding no other
+# table to disagree with (testdata/lake_descriptors_none.json).
 
 - name: the fixture builds the code list
   risk: a code list published with a subsector under no sector, a broken ladder, or Census's text changed
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/census.naics_2022.datapackage.json: testdata/published/census.naics_2022.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/naics.parquet: testdata/described.json
     fetch_naics: testdata/naics_descriptions.xlsx
   checks:
     # Every row, at its level and depth.

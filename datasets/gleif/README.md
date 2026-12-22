@@ -31,7 +31,7 @@ freshness lever. The step DAG:
    `lei` column (about 5.6 MB against 55.9 MB, at the cost of a file about 16% larger
    and no row-group pruning on `country`).
 4. **search** (`models/search.sql`) and **export_search** — build the search index the website's typeahead reads: one row per word token of each entity's legal name and city, with the entity's identity columns, written sorted by token in 20,000-row groups so a prefix scan reads about one group.
-5. **check before publishing** — `validate` (`finetype_validate@1`) holds the staged Parquet to the drift contract in `schema.finetype.json`; `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
+5. **check before publishing** — `validate` (`finetype_validate@1`) holds the published Parquet, once stamped, to the drift contract in `schema.finetype.json`; `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 6. **publish** — upsert `gleif.lei` into the open lake on `lei`, with its descriptor in the lake's `meta` schema, the readable copy at `gleif/lei.parquet` and the search index at `gleif/lei/search.parquet` (see *Publish*).
 
 Produces `build/gleif.parquet` and its search index, `build/gleif_search.parquet`.
@@ -66,9 +66,9 @@ All 26 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 4 | `package` | `sql: models/package.sql` |
 | 5 | `export_gleif` | `op: parquet_export@1` |
 | 6 | `describe` | `op: datapackage_describe@1` |
-| 7 | `validate` | `op: finetype_validate@1` |
-| 8 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 9 | `stamp_descriptor` | `op: parquet_export@1` |
+| 7 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 8 | `stamp_descriptor` | `op: parquet_export@1` |
+| 9 | `validate` | `op: finetype_validate@1` |
 | 10 | `search` | `sql: models/search.sql` |
 | 11 | `export_search` | `op: parquet_export@1` |
 | 12 | `validate_descriptor` | `op: frictionless_validate@1` |

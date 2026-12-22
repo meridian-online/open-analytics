@@ -26,8 +26,8 @@ A map fills a choropleth below the first level from either table with no spatial
 4. **divisions** (`models/divisions.sql`): build one table per level, with each division's country file's source, licence and year.
 5. **export**: write each table's zstd Parquet to `build/stage/`, ordered by `shape_id`.
 6. **describe**: emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
-7. **validate**: gate each Parquet against its `<table>.schema.finetype.json`.
-8. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+7. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+8. **validate**: gate each published Parquet against its `<table>.schema.finetype.json`.
 9. **check before publishing**: the `emit_*` steps read each table's published descriptor from the open lake, `validate_descriptor_*` holds each built descriptor to the Frictionless reference implementation, the shared `check:` steps under `contracts/licence/` hold each to the licence and licence-notice rules, `check_row_licences` holds each descriptor's licences to the licences its rows are under, and the label-agreement steps hold each to strict label agreement against the lake's descriptors and `datasets/label-agreement.json`. A failing check stops the run before publish.
 10. **publish** (`ducklake_write`): write the two tables into the open lake as one snapshot, with a readable Parquet copy of each at `geoboundaries/<table>.parquet`.
 
@@ -81,12 +81,12 @@ All 31 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 6 | `export_adm3_simplified` | `op: parquet_export@1` |
 | 7 | `describe_adm2_simplified` | `op: datapackage_describe@1` |
 | 8 | `describe_adm3_simplified` | `op: datapackage_describe@1` |
-| 9 | `validate_adm2_simplified` | `op: finetype_validate@1` |
-| 10 | `validate_adm3_simplified` | `op: finetype_validate@1` |
-| 11 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 12 | `emit_adm3_simplified` | `op: lake_descriptor@1` |
-| 13 | `stamp_adm2_simplified` | `op: parquet_export@1` |
-| 14 | `stamp_adm3_simplified` | `op: parquet_export@1` |
+| 9 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 10 | `emit_adm3_simplified` | `op: lake_descriptor@1` |
+| 11 | `stamp_adm2_simplified` | `op: parquet_export@1` |
+| 12 | `stamp_adm3_simplified` | `op: parquet_export@1` |
+| 13 | `validate_adm2_simplified` | `op: finetype_validate@1` |
+| 14 | `validate_adm3_simplified` | `op: finetype_validate@1` |
 | 15 | `validate_descriptor_adm2_simplified` | `op: frictionless_validate@1` |
 | 16 | `validate_descriptor_adm3_simplified` | `op: frictionless_validate@1` |
 | 17 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |

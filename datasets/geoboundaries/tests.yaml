@@ -8,19 +8,15 @@
 # at least one under every licence each table publishes. The fetch script itself is not
 # run: it reads the network. The refusals break those two files.
 #
-# The stamp steps' outputs are fixtured with the descriptors a full build's describe
-# steps wrote, so each describe runs for real on the fixture's rows and the licence and
-# label checks read the full descriptors; the last test fixtures the describe steps
-# instead, so the stamps run for real.
+# Each describe runs for real on the fixture's rows, and so do the stamps and every check
+# after them, against a lake holding no other table (testdata/lake_descriptors_none.json);
+# the last test fixtures the describe steps with the descriptors a full build's wrote and
+# holds them to the whole lake.
 
 - name: the fixture keys every division and keeps its country's source and licence
   risk: geoBoundaries' divisions publish with a broken key, a share-alike country, a licence the descriptor carries no notice for, a malformed ISO code or a URL that is not one
   fixtures: &fixtures
-    build/adm2_simplified.datapackage.json: testdata/adm2_simplified.described.json
-    build/adm2_simplified.parquet: testdata/adm2_simplified.described.json
-    build/adm3_simplified.datapackage.json: testdata/adm3_simplified.described.json
-    build/adm3_simplified.parquet: testdata/adm3_simplified.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/geoboundaries.adm2_simplified.datapackage.json: testdata/published/geoboundaries.adm2_simplified.datapackage.json
     build/published/geoboundaries.adm3_simplified.datapackage.json: testdata/published/geoboundaries.adm3_simplified.datapackage.json
     fetch_manifest: testdata/files.json

@@ -1,7 +1,7 @@
 -- Measure coverage of the declared NAICS join on commodity rows against census/naics_2022.
 WITH commodities AS (
   SELECT naics
-  FROM read_parquet('build/stage/schedule_b.parquet')
+  FROM read_parquet('build/schedule_b.parquet')
   WHERE level = 'commodity'
 ),
 naics_codes AS (

@@ -18,14 +18,15 @@
 # country), so tests fixture `describe: testdata/described.json` (the lake's own descriptor
 # of this table), and `validate_descriptor`, `check_licence_*` and
 # `check_label_agreement_*` run for real on every pass case.
+#
+# The first test lets `describe` run on the fixture instead, against a lake holding no other
+# table to disagree with (testdata/lake_descriptors_none.json).
 
 - name: the fixture builds the index
   risk: an index published with cross-references as entries, codes that miss census/naics_2022, or Census's text changed
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/census.naics_2022_titles.datapackage.json: testdata/published/census.naics_2022_titles.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/naics_2022_titles.parquet: testdata/described.json
     fetch_index: testdata/naics_index.xlsx
     fetch_naics: testdata/naics_descriptions.xlsx
   checks:

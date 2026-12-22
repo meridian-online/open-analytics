@@ -2,9 +2,9 @@
 -- for, for every licence its rows are under, and names no licence no row is under. CC BY
 -- 4.0 is always named, for geoBoundaries' own work, which it releases under CC BY 4.0.
 WITH rows_in AS (
-  SELECT DISTINCT 'adm2_simplified' AS table_name, licence FROM adm2_simplified_out
+  SELECT DISTINCT 'adm2_simplified' AS table_name, licence FROM read_parquet('build/adm2_simplified.parquet')
   UNION
-  SELECT DISTINCT 'adm3_simplified', licence FROM adm3_simplified_out
+  SELECT DISTINCT 'adm3_simplified', licence FROM read_parquet('build/adm3_simplified.parquet')
   UNION
   SELECT 'adm2_simplified', 'CC-BY-4.0'
   UNION

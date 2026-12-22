@@ -53,11 +53,11 @@ All 44 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 22 | `export_edgar_gleif` | `op: parquet_export@1` |
 | 23 | `describe` | `op: datapackage_describe@1` |
 | 24 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 25 | `measure_joins` | `measure: measures/joins.sql` |
-| 26 | `check_join_edgar` | `check: checks/join_edgar.sql` |
-| 27 | `check_join_gleif` | `check: checks/join_gleif.sql` |
-| 28 | `validate` | `op: finetype_validate@1` |
-| 29 | `stamp_descriptor` | `op: parquet_export@1` |
+| 25 | `stamp_descriptor` | `op: parquet_export@1` |
+| 26 | `measure_joins` | `measure: measures/joins.sql` |
+| 27 | `check_join_edgar` | `check: checks/join_edgar.sql` |
+| 28 | `check_join_gleif` | `check: checks/join_gleif.sql` |
+| 29 | `validate` | `op: finetype_validate@1` |
 | 30 | `validate_descriptor` | `op: frictionless_validate@1` |
 | 31 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
 | 32 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
@@ -143,14 +143,7 @@ What those steps do, in phases:
    the bytes reproducible.
 7. **describe** — emit the descriptor, `build/stage/described.json`, from the built
    Parquet (see Boundaries).
-8. **measure and check joins** — `measure_joins` (`measures/joins.sql`) records the row
-   and matched counts for both declared `x-joins` (`edgar` CIKs and `gleif` LEIs) in the
-   Run record alongside the input asset hashes, and `check_join_edgar` /
-   `check_join_gleif` (`checks/join_edgar.sql`, `checks/join_gleif.sql`) fail the Run if
-   either join stops matching rows.
-9. **validate** — gate the built Parquet against `schema.finetype.json` (check-only; it
-   writes nothing and moves no row).
-10. **stamp the descriptor into the Parquet** — export the table a second time, with
+8. **stamp the descriptor into the Parquet** — export the table a second time, with
     the finished descriptor in the footer, so the object answers for itself from its URL
     alone, and write both published files: `build/edgar_gleif.parquet` and
     `build/datapackage.json`, the latter carrying the written file's `bytes`/`hash`.
@@ -174,6 +167,13 @@ What those steps do, in phases:
     means *when the published file was created*: a stamp that writes the object the lake
     already serves keeps the lake's `created`, and one that rewrites the file, even for a
     descriptor-only change, takes a new one. `scripts/test_manifest_one_writer.py` holds the manifest to one writer per file.
+9. **measure and check joins** — `measure_joins` (`measures/joins.sql`) records the row
+   and matched counts for both declared `x-joins` (`edgar` CIKs and `gleif` LEIs) in the
+   Run record alongside the input asset hashes, and `check_join_edgar` /
+   `check_join_gleif` (`checks/join_edgar.sql`, `checks/join_gleif.sql`) fail the Run if
+   either join stops matching rows.
+10. **validate** — gate the published Parquet against `schema.finetype.json` (check-only; it
+   writes nothing and moves no row).
 11. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 12. **publish** — upsert `library.edgar_lei` into the open lake on (`key_type`, `key`, `lei`), with its descriptor in the lake's `meta` schema and the readable copy at `library/edgar_lei.parquet` (see *Publish*).
 

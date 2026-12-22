@@ -20,10 +20,10 @@ Schedule B, the U.S. Census Bureau's classification of exported goods: every ten
 6. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
 7. **export** — write the unstamped zstd Parquet to `build/stage/`, ordered by `code`.
 8. **describe** — emit the staged descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-9. **measure_naics_join** / **check_naics_join** — measure the NAICS join against the fetched `census/naics_2022` snapshot (recorded in the Run record alongside the input asset hashes) and fail the Run if no commodity line matches.
-10. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the Parquet to the shared code-list contract: the core columns, a parent one level up for every row, `depth` as the level's position.
-11. **validate** — gate the Parquet against `schema.finetype.json`.
-12. **stamp_descriptor** — write the finished descriptor into the Parquet's footer, and write the published `build/schedule_b.parquet` and `build/datapackage.json`. It is the only writer of both.
+9. **stamp_descriptor** — write the finished descriptor into the Parquet's footer, and write the published `build/schedule_b.parquet` and `build/datapackage.json`. It is the only writer of both.
+10. **measure_naics_join** / **check_naics_join** — measure the NAICS join against the fetched `census/naics_2022` snapshot (recorded in the Run record alongside the input asset hashes) and fail the Run if no commodity line matches.
+11. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the published Parquet to the shared code-list contract: the core columns, a parent one level up for every row, `depth` as the level's position.
+12. **validate** — gate the published Parquet against `schema.finetype.json`.
 13. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 14. **publish** — upsert `census.schedule_b` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `census/schedule_b.parquet` (see *Publish*).
 
@@ -98,21 +98,21 @@ All 44 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 12 | `export_schedule_b` | `op: parquet_export@1` |
 | 13 | `describe` | `op: datapackage_describe@1` |
 | 14 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 15 | `measure_naics_join` | `measure: measures/naics_join.sql` |
-| 16 | `check_naics_join` | `check: checks/naics_join.sql` |
-| 17 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 18 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
-| 19 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
-| 20 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
-| 21 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
-| 22 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
-| 23 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
-| 24 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
-| 25 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
-| 26 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
-| 27 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
-| 28 | `validate` | `op: finetype_validate@1` |
-| 29 | `stamp_descriptor` | `op: parquet_export@1` |
+| 15 | `stamp_descriptor` | `op: parquet_export@1` |
+| 16 | `measure_naics_join` | `measure: measures/naics_join.sql` |
+| 17 | `check_naics_join` | `check: checks/naics_join.sql` |
+| 18 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 19 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 20 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 21 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 22 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 23 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 24 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 25 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 26 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 27 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 28 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 29 | `validate` | `op: finetype_validate@1` |
 | 30 | `validate_descriptor` | `op: frictionless_validate@1` |
 | 31 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
 | 32 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |

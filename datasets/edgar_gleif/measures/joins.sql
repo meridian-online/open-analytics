@@ -1,8 +1,8 @@
 -- Measure coverage of the two declared x-joins (edgar CIKs and GLEIF LEIs)
--- against the staged build and the fetched upstream snapshots.
+-- against the built file and the fetched upstream snapshots.
 WITH edges AS (
   SELECT key_type, key, lei
-  FROM read_parquet('build/stage/edgar_gleif.parquet')
+  FROM read_parquet('build/edgar_gleif.parquet')
 ),
 edgar_ciks AS (
   SELECT DISTINCT CAST(cik AS VARCHAR) AS cik

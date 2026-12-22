@@ -18,9 +18,9 @@ UNECE's UN/LOCODE, the United Nations Code for Trade and Transport Locations (UN
 4. **package** (`models/package.sql`) — add the search `corpus`, hand off the terminal table.
 5. **export** — write the zstd Parquet to `build/stage/`, ordered by `code`.
 6. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-7. **check_code_list_*** — hold the Parquet to the shared code-list contract (`../../contracts/code_list/*.sql`, see `docs/code-lists.md`).
-8. **validate** — gate the Parquet against `schema.finetype.json`.
-9. **stamp_descriptor** — write the published `build/unlocode.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+7. **stamp_descriptor** — write the published `build/unlocode.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+8. **check_code_list_*** — hold the published Parquet to the shared code-list contract (`../../contracts/code_list/*.sql`, see `docs/code-lists.md`).
+9. **validate** — gate the published Parquet against `schema.finetype.json`.
 10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence and licence-notice rules and strict label agreement against the lake bundle. A failing check stops the run before publish.
 11. **publish** — upsert `unece.unlocode` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `unece/unlocode.parquet` (see *Publish*).
 
@@ -38,20 +38,20 @@ All 33 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 4 | `package` | `sql: models/package.sql` |
 | 5 | `export_unlocode` | `op: parquet_export@1` |
 | 6 | `describe` | `op: datapackage_describe@1` |
-| 7 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 8 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
-| 9 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
-| 10 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
-| 11 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
-| 12 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
-| 13 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
-| 14 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
-| 15 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
-| 16 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
-| 17 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
-| 18 | `validate` | `op: finetype_validate@1` |
-| 19 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 20 | `stamp_descriptor` | `op: parquet_export@1` |
+| 7 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 8 | `stamp_descriptor` | `op: parquet_export@1` |
+| 9 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 10 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 11 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 12 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 13 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 14 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 15 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 16 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 17 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 18 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 19 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 20 | `validate` | `op: finetype_validate@1` |
 | 21 | `validate_descriptor` | `op: frictionless_validate@1` |
 | 22 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
 | 23 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
