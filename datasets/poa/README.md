@@ -41,7 +41,7 @@ Both workbooks are fixed releases at fixed addresses on abs.gov.au.
 
 The Postal Areas are the 2021 ones and not the 2026 ones ABS has since published under ASGS Edition 4, because SEIFA 2021 and the 2021 Census are published on the 2021 areas. Taking the 2026 areas would be a new pair of tables, not a refresh of these: a Postal Area's code can mean a different area in another edition.
 
-The Protocol uses no Australia Post data. ABS's centroids and outlines are not carried, since they need its 56 MB boundary file; either can be added later without changing a column.
+The Protocol uses no Australia Post data. The areas' outlines and centroids are in a table of their own, [`abs/poa_2021_outlines`](../poa_2021_outlines), built from ABS's boundary file.
 
 ## What a row is
 

@@ -1,6 +1,6 @@
 # Postcode reference data: what is hosted, what is left out and why
 
-Six tables an analyst can join a postcode column to: where the postcode is, and what kind of area it is. They come from national statistical agencies, which publish postcode geography openly because the postal operators' own files are not open. Each Protocol's README says how its table is built and what its load refuses; this page records the choices that span them.
+Eight tables an analyst can join a postcode column to: where the postcode is, its outline, and what kind of area it is. They come from national statistical agencies, which publish postcode geography openly because the postal operators' own files are not open. Each Protocol's README says how its table is built and what its load refuses; this page records the choices that span them.
 
 | Address | Rows | Key | Source | Licence | Protocol |
 |---|---|---|---|---|---|
@@ -10,6 +10,8 @@ Six tables an analyst can join a postcode column to: where the postcode is, and 
 | `mhclg/imd_england` | 33,755 | `lsoa_code` | English Indices of Deprivation 2025, File 7 | `OGL-UK-3.0` | `datasets/imd_england` |
 | `abs/poa_2021` | 2,641 | `poa_code` | ABS ASGS Edition 3, Postal Areas allocation file | `CC-BY-4.0` | `datasets/poa` |
 | `abs/seifa_poa_2021` | 2,641 | `poa_code` | ABS SEIFA 2021, Postal Area indexes | `CC-BY-4.0` | `datasets/poa` |
+| `census/zcta_2020_outlines` | 33,791 | `zcta` | Census Bureau 2020 cartographic boundary file, 1:500,000 | `other-pd` | `datasets/zcta_2020_outlines` |
+| `abs/poa_2021_outlines` | 2,641 | `poa_code` | ABS ASGS Edition 3, Postal Areas boundary file | `CC-BY-4.0` | `datasets/poa_2021_outlines` |
 
 Every licence was read at its issuer on 2026-12-22, before a table was designed. [`licence-notices.md`](licence-notices.md) holds each source's notice lines.
 
@@ -17,6 +19,7 @@ Every licence was read at its issuer on 2026-12-22, before a table was designed.
 
 - `census/acs_zcta.zcta` joins `census/zcta_2020.zcta`, declared as a foreign key and checked in the run.
 - `abs/seifa_poa_2021.poa_code` joins `abs/poa_2021.poa_code`. The two hold the same 2,641 codes and the run fails if they differ.
+- `census/zcta_2020_outlines.zcta` joins `census/zcta_2020.zcta`, and `abs/poa_2021_outlines.poa_code` joins `abs/poa_2021.poa_code`, each one to one. The outlines are built by Protocols of their own, so no run checks this: the codes were compared at the sources on 2026-12-22, and both editions are fixed.
 - `ons/postcodes_gb.lsoa21_code` joins `mhclg/imd_england.lsoa_code` for England's rows. The descriptor says so in prose and declares no foreign key, since Scotland's and Wales's rows have no match there.
 
 ## What is left out
@@ -26,7 +29,7 @@ Every licence was read at its issuer on 2026-12-22, before a table was designed.
 - **The Output Area Classification columns** of the Postcode Directory, which a third party produces and whose licence was not read.
 - **Canada's forward sortation areas.** Not built. Statistics Canada's Open Licence allows commercial reuse, but its table of population and dwelling counts by forward sortation area (98-10-0019-01) is marked "This data includes information copied with permission from Canada Post Corporation", and Statistics Canada's licence FAQ excludes third-party material and "postal products" from the licence without saying whether that table is one. It stays out until Statistics Canada says it may be redistributed and with which notices.
 - **Postal operators' data**: USPS ZIP Codes, Royal Mail's PAF, Australia Post's postcodes and Canada Post's postal codes. "ZIP Code" is a USPS trademark; the US tables are named for ZCTAs and say a ZCTA is not a ZIP Code.
-- **Outlines.** No polygons for ZCTAs or Postal Areas, and no centroid for a Postal Area, which needs the ABS's 56 MB boundary file. Both can be added without changing a column.
+- **Outlines for British postcodes.** `ons/postcodes_gb` gives each postcode a position and no polygon.
 - **Scotland's and Wales's deprivation indices.** England's only; the three are separate indices and do not rank against each other.
 
 ## Decisions
@@ -41,3 +44,8 @@ Every licence was read at its issuer on 2026-12-22, before a table was designed.
 - **A Postal Area's `state` is the one holding most of its Mesh Blocks**, with summed area as the tie-break. Of the 15 areas that cross a border, every one then takes the state its postcode belongs to. By area, four (2611, 2618, 4377 and 4383) would be assigned to New South Wales, where they have fewer Mesh Blocks over more land.
 - **The postcode table's drift contract holds enums and lengths, not patterns.** The validator recompiles a pattern for every value, which did not finish on 2.6 million rows. Shapes are held by the load and by `describe` against the overrides.
 - **Coordinate bounds are the label's own**, -90 to 90 and -180 to 180, on every table. Great Britain's narrower range is held in the postcode load, so tables under one label declare one range.
+- **Outlines are tables of their own.** `zcta_2020` is a file of about a megabyte and its outlines are 38 MB; a reader after an area's size or position should not meet them, and the outlines need no republish when a new Gazetteer arrives.
+- **Outlines are GeoJSON text**, as in `naturalearth` and `geoboundaries`, so a reader needs no spatial extension to draw one. They are the publisher's shapes, not simplified, repaired or moved to another datum.
+- **Census's 1:500,000 file, not its detailed TIGER/Line one.** Census generalised it for maps. It says not to use it for area, for geocoding or for precise relationships between areas, and the descriptor repeats that. For 48 ZCTAs, Census's own internal point falls just outside the generalised outline.
+- **ABS's outlines are at full detail**, since ABS publishes no generalised Postal Areas: 51 MB as Parquet, and 5.5 million characters for the longest.
+- **A Postal Area's centroid is computed here**, since ABS publishes none, in the equal-area projection ABS measures areas in (EPSG:3577). Averaging degrees instead moves it by up to 2.5 km. For 92 areas the centroid falls outside the outline; they take a point inside it, and `point_is_centroid` is false.

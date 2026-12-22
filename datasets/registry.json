@@ -512,6 +512,26 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/postcodes_gb/arcform.yaml"
+    },
+    {
+      "uid": "be7a7ecc-4a4e-4665-a140-e82b6877814b",
+      "schema": "census",
+      "name": "zcta_2020_outlines",
+      "title": "ZIP Code Tabulation Areas (ZCTAs), 2020: outlines, U.S. Census Bureau",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/zcta_2020_outlines/arcform.yaml"
+    },
+    {
+      "uid": "19896b28-3902-46d0-9567-0d1516249cce",
+      "schema": "abs",
+      "name": "poa_2021_outlines",
+      "title": "Australian Postal Areas (POA), 2021: outlines and centroids, ABS",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/poa_2021_outlines/arcform.yaml"
     }
   ]
 }

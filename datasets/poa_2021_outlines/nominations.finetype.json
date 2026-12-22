@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "resources": {
+    "poa_2021_outlines": {
+      "poa_code": {
+        "label": "geography.address.postal_code",
+        "why": "The four-digit Postal Area code, such as 2000 or 0800: the key a postcode column joins on. Nominated so the label does not move with the sample, and so it agrees with abs/poa_2021's poa_code."
+      },
+      "latitude": {
+        "label": "geography.coordinate.latitude",
+        "why": "Latitude of the area's point in decimal degrees. Nominated with longitude so the pair cannot come apart."
+      },
+      "longitude": {
+        "label": "geography.coordinate.longitude",
+        "why": "Longitude of the area's point in decimal degrees. Nominated with latitude so the pair cannot come apart."
+      },
+      "point_is_centroid": {
+        "label": "representation.boolean.terms",
+        "why": "True or false. Nominated so the label does not move with the sample."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The ASGS edition, stored as text and labelled as abs/poa_2021's release is: the value names an edition, not a point in time."
+      },
+      "geom": {
+        "label": "container.object.json",
+        "why": "The outline as GeoJSON text, labelled as the outline columns of naturalearth's and geoboundaries' tables are. Nominated so the label does not move with the sample."
+      }
+    }
+  }
+}

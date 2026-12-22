@@ -1,0 +1,106 @@
+# The abs/poa_2021_outlines Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# outlines.zip holds four Postal Areas of ABS's file and its three special purpose codes
+# (testdata/README.md), and each refusal has a zip with one change.
+# Every test gives emit_descriptors' two files fixtures, so none reads the network. The
+# tests over the fixture's rows use a lake that holds no other table; the one that uses
+# described.json, the descriptor a full build wrote, is held to the whole lake bundle.
+
+- name: the fixture builds the table
+  risk: outlines publish against the wrong Postal Area, a centroid lies outside its area or has its coordinates swapped, or a code that is not a place publishes as one
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines.zip
+  checks:
+    # One row per Postal Area, leading zeros kept and the special purpose codes left out.
+    - SELECT poa_code FROM poa_2021_outlines_out EXCEPT SELECT * FROM (VALUES ('0800'), ('2000'), ('3000'), ('5371'))
+    # None lost.
+    - SELECT * FROM (SELECT count(*) AS n FROM poa_2021_outlines_out) WHERE n <> 4
+    # Each outline is GeoJSON text that reads back as a shape, longitude first.
+    - >-
+      SELECT poa_code FROM poa_2021_outlines_out
+      WHERE json_extract_string(geom, '$.type') IS NULL
+         OR json_extract_string(geom, '$.type') NOT IN ('Polygon', 'MultiPolygon')
+    # 5371's centroid falls outside it, so its point is another one; load.sql fails the run
+    # if any point is outside its outline.
+    - SELECT poa_code FROM poa_2021_outlines_out WHERE point_is_centroid IS DISTINCT FROM (poa_code <> '5371')
+    # Sydney's centroid, to within 0.001 degrees: latitude and longitude are not swapped.
+    - >-
+      SELECT * FROM poa_2021_outlines_out
+      WHERE poa_code = '2000' AND NOT (abs(latitude + 33.868383) < 0.001 AND abs(longitude - 151.20822) < 0.001)
+    # One release.
+    - SELECT release FROM poa_2021_outlines_out WHERE release <> 'ASGS Edition 3 (2021)'
+
+- name: the full table's descriptor passes every check before publish
+  risk: the table disagrees with another published table under one label, or lacks its licence notice, and the publish step is the first to say so
+  fixtures:
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines.zip
+  checks:
+    - SELECT package FROM contract_label_involving WHERE package <> 'poa_2021_outlines'
+
+- name: outlines in another datum are refused
+  risk: the GDA94 file, 1.8 metres away, publishes under the descriptor's GDA2020
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_bad_datum.zip
+  expect:
+    fails_with: "Postal Area outlines are not in GDA2020"
+
+- name: a malformed code is refused
+  risk: a code that lost its leading zero publishes and joins nothing
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_bad_code.zip
+  expect:
+    fails_with: "Postal Area code is not four digits: 800"
+
+- name: a repeated code is refused
+  risk: a join to the outlines doubles a Postal Area's rows
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_repeated_code.zip
+  expect:
+    fails_with: "Postal Area outlines repeat a code: 2000"
+
+- name: identifiers that disagree are refused
+  risk: an outline publishes under another Postal Area's code
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_ids_disagree.zip
+  expect:
+    fails_with: "Postal Area identifiers disagree: 2000"
+
+- name: a missing outline is refused
+  risk: a Postal Area publishes with nothing to draw
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_no_outline.zip
+  expect:
+    fails_with: "Postal Area with no outline: 3000"
+
+- name: a special purpose code with an outline is refused
+  risk: ABS makes a code a place and the table drops it silently
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_special_place.zip
+  expect:
+    fails_with: "Special purpose code with an outline, so it may now be a place: 9494"
+
+- name: a file with no Postal Area is refused
+  risk: a truncated file publishes an empty table
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021_outlines.datapackage.json: testdata/published/abs.poa_2021_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_no_places.zip
+  expect:
+    fails_with: "Postal Area outlines file holds no Postal Area"

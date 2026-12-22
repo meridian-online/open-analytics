@@ -1,0 +1,98 @@
+# The census/zcta_2020_outlines Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# outlines.zip holds four ZCTAs of Census's file (testdata/README.md), and each refusal
+# has a zip with one change.
+# Every test gives emit_descriptors' two files fixtures, so none reads the network. The
+# tests over the fixture's rows use a lake that holds no other table; the one that uses
+# described.json, the descriptor a full build wrote, is held to the whole lake bundle.
+
+- name: the fixture builds the table
+  risk: outlines publish against the wrong ZCTA, with a leading zero lost, or as text that does not read as a shape
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/census.zcta_2020_outlines.datapackage.json: testdata/published/census.zcta_2020_outlines.datapackage.json
+    fetch_outlines: testdata/outlines.zip
+  checks:
+    # One row per ZCTA, leading zeros kept.
+    - SELECT zcta FROM zcta_2020_outlines_out EXCEPT SELECT * FROM (VALUES ('00601'), ('02138'), ('10001'), ('96799'))
+    # None lost.
+    - SELECT * FROM (SELECT count(*) AS n FROM zcta_2020_outlines_out) WHERE n <> 4
+    # Each outline is GeoJSON text that reads back as a shape, longitude first.
+    - >-
+      SELECT zcta FROM zcta_2020_outlines_out
+      WHERE json_extract_string(geom, '$.type') IS NULL
+         OR json_extract_string(geom, '$.type') NOT IN ('Polygon', 'MultiPolygon')
+    # Coordinates are as Census prints them, longitude first: Harvard's is near -71, 42.
+    - >-
+      SELECT * FROM zcta_2020_outlines_out
+      WHERE zcta = '02138'
+        AND NOT (json_extract(geom, '$.coordinates[0][0][0]')::DOUBLE BETWEEN -71.2 AND -71.0
+                 AND json_extract(geom, '$.coordinates[0][0][1]')::DOUBLE BETWEEN 42.3 AND 42.5)
+    # American Samoa's ZCTA is several islands, so a MultiPolygon.
+    - SELECT * FROM zcta_2020_outlines_out WHERE zcta = '96799' AND json_extract_string(geom, '$.type') <> 'MultiPolygon'
+    # One release.
+    - SELECT release FROM zcta_2020_outlines_out WHERE release <> '2020 Cartographic Boundary Files'
+
+- name: the full table's descriptor passes every check before publish
+  risk: the table disagrees with another published table under one label, or lacks its licence notice, and the publish step is the first to say so
+  fixtures:
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020_outlines.datapackage.json: testdata/published/census.zcta_2020_outlines.datapackage.json
+    fetch_outlines: testdata/outlines.zip
+  checks:
+    - SELECT package FROM contract_label_involving WHERE package <> 'zcta_2020_outlines'
+
+- name: outlines in another datum are refused
+  risk: a file in another datum publishes under the descriptor's NAD83
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/census.zcta_2020_outlines.datapackage.json: testdata/published/census.zcta_2020_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_bad_datum.zip
+  expect:
+    fails_with: "ZCTA outlines are not in NAD83"
+
+- name: a malformed code is refused
+  risk: a code that lost its leading zero publishes and joins nothing
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/census.zcta_2020_outlines.datapackage.json: testdata/published/census.zcta_2020_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_bad_code.zip
+  expect:
+    fails_with: "ZCTA code is not five digits: 601"
+
+- name: a repeated code is refused
+  risk: a join to the outlines doubles a ZCTA's rows
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/census.zcta_2020_outlines.datapackage.json: testdata/published/census.zcta_2020_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_repeated_code.zip
+  expect:
+    fails_with: "ZCTA outlines repeat a code: 02138"
+
+- name: identifiers that disagree are refused
+  risk: an outline publishes under another ZCTA's code
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/census.zcta_2020_outlines.datapackage.json: testdata/published/census.zcta_2020_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_ids_disagree.zip
+  expect:
+    fails_with: "ZCTA identifiers disagree: 02138"
+
+- name: a missing outline is refused
+  risk: a ZCTA publishes with nothing to draw
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/census.zcta_2020_outlines.datapackage.json: testdata/published/census.zcta_2020_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_no_outline.zip
+  expect:
+    fails_with: "ZCTA with no outline: 10001"
+
+- name: a file with no rows is refused
+  risk: an empty download publishes an empty table
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/census.zcta_2020_outlines.datapackage.json: testdata/published/census.zcta_2020_outlines.datapackage.json
+    fetch_outlines: testdata/outlines_no_rows.zip
+  expect:
+    fails_with: "ZCTA outlines file holds no rows"

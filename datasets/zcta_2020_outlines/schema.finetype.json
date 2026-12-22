@@ -1,0 +1,31 @@
+{
+  "$comment": "Self-derived finetype drift contract for census/zcta_2020_outlines, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the shapes descriptor.overrides.json publishes on the key and release; and `minLength`/`maxLength` envelopes. NOT ENFORCED, by design: that the outline is a Polygon or MultiPolygon, which load.sql holds; NULLs (invisible to finetype_validate); object-level `required` (documentation only). Derived from the full build of 2026-12-22, 33,791 rows whose longest outline is 186,582 characters: a pass-through on today's rows, a fail-closed tripwire for future drift.",
+  "$id": "finetype://zcta_2020_outlines.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "census/zcta_2020_outlines",
+  "type": "object",
+  "required": [
+    "zcta",
+    "release",
+    "geom"
+  ],
+  "properties": {
+    "zcta": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 5,
+      "pattern": "^[0-9]{5}$"
+    },
+    "release": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 32,
+      "pattern": "^2020 Cartographic Boundary Files$"
+    },
+    "geom": {
+      "type": "string",
+      "minLength": 60,
+      "maxLength": 1000000
+    }
+  }
+}

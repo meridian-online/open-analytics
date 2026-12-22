@@ -12,7 +12,7 @@
     "zcta is text, so a leading zero is kept: 00601 is in Puerto Rico and 02138 in Massachusetts. A postcode column read as a number has lost those zeros; pad it back to five digits before joining, and cut a ZIP+4 (02138-1234) to its first five.",
     "A postcode with no row here is not necessarily wrong. ZIP Codes for post office boxes, single organisations and sparsely settled areas have no ZCTA, and the areas are those Census drew for the 2020 Census, so a ZIP Code the USPS created later has none either.",
     "latitude and longitude are Census's internal point, a point inside the ZCTA at or near its centre, not the centre of its population. The areas are Census's own figures in square metres and in square miles; neither is computed here.",
-    "census/acs_zcta holds population, income, housing and education figures for the same ZCTAs and joins on zcta. The table has no outlines."
+    "census/acs_zcta holds population, income, housing and education figures for the same ZCTAs and joins on zcta. census/zcta_2020_outlines holds the areas' outlines and joins on zcta."
   ],
   "homepage": "https://meridian.online/datasets/census/zcta_2020",
   "licenses": [

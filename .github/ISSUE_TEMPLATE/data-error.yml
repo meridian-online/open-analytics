@@ -47,6 +47,8 @@ body:
         - abs/poa_2021
         - abs/seifa_poa_2021
         - ons/postcodes_gb
+        - census/zcta_2020_outlines
+        - abs/poa_2021_outlines
         - other / not sure
     validations:
       required: true

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "resources": {
+    "zcta_2020_outlines": {
+      "zcta": {
+        "label": "geography.address.postal_code",
+        "why": "The five-digit ZCTA code, such as 02138: the key a postcode column joins on. Nominated so the label does not move with the sample, and so it agrees with census/zcta_2020's zcta."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The edition of Census's boundary files, stored as text and labelled as every table's release is here."
+      },
+      "geom": {
+        "label": "container.object.json",
+        "why": "The outline as GeoJSON text, labelled as the outline columns of naturalearth's and geoboundaries' tables are. Nominated so the label does not move with the sample."
+      }
+    }
+  }
+}

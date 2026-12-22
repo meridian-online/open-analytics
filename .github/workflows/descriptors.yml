@@ -509,6 +509,7 @@ jobs:
           - { name: ndc, dir: datasets/ndc }
           - { name: ourairports, dir: datasets/ourairports }
           - { name: poa, dir: datasets/poa }
+          - { name: poa_2021_outlines, dir: datasets/poa_2021_outlines }
           - { name: postcodes_gb, dir: datasets/postcodes_gb }
           - { name: schedule_b, dir: datasets/schedule_b, shares: datasets/hts/outline }
           - { name: schedule_b_2021_to_2022, dir: datasets/schedule_b_2021_to_2022 }
@@ -516,6 +517,7 @@ jobs:
           - { name: soc_2020, dir: datasets/soc_2020 }
           - { name: unlocode, dir: datasets/unlocode }
           - { name: zcta, dir: datasets/zcta }
+          - { name: zcta_2020_outlines, dir: datasets/zcta_2020_outlines }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

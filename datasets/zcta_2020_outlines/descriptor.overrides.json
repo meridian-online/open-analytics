@@ -1,0 +1,83 @@
+{
+  "name": "zcta_2020_outlines",
+  "title": "ZIP Code Tabulation Areas (ZCTAs), 2020: outlines",
+  "description": "The outlines of the Census Bureau's 2020 ZIP Code Tabulation Areas: one row per ZCTA, 33,791 in all, with its outline as GeoJSON text, so a map can fill areas by postcode with no spatial extension and no network. A ZCTA is the Census Bureau's approximation of the area a USPS ZIP Code delivers to, built from census blocks; it is not a ZIP Code, and ZIP Codes for post office boxes or single organisations have none. The outlines are Census's cartographic boundary file at 1:500,000, which Census generalised for small-scale maps and clipped to a simplified coastline: use them to draw maps, not to measure areas, place addresses or decide which ZCTA a point near an edge is in. census/zcta_2020 holds each ZCTA's land and water area and internal point, and joins on zcta. The table uses no USPS data, and ZIP Code is a trademark of the United States Postal Service. It covers the 50 states, the District of Columbia, Puerto Rico and the Island Areas. Source: U.S. Census Bureau, 2020 Cartographic Boundary Files, a US Government work in the public domain; Meridian prepared this table from Census's file, and Census does not endorse it.",
+  "keywords": [
+    "geography",
+    "postal code",
+    "boundaries",
+    "reference",
+    "US"
+  ],
+  "x-meridian-notes": [
+    "zcta is text, so a leading zero is kept: 00601 is in Puerto Rico and 02138 in Massachusetts. A postcode column read as a number has lost those zeros; pad it back to five digits before joining, and cut a ZIP+4 (02138-1234) to its first five.",
+    "Census says these files should not be used for geographic analysis including area or perimeter calculation, for geocoding addresses, or for determining precise geographic area relationships. Take areas from census/zcta_2020, whose figures Census computed from its detailed boundaries.",
+    "Small islands, holes and detached parts that would not show at 1:500,000 may be missing. For 48 ZCTAs, Census's internal point in census/zcta_2020 falls just outside the outline here, for the same reason.",
+    "Coordinates are longitude then latitude in NAD83 (EPSG:4269), as Census publishes them, and are not converted to WGS 84. The two differ by a metre or two, far less than the outlines are generalised by.",
+    "The text is about 139 MB across the table, so select the rows you need before drawing. Reading zcta alone from the Parquet file does not download the outlines.",
+    "census/zcta_2020 holds the same 33,791 codes and joins one to one on zcta. The codes were compared at the two source files on 2026-12-22; no run checks it."
+  ],
+  "homepage": "https://meridian.online/datasets/census/zcta_2020_outlines",
+  "licenses": [
+    {
+      "name": "other-pd",
+      "title": "Public domain (U.S. Census Bureau)",
+      "path": "https://www.census.gov/about/policies/open-gov/open-data.html"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Cartographic boundary files, U.S. Census Bureau",
+      "path": "https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html"
+    },
+    {
+      "title": "2020 ZCTA cartographic boundary file at 1:500,000 (cb_2020_us_zcta520_500k.zip), U.S. Census Bureau",
+      "path": "https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_zcta520_500k.zip"
+    }
+  ],
+  "contributors": [
+    {
+      "path": "https://www.census.gov/",
+      "roles": [
+        "author"
+      ],
+      "title": "U.S. Census Bureau"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "resource": {
+    "name": "zcta_2020_outlines",
+    "path": "https://openlake.meridian.online/census/zcta_2020_outlines.parquet"
+  },
+  "primaryKey": [
+    "zcta"
+  ],
+  "fields": {
+    "zcta": {
+      "description": "The ZCTA's five-digit code (Census's GEOID), such as 02138. Join a postcode column, or census/zcta_2020, on this; it is text, so a leading zero is kept. It is Census's code for an area, not a USPS ZIP Code.",
+      "constraints": {
+        "minLength": 5,
+        "maxLength": 5,
+        "pattern": "^[0-9]{5}$"
+      }
+    },
+    "release": {
+      "description": "The Census boundary files the outlines came from: always 2020 Cartographic Boundary Files.",
+      "constraints": {
+        "enum": [
+          "2020 Cartographic Boundary Files"
+        ]
+      }
+    },
+    "geom": {
+      "description": "The ZCTA's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (NAD83, EPSG:4269), as Census draws it at 1:500,000. The longest is about 187,000 characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a ZCTA with no outline."
+    }
+  }
+}
