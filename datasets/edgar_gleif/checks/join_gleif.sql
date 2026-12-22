@@ -1,7 +1,7 @@
 -- Refuse a build where no edge matches GLEIF's LEI register.
 WITH edges AS (
   SELECT lei
-  FROM read_parquet('build/stage/edgar_gleif.parquet')
+  FROM read_parquet('build/edgar_gleif.parquet')
 ),
 gleif_leis AS (
   SELECT DISTINCT lei

@@ -32,7 +32,7 @@ freshness lever. The step DAG:
    than letting it through.
 3. **package** (`models/package.sql`) — add the search `corpus`. `export_edgar`
    (arc's `parquet_export@1`) then writes a staged zstd Parquet sorted by
-   `company_name`, `cik` and `ticker`, which `describe` and `validate` read, and
+   `company_name`, `cik` and `ticker`, which `describe` reads, and
    `stamp_descriptor` writes `build/edgar.parquet` in the same order with the
    descriptor in its footer.
 4. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
@@ -92,9 +92,9 @@ All 23 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 3 | `package` | `sql: models/package.sql` |
 | 4 | `export_edgar` | `op: parquet_export@1` |
 | 5 | `describe` | `op: datapackage_describe@1` |
-| 6 | `validate` | `op: finetype_validate@1` |
-| 7 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 8 | `stamp_descriptor` | `op: parquet_export@1` |
+| 6 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 7 | `stamp_descriptor` | `op: parquet_export@1` |
+| 8 | `validate` | `op: finetype_validate@1` |
 | 9 | `validate_descriptor` | `op: frictionless_validate@1` |
 | 10 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
 | 11 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |

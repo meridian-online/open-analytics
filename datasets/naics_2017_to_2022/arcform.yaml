@@ -123,14 +123,55 @@ steps:
       nominations: nominations.finetype.json
       out: build/stage/described.json
 
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # The repository commits no descriptor: the lake's meta.descriptors holds
+  # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
+  # the Run logs and the readable copy into a table's full descriptor. `out` is the table's, which the stamp reads to keep the lake's `created`;
+  # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
+  # `all` is every table's, table name to descriptor, which the check before publish
+  # compares this build against. It reads the public lake with no
+  # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: census.naics_2017_to_2022
+      out: build/published/census.naics_2017_to_2022.datapackage.json
+      all: build/lake_descriptors.json
+
+  # ── Self-describe: write the published Parquet with its descriptor inside ───────
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
+  # the finished descriptor, with `bytes` and `hash` measured off the written file.
+  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
+  # object the lake already serves; anything else, a first publish included, takes the
+  # one `describe` wrote. A republish that changes only the descriptor rewrites the
+  # footer, so it takes a new `created` even though no data page moved.
+  - name: stamp_descriptor
+    op: parquet_export@1
+    with:
+      input: naics_2017_to_2022_out
+      dest: build/naics_2017_to_2022.parquet
+      compression: zstd
+      order_by: "from_code, to_code"
+      descriptor: build/stage/described.json
+      descriptor_out: build/datapackage.json
+      carry_created_from: build/published/census.naics_2017_to_2022.datapackage.json
+
   # ── Contract: hold the crosswalk to the edition crosswalk contract ──────────────
-  # check_inputs points the shared check at the exported crosswalk and the code list
-  # built in this Run, at the national-industry level Census pairs; the check fails the
-  # run on any broken rule (see contracts/README.md).
-  - name: check_inputs
-    sql: models/check_inputs.sql
-    depends_on: [build/stage/naics_2017_to_2022.parquet, naics]
-    produces: [contract_code_list, contract_crosswalk, contract_crosswalk_shape]
+  # check_inputs_code_list points the shared checks at the code list built in this Run, and
+  # check_inputs_crosswalk at the published crosswalk, at the national-industry level Census
+  # pairs; each check fails the run on any broken rule (see contracts/README.md).
+  - name: check_inputs_code_list
+    sql: models/check_inputs_code_list.sql
+    depends_on: [naics]
+    produces: [contract_code_list]
+
+  - name: check_inputs_crosswalk
+    sql: models/check_inputs_crosswalk.sql
+    depends_on: [build/naics_2017_to_2022.parquet]
+    produces: [contract_crosswalk, contract_crosswalk_shape]
 
   - name: check_crosswalk_core_columns
     check: ../../contracts/crosswalk/core_columns.sql
@@ -182,50 +223,14 @@ steps:
   # to_code is in the list is held by check_crosswalk_to_code_in_list, above.
   - name: measure_naics_join
     measure: measures/naics_join.sql
-    depends_on: [build/stage/naics_2017_to_2022.parquet, naics]
+    depends_on: [build/naics_2017_to_2022.parquet, naics]
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate
     op: finetype_validate@1
     with:
-      parquet: build/stage/naics_2017_to_2022.parquet
+      parquet: build/naics_2017_to_2022.parquet
       schema: schema.finetype.json
-
-  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
-  # The repository commits no descriptor: the lake's meta.descriptors holds
-  # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
-  # the Run logs and the readable copy into a table's full descriptor. `out` is the table's, which the stamp reads to keep the lake's `created`;
-  # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
-  # `all` is every table's, table name to descriptor, which the check before publish
-  # compares this build against. It reads the public lake with no
-  # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
-  - name: emit_descriptors
-    op: lake_descriptor@1
-    with:
-      catalog: https://openlake.meridian.online/catalog/open.ducklake
-      table: census.naics_2017_to_2022
-      out: build/published/census.naics_2017_to_2022.datapackage.json
-      all: build/lake_descriptors.json
-
-  # ── Self-describe: write the published Parquet with its descriptor inside ───────
-  # A second export of the same table, with the finished descriptor in the footer
-  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
-  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
-  # the finished descriptor, with `bytes` and `hash` measured off the written file.
-  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
-  # object the lake already serves; anything else, a first publish included, takes the
-  # one `describe` wrote. A republish that changes only the descriptor rewrites the
-  # footer, so it takes a new `created` even though no data page moved.
-  - name: stamp_descriptor
-    op: parquet_export@1
-    with:
-      input: naics_2017_to_2022_out
-      dest: build/naics_2017_to_2022.parquet
-      compression: zstd
-      order_by: "from_code, to_code"
-      descriptor: build/stage/described.json
-      descriptor_out: build/datapackage.json
-      carry_created_from: build/published/census.naics_2017_to_2022.datapackage.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds the built descriptor to the Frictionless reference implementation, to the

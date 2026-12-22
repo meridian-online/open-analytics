@@ -4,7 +4,7 @@ Shared `check:` steps that Protocols run inside their arc Runs. Each rule is a s
 
 ## `code_list/`: the hosted code-list contract
 
-The calling Protocol's `models/check_inputs_code_list.sql` sets up a view `contract_code_list` over the exported code-list Parquet and a table `contract_code_list_levels(name VARCHAR, pos INTEGER)` listing the level names at 0-based positions from the top of the ladder down. Ten single-rule check files enforce:
+The calling Protocol's `models/check_inputs_code_list.sql` sets up a view `contract_code_list` over the code-list Parquet the publish step reads (`build/<table>.parquet`, written by the stamp step) and a table `contract_code_list_levels(name VARCHAR, pos INTEGER)` listing the level names at 0-based positions from the top of the ladder down. Ten single-rule check files enforce:
 
 - `core_columns.sql`: the ten core columns (`code, code_display, level, depth, parent_code, description, description_full, release, text_source, corpus`) lead the table in order; extra columns may follow.
 - `non_empty.sql`: at least one row.

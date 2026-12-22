@@ -88,19 +88,6 @@ steps:
       nominations: nominations.finetype.json
       out: build/stage/described.json
 
-  # ── Validate: GATE the built Parquet against the self-derived finetype contract ──
-  # finetype_validate makes finetype LOAD-BEARING, not just descriptive: `finetype
-  # validate` (CHECK-ONLY) types every column and checks the terminal Parquet against
-  # schema.finetype.json. That contract is self-derived from THIS Parquet (finetype
-  # profile -o json-schema --stats, relaxed to the observable envelope — see the schema's
-  # $comment), so every current row passes: a pass-through today, a fail-closed DRIFT
-  # tripwire for future Runs. CHECK-ONLY writes nothing, so build/stage/edgar.parquet stays
-  # byte-identical — this step READS the output.
-  - name: validate
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/edgar.parquet
-      schema: schema.finetype.json
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors holds
   # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
@@ -136,6 +123,20 @@ steps:
       descriptor: build/stage/described.json
       descriptor_out: build/datapackage.json
       carry_created_from: build/published/sec.company_tickers_exchange.datapackage.json
+
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ──
+  # finetype_validate makes finetype LOAD-BEARING, not just descriptive: `finetype
+  # validate` (CHECK-ONLY) types every column and checks the terminal Parquet against
+  # schema.finetype.json. That contract is self-derived from THIS Parquet (finetype
+  # profile -o json-schema --stats, relaxed to the observable envelope — see the schema's
+  # $comment), so every current row passes: a pass-through today, a fail-closed DRIFT
+  # tripwire for future Runs. CHECK-ONLY writes nothing, so build/edgar.parquet stays
+  # byte-identical — this step READS the output.
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/edgar.parquet
+      schema: schema.finetype.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds the built descriptor to the Frictionless reference implementation, to the

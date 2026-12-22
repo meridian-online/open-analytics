@@ -74,11 +74,11 @@ steps:
     sql: models/package.sql
     produces: [gleif_out]
 
-  # ── Export: write the staged Parquet that describe and validate read ────────────
+  # ── Export: write the staged Parquet that describe reads ─────────────────────────
   # parquet_export replaces package.sql's old `COPY … (COMPRESSION zstd)` — a first-class
   # produced asset the engine orders + stale-propagates. The TOTAL order_by (lei is
   # unique) makes the bytes reproducible for a given golden-copy snapshot. It sorts as
-  # stamp_descriptor does, so the file validate checks holds the rows in the order the
+  # stamp_descriptor does, so the file describe reads holds the rows in the order the
   # published one does.
   - name: export_gleif
     op: parquet_export@1
@@ -103,17 +103,6 @@ steps:
       # confidence for it; the file says why each was declared.
       nominations: nominations.finetype.json
       out: build/stage/described.json
-
-  # ── Validate: GATE the built Parquet against the self-derived finetype contract ──
-  # finetype_validate checks every column of the staged Parquet against
-  # schema.finetype.json (see that file's $comment for what it enforces) and fails the
-  # run on any rejected row, before anything is published. It writes nothing, so the
-  # staged file stays byte-identical.
-  - name: validate
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/gleif.parquet
-      schema: schema.finetype.json
 
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors holds
@@ -156,6 +145,17 @@ steps:
       descriptor: build/stage/described.json
       descriptor_out: build/datapackage.json
       carry_created_from: build/published/gleif.lei.datapackage.json
+
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ──
+  # finetype_validate checks every column of the published Parquet against
+  # schema.finetype.json (see that file's $comment for what it enforces) and fails the
+  # run on any rejected row, before anything is published. It writes nothing, so the
+  # file stays byte-identical.
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/gleif.parquet
+      schema: schema.finetype.json
 
   # ── Search index: word token → entity, for the website's typeahead ─────────────
   # Built from the terminal table, so it describes the same golden-copy snapshot. It is

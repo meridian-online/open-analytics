@@ -19,9 +19,9 @@ HCPCS Level II, the alpha-numeric codes the Centers for Medicare & Medicaid Serv
 5. **export** — write the zstd Parquet to `build/stage/`, ordered by `code`.
 6. **measure_licence_counts** and **check_licence_*** (`measures/licence_counts.sql`, `checks/*.sql`) — record the licence counts on the Run and fail the Run if the exported file holds a D code, a code that is not a letter and four digits, a cross-reference that is a CPT or D code, or text holding a CPT-shaped code or naming a D code.
 7. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-8. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the Parquet to the shared code-list contract (see `docs/code-lists.md`).
-9. **validate** — gate the Parquet against `schema.finetype.json`.
-10. **stamp_descriptor** — write the published `build/hcpcs.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+8. **stamp_descriptor** — write the published `build/hcpcs.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+9. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the published Parquet to the shared code-list contract (see `docs/code-lists.md`).
+10. **validate** — gate the published Parquet against `schema.finetype.json`.
 11. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 12. **publish** — upsert `cms.hcpcs` into the open lake on `code`, with its descriptor in the lake's `meta` schema and the readable copy at `cms/hcpcs.parquet` (see *Publish*).
 
@@ -83,20 +83,20 @@ All 42 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 11 | `check_licence_no_cpt_text` | `check: checks/no_cpt_text.sql` |
 | 12 | `check_licence_no_dental_text` | `check: checks/no_dental_text.sql` |
 | 13 | `describe` | `op: datapackage_describe@1` |
-| 14 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 15 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
-| 16 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
-| 17 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
-| 18 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
-| 19 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
-| 20 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
-| 21 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
-| 22 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
-| 23 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
-| 24 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
-| 25 | `validate` | `op: finetype_validate@1` |
-| 26 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 27 | `stamp_descriptor` | `op: parquet_export@1` |
+| 14 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 15 | `stamp_descriptor` | `op: parquet_export@1` |
+| 16 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 17 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 18 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 19 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 20 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 21 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 22 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 23 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 24 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 25 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 26 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 27 | `validate` | `op: finetype_validate@1` |
 | 28 | `validate_descriptor` | `op: frictionless_validate@1` |
 | 29 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
 | 30 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
