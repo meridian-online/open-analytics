@@ -438,6 +438,26 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/geoboundaries/arcform.yaml"
+    },
+    {
+      "uid": "a0aaa964-f84f-491b-9e70-0bba92fdded3",
+      "schema": "census",
+      "name": "zcta_2020",
+      "title": "ZIP Code Tabulation Areas (ZCTAs), 2020: areas and internal points, U.S. Census Bureau",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/zcta/arcform.yaml"
+    },
+    {
+      "uid": "563d22a1-75ad-4315-aa02-ed7df9dd0d40",
+      "schema": "census",
+      "name": "acs_zcta",
+      "title": "American Community Survey by ZCTA, 2020 to 2024: population, income, housing and education, U.S. Census Bureau",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/zcta/arcform.yaml"
     }
   ]
 }

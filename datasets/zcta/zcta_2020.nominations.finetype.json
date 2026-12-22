@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "resources": {
+    "zcta_2020": {
+      "zcta": {
+        "label": "geography.address.postal_code",
+        "why": "The five-digit ZCTA code, such as 02138: the key a postcode column joins on, with a US postal code's shape. Nominated so the label does not move with the sample."
+      },
+      "geoid": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "Census's full identifier, 860Z200US and the code: letters and digits of one fixed shape. Inferred it is already this label, at a confidence of 0.65; nominated so a later sample does not move it."
+      },
+      "land_area_sq_m": {
+        "label": "representation.numeric.integer_number",
+        "why": "Land area in square metres, a whole number up to eleven digits. Inferred it is already an integer, at a confidence of 0.6; nominated so a later sample does not read the long digit strings as an identifier."
+      },
+      "water_area_sq_m": {
+        "label": "representation.numeric.integer_number",
+        "why": "Water area in square metres, labelled with land_area_sq_m. Inferred it is already an integer, at a confidence of 0.8."
+      },
+      "land_area_sq_mi": {
+        "label": "representation.numeric.decimal_number",
+        "why": "Land area in square miles to three decimal places. Inferred it is already a decimal number; nominated with the other areas so the four cannot come apart."
+      },
+      "water_area_sq_mi": {
+        "label": "representation.numeric.decimal_number",
+        "why": "Water area in square miles, labelled with land_area_sq_mi."
+      },
+      "latitude": {
+        "label": "geography.coordinate.latitude",
+        "why": "Latitude of Census's internal point in decimal degrees. Inferred it is already a latitude; nominated with longitude so the pair cannot come apart."
+      },
+      "longitude": {
+        "label": "geography.coordinate.longitude",
+        "why": "Longitude of Census's internal point in decimal degrees. Inferred it is already a longitude, at a confidence of 0.88, since most values lie in a narrow western band; nominated so a later sample does not move it."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The Gazetteer vintage, '2026 Gazetteer': an identifier for the snapshot, labelled as every table's release is."
+      }
+    }
+  }
+}

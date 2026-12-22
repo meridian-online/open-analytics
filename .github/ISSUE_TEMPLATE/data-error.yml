@@ -41,6 +41,8 @@ body:
         - unece/unlocode
         - geoboundaries/adm2_simplified
         - geoboundaries/adm3_simplified
+        - census/zcta_2020
+        - census/acs_zcta
         - other / not sure
     validations:
       required: true

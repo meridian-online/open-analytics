@@ -1,0 +1,552 @@
+# The zcta_2020 Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# Fixtures, in testdata/ (see testdata/README.md): cut-down copies of the twelve Census
+# files the Protocol fetches. The Gazetteer fixture keeps 23 ZCTAs. Each ACS fixture keeps
+# the lines of 20 of them (the per capita income table, B19301, has 18, as Census leaves
+# two out) and six lines of other summary levels, the nation, a state, a county, a place
+# part, a place and a school district, which the build must leave out. Census's files are
+# pipe-delimited text; their fixtures are named .csv so a break can rewrite them, and arc
+# places each at the path its fetch writes. gazetteer.zip holds the Gazetteer fixture
+# under Census's member name, so extract_gazetteer runs itself; a test that breaks the
+# Gazetteer gives extract_gazetteer its own fixture as well.
+#
+# Expected in the fixture: 23 rows of zcta_2020 and 20 of acs_zcta. Three Gazetteer ZCTAs
+# have no ACS line (00802 in the U.S. Virgin Islands, 11717 in New York, 96910 in Guam).
+#
+# The lake: every test gives emit_descriptors' two files and emit_acs_zcta's one
+# fixtures, so no test reads the network: testdata/lake_descriptors.json, the open
+# lake's descriptors, and testdata/published/, a placeholder for each table, which the
+# lake does not hold yet. Every column of both tables carries a nominated finetype label,
+# so describe gives the fixture's rows the labels it gives the full tables, and every
+# test runs describe, the stamps and each check before publish for real: Frictionless
+# (`validate_descriptor_*`), the shared licence `check:` steps (`contracts/licence/`) and
+# the shared label-agreement `check:` steps (`contracts/label_agreement/`).
+#
+# Each refusal is a `break:`, SQL that rewrites one fixture, held to the message load.sql
+# gives.
+
+- name: the fixture builds both tables
+  risk: a ZCTA table publishes with another geography's lines in it, a sentinel as a figure, a lost leading zero or a wrong sum
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  checks:
+    # zcta_2020: one row per Gazetteer line, keyed on a five-digit code that keeps its zeros.
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT zcta) AS k FROM zcta_2020_out) WHERE n <> 23 OR k <> 23
+    - SELECT zcta FROM zcta_2020_out WHERE NOT regexp_full_match(zcta, '[0-9]{5}') OR geoid <> '860Z200US' || zcta
+    - SELECT zcta FROM zcta_2020_out WHERE release IS DISTINCT FROM '2026 Gazetteer'
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM zcta_2020_out
+        WHERE zcta = '00601' AND geoid = '860Z200US00601' AND land_area_sq_m = 166744424
+          AND water_area_sq_m = 795116 AND land_area_sq_mi = 64.38 AND water_area_sq_mi = 0.307
+          AND latitude = 18.180621 AND longitude = -66.749931)
+    # An area past 32 bits (99929, in Alaska) is kept whole.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM zcta_2020_out WHERE zcta = '99929' AND land_area_sq_m = 6251756304 AND land_area_sq_mi = 2413.817)
+    # Census prints no water as 0 and 0. (a trailing point), and Guam's longitude with a plus sign.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM zcta_2020_out WHERE zcta = '10001' AND water_area_sq_m = 0 AND water_area_sq_mi = 0)
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM zcta_2020_out WHERE zcta = '96910' AND latitude = 13.450428 AND longitude = 144.751149)
+    - SELECT zcta FROM zcta_2020_out WHERE latitude NOT BETWEEN -90 AND 90 OR longitude NOT BETWEEN -180 AND 180 OR land_area_sq_m < 0 OR water_area_sq_m < 0
+    - >-
+      SELECT 1 WHERE (SELECT count(*) FROM zcta_2020_out
+        WHERE zcta IS NULL OR geoid IS NULL OR land_area_sq_m IS NULL OR water_area_sq_m IS NULL
+           OR land_area_sq_mi IS NULL OR water_area_sq_mi IS NULL OR latitude IS NULL OR longitude IS NULL) > 0
+    # acs_zcta: the 20 ZCTAs of B01003's fixture and nothing else. The nation's, the state's,
+    # the county's, the place's and the school district's lines are left out: a county's
+    # GEO_ID (0500000US01001) or a place's (1600000US0100100) cut to its last five
+    # characters would otherwise read as ZCTA 01001 or 00100.
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT zcta) AS k FROM acs_zcta_out) WHERE n <> 20 OR k <> 20
+    - >-
+      SELECT zcta FROM acs_zcta_out
+      WHERE zcta NOT IN ('00601', '00627', '00934', '00950', '01741', '02109', '02138', '05903',
+                         '10001', '12483', '14169', '23662', '26631', '33109', '60601', '90210',
+                         '94105', '96701', '99501', '99929')
+    - SELECT zcta FROM acs_zcta_out WHERE zcta IN ('01001', '00100', '00001', '00017') OR population > 1000000
+    - SELECT zcta FROM acs_zcta_out WHERE release IS DISTINCT FROM '2020-2024'
+    # Every ACS ZCTA is in zcta_2020, and the Gazetteer's three with no ACS line have no row.
+    - SELECT a.zcta FROM acs_zcta_out a WHERE NOT EXISTS (SELECT 1 FROM zcta_2020_out z WHERE z.zcta = a.zcta)
+    - SELECT zcta FROM acs_zcta_out WHERE zcta IN ('00802', '11717', '96910')
+    # One row in full, each figure from its own table and line.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM acs_zcta_out
+        WHERE zcta = '00601' AND population = 16669 AND population_moe = 510
+          AND median_age = 45.3 AND median_age_moe = 1.0
+          AND households = 5768 AND households_moe = 303
+          AND median_household_income = 19454 AND median_household_income_moe = 1546
+          AND per_capita_income = 10223 AND per_capita_income_moe = 1109
+          AND poverty_universe = 16634 AND below_poverty = 9964
+          AND housing_units = 7570 AND housing_units_moe = 322
+          AND occupied_housing_units = 5768 AND owner_occupied = 3891 AND renter_occupied = 1877
+          AND median_home_value = 94200 AND median_home_value_moe = 9190
+          AND median_gross_rent = 427 AND median_gross_rent_moe = 24
+          AND population_25_plus = 12511 AND bachelors_or_higher = 2276)
+    # The sums: C17002 lines 2 and 3, and B15003 lines 22 to 25.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM acs_zcta_out WHERE zcta = '10001' AND poverty_universe = 28717 AND below_poverty = 4331 AND population_25_plus = 23835 AND bachelors_or_higher = 17312)
+    - SELECT zcta FROM acs_zcta_out WHERE below_poverty > poverty_universe OR bachelors_or_higher > population_25_plus OR owner_occupied + renter_occupied <> occupied_housing_units
+    # No sentinel survives as a figure: nothing is negative.
+    - >-
+      SELECT zcta FROM acs_zcta_out
+      WHERE least(population, population_moe, median_age, median_age_moe, households, households_moe,
+                  median_household_income, median_household_income_moe, per_capita_income,
+                  per_capita_income_moe, poverty_universe, below_poverty, housing_units,
+                  housing_units_moe, occupied_housing_units, owner_occupied, renter_occupied,
+                  median_home_value, median_home_value_moe, median_gross_rent, median_gross_rent_moe,
+                  population_25_plus, bachelors_or_higher) < 0
+    # -555555555, a controlled estimate's margin: the estimate is kept, its margin is NULL.
+    - >-
+      SELECT * FROM (VALUES ('00627', 32734), ('23662', 12639)) v(z, p)
+      WHERE NOT EXISTS (SELECT 1 FROM acs_zcta_out WHERE zcta = v.z AND population = v.p AND population_moe IS NULL)
+    - SELECT * FROM (SELECT count(*) AS n FROM acs_zcta_out WHERE population_moe IS NULL) WHERE n <> 2
+    # -666666666 and -222222222, a figure Census could not compute and its margin: both NULL.
+    # 00950 has no residents: its counts are 0, not NULL, and its medians are NULL.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM acs_zcta_out
+        WHERE zcta = '00950' AND population = 0 AND population_moe = 15 AND households = 0
+          AND median_age IS NULL AND median_age_moe IS NULL
+          AND median_household_income IS NULL AND median_household_income_moe IS NULL
+          AND per_capita_income IS NULL AND per_capita_income_moe IS NULL
+          AND median_home_value IS NULL AND median_home_value_moe IS NULL
+          AND median_gross_rent IS NULL AND median_gross_rent_moe IS NULL
+          AND below_poverty = 0 AND bachelors_or_higher = 0)
+    # -333333333, the margin of a median beyond the end of Census's range: the end's figure
+    # is kept and its margin is NULL, at the top and at the bottom of each range.
+    - >-
+      SELECT * FROM (VALUES ('33109', 250001), ('01741', 250001), ('12483', 2499)) v(z, x)
+      WHERE NOT EXISTS (SELECT 1 FROM acs_zcta_out WHERE zcta = v.z AND median_household_income = v.x AND median_household_income_moe IS NULL)
+    - >-
+      SELECT * FROM (VALUES ('90210', 2000001), ('33109', 2000001), ('14169', 9999)) v(z, x)
+      WHERE NOT EXISTS (SELECT 1 FROM acs_zcta_out WHERE zcta = v.z AND median_home_value = v.x AND median_home_value_moe IS NULL)
+    - >-
+      SELECT * FROM (VALUES ('94105', 3501), ('02109', 3501), ('05903', 99)) v(z, x)
+      WHERE NOT EXISTS (SELECT 1 FROM acs_zcta_out WHERE zcta = v.z AND median_gross_rent = v.x AND median_gross_rent_moe IS NULL)
+    # A median inside the range keeps its margin.
+    - SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM acs_zcta_out WHERE zcta = '94105' AND median_household_income = 225000 AND median_household_income_moe = 27553)
+    # B19301 leaves out 00934 and 12483: their rows are kept, from B01003, with NULL there.
+    - >-
+      SELECT * FROM (VALUES ('00934', 38), ('12483', 45)) v(z, p)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM acs_zcta_out
+        WHERE zcta = v.z AND population = v.p AND per_capita_income IS NULL AND per_capita_income_moe IS NULL)
+    - SELECT * FROM (SELECT count(*) AS n FROM acs_zcta_out WHERE per_capita_income IS NULL) WHERE n <> 3
+    # The counts are never NULL.
+    - >-
+      SELECT zcta FROM acs_zcta_out
+      WHERE population IS NULL OR households IS NULL OR poverty_universe IS NULL OR below_poverty IS NULL
+         OR housing_units IS NULL OR occupied_housing_units IS NULL OR owner_occupied IS NULL
+         OR renter_occupied IS NULL OR population_25_plus IS NULL OR bachelors_or_higher IS NULL
+    # The built descriptors: the join key's label on both tables, and the foreign key.
+    - >-
+      SELECT 1 WHERE (
+        SELECT count(*) FROM (
+          SELECT unnest(from_json(json_extract(content::JSON, '$.resources[0].schema.fields'), '["JSON"]')) AS f
+          FROM read_text('build/*.datapackage.json'))
+        WHERE json_extract_string(f, '$.name') = 'zcta'
+          AND json_extract_string(f, '$."x-finetype-label"') = 'geography.address.postal_code'
+          AND json_extract_string(f, '$.type') = 'string') <> 2
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM read_text('build/acs_zcta.datapackage.json')
+        WHERE json_extract_string(content::JSON, '$.resources[0].schema.foreignKeys[0].reference.resource') = 'zcta_2020'
+          AND json_extract_string(content::JSON, '$.resources[0].schema.foreignKeys[0].fields[0]') = 'zcta'
+          AND json_extract_string(content::JSON, '$.resources[0].schema.primaryKey[0]') = 'zcta')
+
+- name: Census's other two sentinels become NULL
+  risk: a sentinel this release does not use in these lines appears in a later one and publishes as a figure of minus 888 million
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_b19013: >-
+      UPDATE fixture SET B19013_E001 = '-888888888', B19013_M001 = '-999999999'
+      WHERE GEO_ID = '860Z200US10001'
+  checks:
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM acs_zcta_out
+        WHERE zcta = '10001' AND population = 30511
+          AND median_household_income IS NULL AND median_household_income_moe IS NULL)
+
+- name: a ZCTA one table leaves out keeps its row
+  risk: a ZCTA missing from one of the eleven tables drops out of the table, or takes another row's figures
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_b25077: DELETE FROM fixture WHERE GEO_ID = '860Z200US10001'
+  checks:
+    - SELECT * FROM (SELECT count(*) AS n FROM acs_zcta_out) WHERE n <> 20
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM acs_zcta_out
+        WHERE zcta = '10001' AND population = 30511 AND median_gross_rent = 3361
+          AND median_home_value IS NULL AND median_home_value_moe IS NULL)
+
+- name: a changed Gazetteer header is refused
+  risk: Census reorders or renames the Gazetteer's columns and an area or coordinate is read from the wrong field
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    extract_gazetteer: testdata/2026_Gaz_zcta_national.csv
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    extract_gazetteer: ALTER TABLE fixture RENAME COLUMN ALAND TO LAND_AREA
+  expect:
+    fails_with: "Gazetteer ZCTA header has changed"
+
+- name: a Gazetteer code that is not five digits is refused
+  risk: a ZCTA code that lost its leading zeros publishes as a key no postcode joins to
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    extract_gazetteer: testdata/2026_Gaz_zcta_national.csv
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    extract_gazetteer: UPDATE fixture SET GEOID = '601', GEOIDFQ = '860Z200US601' WHERE GEOID = '00601'
+  expect:
+    fails_with: "Gazetteer ZCTA code is not five digits"
+
+- name: a repeated Gazetteer code is refused
+  risk: two rows publish under one zcta primary key
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    extract_gazetteer: testdata/2026_Gaz_zcta_national.csv
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    extract_gazetteer: INSERT INTO fixture SELECT * FROM fixture WHERE GEOID = '10001'
+  expect:
+    fails_with: "Gazetteer repeats a ZCTA code: 10001"
+
+- name: a GEOIDFQ that is not 860Z200US and the code is refused
+  risk: Census changes its identifier for ZCTAs, or a line of another geography enters the file, and it publishes as a 2020 ZCTA
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    extract_gazetteer: testdata/2026_Gaz_zcta_national.csv
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    extract_gazetteer: UPDATE fixture SET GEOIDFQ = '8600000US10001' WHERE GEOID = '10001'
+  expect:
+    fails_with: "Gazetteer GEOIDFQ is not 860Z200US and the code"
+
+- name: a coordinate out of range is refused
+  risk: an internal point publishes off the globe and a map or a distance built on it is wrong
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    extract_gazetteer: testdata/2026_Gaz_zcta_national.csv
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    extract_gazetteer: UPDATE fixture SET INTPTLAT = '95.5' WHERE GEOID = '10001'
+  expect:
+    fails_with: "Gazetteer coordinate is out of range"
+
+- name: a negative area is refused
+  risk: a negative area publishes and sums or densities built on it are wrong
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    extract_gazetteer: testdata/2026_Gaz_zcta_national.csv
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    extract_gazetteer: UPDATE fixture SET AWATER = '-1' WHERE GEOID = '10001'
+  expect:
+    fails_with: "Gazetteer area is negative or not a number"
+
+- name: a changed header in an ACS file is refused
+  risk: Census adds, drops or renames a line of a table and an estimate is read from the wrong column
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_b19013: ALTER TABLE fixture RENAME COLUMN B19013_E001 TO B19013_001E
+  expect:
+    fails_with: "ACS B19013 header has changed"
+
+- name: a new line in an ACS table is refused
+  risk: Census inserts a line in the educational attainment table and the degree lines shift, so the sum counts the wrong people
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_b15003: ALTER TABLE fixture ADD COLUMN B15003_E026 VARCHAR DEFAULT '0'
+  expect:
+    fails_with: "ACS B15003 header has changed"
+
+- name: a ZCTA GEO_ID of another shape is refused
+  risk: Census changes the ZCTA identifier and the last five characters are no longer the code
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_b01003: UPDATE fixture SET GEO_ID = '8600000US10001' WHERE GEO_ID = '860Z200US10001'
+  expect:
+    fails_with: "ACS B01003 ZCTA GEO_ID is not 860Z200US and five digits: 8600000US10001"
+
+- name: a ZCTA repeated in an ACS file is refused
+  risk: two lines for one ZCTA publish as one row holding the larger of each figure
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_b25001: INSERT INTO fixture SELECT * FROM fixture WHERE GEO_ID = '860Z200US10001'
+  expect:
+    fails_with: "ACS B25001 repeats a ZCTA: 10001"
+
+- name: a negative estimate that is no sentinel is refused
+  risk: a sentinel Census adds later, or a corrupt figure, publishes as a negative count
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_c17002: UPDATE fixture SET C17002_E002 = '-5' WHERE GEO_ID = '860Z200US10001'
+  expect:
+    fails_with: "ACS C17002 estimate is negative and not a known sentinel: ZCTA 10001, line 2 (-5)"
+
+- name: a negative margin of error that is no sentinel is refused
+  risk: a sentinel Census adds later publishes as a margin of error
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_b01003: UPDATE fixture SET B01003_M001 = '-444444444' WHERE GEO_ID = '860Z200US10001'
+  expect:
+    fails_with: "ACS B01003 margin of error is negative and not a known sentinel: ZCTA 10001, line 1 (-444444444)"
+
+- name: an ACS ZCTA the Gazetteer does not list is refused
+  risk: acs_zcta publishes a ZCTA that zcta_2020 does not hold, breaking the foreign key its descriptor declares
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    extract_gazetteer: testdata/2026_Gaz_zcta_national.csv
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    extract_gazetteer: DELETE FROM fixture WHERE GEOID = '10001'
+  expect:
+    fails_with: "ACS ZCTA is not in zcta_2020, built from the Gazetteer: 10001"
+
+- name: a population table with no ZCTA line is refused
+  risk: Census moves ZCTAs to another summary level and the table publishes empty
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/census.zcta_2020.datapackage.json: testdata/published/census.zcta_2020.datapackage.json
+    build/published/census.acs_zcta.datapackage.json: testdata/published/census.acs_zcta.datapackage.json
+    fetch_gazetteer: testdata/gazetteer.zip
+    fetch_b01003: testdata/acsdt5y2024-b01003.csv
+    fetch_b01002: testdata/acsdt5y2024-b01002.csv
+    fetch_b11001: testdata/acsdt5y2024-b11001.csv
+    fetch_b19013: testdata/acsdt5y2024-b19013.csv
+    fetch_b19301: testdata/acsdt5y2024-b19301.csv
+    fetch_c17002: testdata/acsdt5y2024-c17002.csv
+    fetch_b25001: testdata/acsdt5y2024-b25001.csv
+    fetch_b25003: testdata/acsdt5y2024-b25003.csv
+    fetch_b25077: testdata/acsdt5y2024-b25077.csv
+    fetch_b25064: testdata/acsdt5y2024-b25064.csv
+    fetch_b15003: testdata/acsdt5y2024-b15003.csv
+  break:
+    fetch_b01003: DELETE FROM fixture WHERE GEO_ID LIKE '860%'
+  expect:
+    fails_with: "ACS B01003 has no ZCTA line"

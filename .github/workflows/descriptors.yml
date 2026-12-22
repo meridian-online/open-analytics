@@ -512,6 +512,7 @@ jobs:
           - { name: soc_2018, dir: datasets/soc_2018 }
           - { name: soc_2020, dir: datasets/soc_2020 }
           - { name: unlocode, dir: datasets/unlocode }
+          - { name: zcta, dir: datasets/zcta }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

@@ -1,0 +1,173 @@
+{
+  "$comment": "Self-derived finetype drift contract for census/acs_zcta, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro: `finetype_validate` from finetype 0.6.69 on, and `ft_validate` before it, which is the name the pinned arc still calls). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the shapes acs_zcta.overrides.json publishes on zcta and release; a pattern holding every estimate and margin of error to a whole number with no sign, and median_age and its margin to a number with no sign and at most three digits before the point, so a sentinel of Census's that load.sql let through (-666666666) fails the run; and `minLength`/`maxLength` envelopes. NOT ENFORCED, by design: NULLs (invisible to finetype_validate), which every estimate but the counts may be; object-level `required` (documentation only). Derived from build/stage/acs_zcta.parquet on the 2020 to 2024 release: a pass-through on today's 33,772 rows, a fail-closed tripwire for future drift.",
+  "$id": "finetype://acs_zcta.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "census/acs_zcta",
+  "type": "object",
+  "required": [
+    "zcta",
+    "population",
+    "households",
+    "poverty_universe",
+    "below_poverty",
+    "housing_units",
+    "occupied_housing_units",
+    "owner_occupied",
+    "renter_occupied",
+    "population_25_plus",
+    "bachelors_or_higher",
+    "release"
+  ],
+  "properties": {
+    "zcta": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 5,
+      "pattern": "^[0-9]{5}$"
+    },
+    "population": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "population_moe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "median_age": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[0-9]{1,3}(\\.[0-9]+)?$"
+    },
+    "median_age_moe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[0-9]{1,3}(\\.[0-9]+)?$"
+    },
+    "households": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "households_moe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "median_household_income": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "median_household_income_moe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "per_capita_income": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "per_capita_income_moe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "poverty_universe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "below_poverty": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "housing_units": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "housing_units_moe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "occupied_housing_units": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "owner_occupied": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "renter_occupied": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "median_home_value": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "median_home_value_moe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "median_gross_rent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "median_gross_rent_moe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "population_25_plus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "bachelors_or_higher": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 9,
+      "pattern": "^[0-9]+$"
+    },
+    "release": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9,
+      "pattern": "^[0-9]{4}-[0-9]{4}$"
+    }
+  }
+}

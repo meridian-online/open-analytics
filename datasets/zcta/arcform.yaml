@@ -1,0 +1,435 @@
+# The `zcta_2020` Protocol: the reproducible *definition* of how two Census Bureau tables
+# keyed on the 2020 ZIP Code Tabulation Area (ZCTA) are ingested: the ZCTAs themselves,
+# with their areas and internal points, from the 2026 Gazetteer (census/zcta_2020), and
+# the headline lines of eleven tables of the American Community Survey's 5-year release
+# for 2020 to 2024 (census/acs_zcta). `arc run` executes this manifest; one Run → one
+# version of each. See ./README.md.
+#
+# CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
+# arcform catalog). The fetches are http_fetch and the unzip archive_extract; the SQL
+# reads Census's pipe-delimited files as whole lines and builds both tables; the COPYs
+# are parquet_export; datapackage_describe emits each descriptor; finetype_validate
+# gates each table; and each stamp step writes its published Parquet with its descriptor
+# in the footer. Operator code lives in the arcform repo, not here.
+#
+# TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs
+# against the cut-down Census files in testdata/, with no network and no publish.
+#
+# ONE WRITER PER FILE. The exports and describes work on build/stage/; each table's
+# stamp step alone writes its published build/<table>.parquet and its
+# build/<table>.datapackage.json. Each table's descriptor inputs sit beside this file
+# under the same prefix (<table>.overrides.json, .nominations.finetype.json,
+# .schema.finetype.json).
+#
+# THE VINTAGES. Census names each file for its vintage (2026_Gaz_zcta_national.txt,
+# acsdt5y2024-b01003.dat), and load.sql reads each table's `release` from those names, so
+# it cannot disagree with the files the rows came from. arc does not substitute a param
+# into an operator's `with:`, so a new vintage changes literals here: each fetch's URL
+# and `out`, and for the Gazetteer the member in extract_gazetteer. Update the sources
+# and the wording in both overrides files at the same time.
+#
+# PUBLISH. The last step, `publish` (ducklake_write), writes the two tables into the
+# shared open lake as one snapshot: the catalog, the data files and each table's
+# readable Parquet copy on R2 (public at https://openlake.meridian.online/). With all
+# three R2 variables set, from .env or the environment, EVERY `arc run` publishes into
+# the live lake; `arc run --publish` only makes a missing credential fail the run instead
+# of publishing into build/lake/. For local work keep .env absent and the variables unset.
+# Keep the credential outside this folder and export it for the publishing command only.
+# Readers need DuckDB 2.0 or later. It reads only what the stamp steps wrote, so it runs
+# after them.
+#
+# Produces: build/zcta_2020.parquet  →  census/zcta_2020
+#           build/acs_zcta.parquet   →  census/acs_zcta
+name: zcta_2020
+engine: duckdb
+# Kept in step with ../soc_2018, which pins the DuckDB that arc links (2.0), the writer of its published Parquet.
+engine_version: ">=2.0"
+db: build/zcta_2020.db
+# The R2 write credential, if a .env is present (see .env.example); the process environment also counts.
+dotenv: [.env]
+
+defaults:
+  retry:
+    max_attempts: 3
+    backoff_sec: 2.0
+
+steps:
+  # ── Fetch: the 2026 Gazetteer's ZCTA file, a zip holding one pipe-delimited file ──
+  - name: fetch_gazetteer
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip
+      out: build/census/gazetteer.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: extract_gazetteer
+    op: archive_extract@1
+    with:
+      archive: build/census/gazetteer.zip
+      members: [2026_Gaz_zcta_national.txt]
+      dest: build/census/gazetteer
+
+  # ── Fetch: eleven tables of the ACS 5-year table-based summary file, 2020 to 2024 ──
+  # One pipe-delimited file per table, each holding every geography Census tabulates
+  # (17 MB to 92 MB each, about 340 MB together). These are bulk files from
+  # www2.census.gov; the Census data API is not used.
+  - name: fetch_b01003
+    # B01003: total population.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01003.dat
+      out: build/census/acs/acsdt5y2024-b01003.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b01002
+    # B01002: median age by sex.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01002.dat
+      out: build/census/acs/acsdt5y2024-b01002.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b11001
+    # B11001: household type.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b11001.dat
+      out: build/census/acs/acsdt5y2024-b11001.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b19013
+    # B19013: median household income.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19013.dat
+      out: build/census/acs/acsdt5y2024-b19013.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b19301
+    # B19301: per capita income.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19301.dat
+      out: build/census/acs/acsdt5y2024-b19301.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_c17002
+    # C17002: ratio of income to poverty level.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-c17002.dat
+      out: build/census/acs/acsdt5y2024-c17002.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b25001
+    # B25001: housing units.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25001.dat
+      out: build/census/acs/acsdt5y2024-b25001.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b25003
+    # B25003: tenure.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25003.dat
+      out: build/census/acs/acsdt5y2024-b25003.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b25077
+    # B25077: median home value.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat
+      out: build/census/acs/acsdt5y2024-b25077.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b25064
+    # B25064: median gross rent.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25064.dat
+      out: build/census/acs/acsdt5y2024-b25064.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_b15003
+    # B15003: educational attainment, population 25 and over.
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b15003.dat
+      out: build/census/acs/acsdt5y2024-b15003.dat
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  # ── Load: one row per ZCTA in each table, and each table's release ──────────────
+  # Fails the run on a changed header in any file, a code or GEO_ID of the wrong shape,
+  # a repeated ZCTA, a coordinate out of range, a negative area, an estimate or margin
+  # that is negative and not one of Census's sentinels, or an ACS ZCTA the Gazetteer
+  # does not list. See the model's header.
+  - name: load
+    sql: models/load.sql
+    depends_on:
+      - build/census/gazetteer/2026_Gaz_zcta_national.txt
+      - build/census/acs/acsdt5y2024-b01003.dat
+      - build/census/acs/acsdt5y2024-b01002.dat
+      - build/census/acs/acsdt5y2024-b11001.dat
+      - build/census/acs/acsdt5y2024-b19013.dat
+      - build/census/acs/acsdt5y2024-b19301.dat
+      - build/census/acs/acsdt5y2024-c17002.dat
+      - build/census/acs/acsdt5y2024-b25001.dat
+      - build/census/acs/acsdt5y2024-b25003.dat
+      - build/census/acs/acsdt5y2024-b25077.dat
+      - build/census/acs/acsdt5y2024-b25064.dat
+      - build/census/acs/acsdt5y2024-b15003.dat
+    produces: [zcta_2020_out, acs_lines, acs_zcta_out]
+
+  # ── Export: write the Parquet the later steps read ──────────────────────────────
+  # Each order_by is the table's primary key, a total order → reproducible bytes.
+  - name: export_zcta_2020
+    op: parquet_export@1
+    with:
+      input: zcta_2020_out
+      dest: build/stage/zcta_2020.parquet
+      compression: zstd
+      order_by: "zcta"
+
+  - name: export_acs_zcta
+    op: parquet_export@1
+    with:
+      input: acs_zcta_out
+      dest: build/stage/acs_zcta.parquet
+      compression: zstd
+      order_by: "zcta"
+
+  # ── Describe: EMIT each descriptor from its built Parquet ───────────────────────
+  # describe_acs_zcta also reads the staged zcta_2020 Parquet, to check that every
+  # acs_zcta.zcta is a zcta_2020.zcta, the foreign key its descriptor declares.
+  - name: describe_zcta_2020
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/zcta_2020.parquet
+      overrides: zcta_2020.overrides.json
+      nominations: zcta_2020.nominations.finetype.json
+      out: build/stage/zcta_2020.described.json
+
+  - name: describe_acs_zcta
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/acs_zcta.parquet
+      overrides: acs_zcta.overrides.json
+      nominations: acs_zcta.nominations.finetype.json
+      out: build/stage/acs_zcta.described.json
+      references:
+        - resource: zcta_2020
+          parquet: build/stage/zcta_2020.parquet
+
+  # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
+  - name: validate_zcta_2020
+    op: finetype_validate@1
+    with:
+      parquet: build/stage/zcta_2020.parquet
+      schema: zcta_2020.schema.finetype.json
+
+  - name: validate_acs_zcta
+    op: finetype_validate@1
+    with:
+      parquet: build/stage/acs_zcta.parquet
+      schema: acs_zcta.schema.finetype.json
+
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # The repository commits no descriptor: the lake's meta.descriptors holds
+  # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
+  # the Run logs and the readable copy into a table's full descriptor. `out` is each table's, which the stamp reads to keep the lake's `created`;
+  # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
+  # `all`, on the first, is every table's, table name to descriptor, which the label
+  # check before publish compares this build against. It reads the public catalogue and
+  # lake with no credential, so arc runs it on every run, and `arc test` fixtures its
+  # files by name.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: census.zcta_2020
+      out: build/published/census.zcta_2020.datapackage.json
+      all: build/lake_descriptors.json
+
+  - name: emit_acs_zcta
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: census.acs_zcta
+      out: build/published/census.acs_zcta.datapackage.json
+
+  # ── Self-describe: write each published Parquet with its descriptor inside ──────
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
+  # the finished descriptor, with `bytes` and `hash` measured off the written file.
+  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
+  # object the lake already serves; anything else, a first publish included, takes the
+  # one `describe` wrote. A republish that changes only the descriptor rewrites the
+  # footer, so it takes a new `created` even though no data page moved.
+  - name: stamp_zcta_2020
+    op: parquet_export@1
+    with:
+      input: zcta_2020_out
+      dest: build/zcta_2020.parquet
+      compression: zstd
+      order_by: zcta
+      descriptor: build/stage/zcta_2020.described.json
+      descriptor_out: build/zcta_2020.datapackage.json
+      carry_created_from: build/published/census.zcta_2020.datapackage.json
+
+  - name: stamp_acs_zcta
+    op: parquet_export@1
+    with:
+      input: acs_zcta_out
+      dest: build/acs_zcta.parquet
+      compression: zstd
+      order_by: zcta
+      descriptor: build/stage/acs_zcta.described.json
+      descriptor_out: build/acs_zcta.datapackage.json
+      carry_created_from: build/published/census.acs_zcta.datapackage.json
+
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
+  # Holds each built descriptor to the Frictionless reference implementation and to
+  # the licence and licence-notice rules (with datasets/licence-notices.json).
+  # Data-to-descriptor checks and overrides enforcement already ran in describe, and
+  # ducklake_write@1 refuses a dropped curated constraint under on_descriptor_change: fail.
+  # Strict label agreement holds each per-table descriptor, as a package named by its
+  # table, against the open lake bundle (with datasets/label-agreement.json).
+  - name: validate_descriptor_zcta_2020
+    op: frictionless_validate@1
+    with:
+      descriptor: build/zcta_2020.datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+
+  - name: validate_descriptor_acs_zcta
+    op: frictionless_validate@1
+    with:
+      descriptor: build/acs_zcta.datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+
+  - name: check_inputs_licence
+    sql: models/check_inputs_licence.sql
+    depends_on:
+      - build/zcta_2020.datapackage.json
+      - build/acs_zcta.datapackage.json
+      - ../../datasets/licence-notices.json
+    produces: [contract_licence_descriptors, contract_licence_notices]
+
+  - name: check_licence_identifier
+    check: ../../contracts/licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: ../../contracts/licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: ../../contracts/licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: ../../contracts/licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/zcta_2020.datapackage.json
+      - build/acs_zcta.datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
+
+  # ── Row count: hold each published table to the last successful run's size ─────
+  # measure_published_rows counts each table the published Parquet is exported from;
+  # the shared check refuses a run whose count moved more than 10% from the newest
+  # successful run's in measure_history (see contracts/README.md). It reads only
+  # `measures` and `measure_history`, which arc's ordering rule does not see, so it sits
+  # here, before the publish, by hand.
+  - name: measure_published_rows
+    measure: measures/published_rows.sql
+    depends_on: [zcta_2020_out, acs_zcta_out]
+
+  - name: check_row_count_bound
+    check: ../../contracts/row_count/within_bound.sql
+    depends_on: [zcta_2020_out, acs_zcta_out]
+    risk: a table publishes with a row count more than 10% from the last successful run's, from a truncated or doubled source
+
+  # ── Publish: the two tables into the open lake, one snapshot ──────────────────
+  # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
+  # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`
+  # fails instead.
+  - name: publish
+    op: ducklake_write@1
+    with:
+      public_base: https://openlake.meridian.online/
+      catalog: catalog/open.ducklake
+      data_path: lake/
+      runs: runs/
+      local_catalog: build/lake/open.ducklake
+      # on_descriptor_change: fail refuses the publish, writing nothing, when a field's FineType
+      # label moved against the descriptor the lake holds and the field is not nominated;
+      # every other difference is reported.
+      tables:
+        - table: census.zcta_2020
+          from: build/zcta_2020.parquet
+          descriptor: build/zcta_2020.datapackage.json
+          on_descriptor_change: fail
+          readable_copy: census/zcta_2020.parquet
+        - table: census.acs_zcta
+          from: build/acs_zcta.parquet
+          descriptor: build/acs_zcta.datapackage.json
+          on_descriptor_change: fail
+          readable_copy: census/acs_zcta.parquet
+      credential:
+        type: r2
+        bucket: meridian-open
+        env:
+          key_id: R2_ACCESS_KEY_ID
+          secret: R2_SECRET_ACCESS_KEY
+          account_id: R2_ACCOUNT_ID
