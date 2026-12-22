@@ -3,9 +3,16 @@
 # Fixtures in testdata/ (see testdata/README.md): reduced USITC 2026HTSRev22 export
 # covering chapters 01, 02, 03, 04, 08, 28, 34, 84, 98 and 99, plus matching
 # release_before/release_after responses.
+#
+# Every test fixtures `describe` with testdata/described.json, the lake's own descriptor of
+# this table: on the fixture's few rows finetype gives two of the table's own fields
+# differing declarations, which the label check refuses for a reason that is not a defect.
+# So the first test holds descriptor.overrides.json and nominations.finetype.json to the
+# built columns itself, as `describe` would. A test's checks run in a copy of the Protocol
+# beside it, hence the ../hts/ paths.
 
 - name: the fixture builds the HTS ladder
-  risk: HTS publishes with broken parent links, wrong level text, missing rates, wrong subchapter context or broken outline interface
+  risk: HTS publishes with broken parent links, wrong level text, missing rates, wrong subchapter context or broken outline interface, or a build whose descriptors agree with the lake is refused before publish
   fixtures: &fixtures
     describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
@@ -14,6 +21,15 @@
     fetch_hts: testdata/hts.json
     fetch_release_after: testdata/release_after.json
   checks:
+    # Every curated field and every nomination names a column of the table.
+    - >-
+      SELECT f.name FROM (
+        SELECT unnest(json_keys(content, '$.fields')) AS name
+        FROM read_text('../hts/descriptor.overrides.json')
+        UNION ALL
+        SELECT unnest(json_keys(content, '$.resources.hts')) AS name
+        FROM read_text('../hts/nominations.finetype.json')) f
+      WHERE f.name NOT IN (SELECT column_name FROM information_schema.columns WHERE table_name = 'hts_out')
     # Single-line heading (0409) is derived with its defining row's text.
     - >-
       SELECT 1 WHERE NOT EXISTS (
@@ -233,13 +249,3 @@
       FROM fixture LIMIT 1
   expect:
     fails_with: "chapter 00 has no title in chapters.csv"
-
-- name: a build carrying the lake's descriptor passes the check before publish
-  risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
-  fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
-    build/published/usitc.hts.datapackage.json: testdata/published/usitc.hts.datapackage.json
-    describe: testdata/described.json
-    fetch_release_before: testdata/release_before.json
-    fetch_hts: testdata/hts.json
-    fetch_release_after: testdata/release_after.json

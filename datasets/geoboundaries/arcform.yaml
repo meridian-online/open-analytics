@@ -231,7 +231,7 @@ steps:
 
   - name: check_row_licences
     check: models/check_row_licences.sql
-    depends_on: [gb_descriptor_licences, adm2_simplified_out, adm3_simplified_out]
+    depends_on: [gb_descriptor_licences, build/adm2_simplified.parquet, build/adm3_simplified.parquet]
     risk: a division publishes under a licence its table's descriptor does not carry the notice for, or a descriptor names a licence no row is under
 
   - name: check_inputs_label_agreement

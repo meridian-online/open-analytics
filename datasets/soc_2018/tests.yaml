@@ -5,7 +5,7 @@
 # crosswalk). Every refusal and mutated passing case rewrites its workbook with SQL.
 
 - name: the fixture builds the SOC 2018 code list, title index and crosswalk
-  risk: BLS SOC 2018 publishes with wrong parents, broken sheet-order check, missing definitions, wrong illustrative flags, mismatched releases or drifted overrides
+  risk: BLS SOC 2018 publishes with wrong parents, broken sheet-order check, missing definitions, wrong illustrative flags, mismatched releases or drifted overrides, or a build whose descriptors agree with the lake is refused before publish
   fixtures: &fixtures
     describe_soc_2018: testdata/soc_2018.described.json
     describe_soc_2018_titles: testdata/soc_2018_titles.described.json
@@ -18,6 +18,20 @@
     fetch_titles: testdata/soc_2018_direct_match_title_file.xlsx
     fetch_crosswalk: testdata/soc_2010_to_2018_crosswalk.xlsx
   checks:
+    # Every nomination names a column of its table.
+    - >-
+      SELECT f.tbl, f.name FROM (
+        SELECT 'soc_2018_out' AS tbl, unnest(json_keys(content, '$.resources.soc_2018')) AS name
+        FROM read_text('../soc_2018/soc_2018.nominations.finetype.json')
+        UNION ALL
+        SELECT 'soc_2018_titles_out' AS tbl, unnest(json_keys(content, '$.resources.soc_2018_titles')) AS name
+        FROM read_text('../soc_2018/soc_2018_titles.nominations.finetype.json')
+        UNION ALL
+        SELECT 'soc_2010_to_2018_out' AS tbl, unnest(json_keys(content, '$.resources.soc_2010_to_2018')) AS name
+        FROM read_text('../soc_2018/soc_2010_to_2018.nominations.finetype.json')) f
+      WHERE NOT EXISTS (
+        SELECT 1 FROM information_schema.columns c
+        WHERE c.table_name = f.tbl AND c.column_name = f.name)
     # Exact column orders for all three tables.
     - >-
       SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
@@ -323,17 +337,3 @@
     fetch_crosswalk: testdata/soc_2010_to_2018_crosswalk.xlsx
   expect:
     fails_with: "check 'check_label_agreement_open_differences' failed"
-
-- name: a build carrying the lake's descriptors passes the check before publish
-  risk: a build whose descriptors agree with the lake is refused by its own stamp, Frictionless, licence or label-agreement steps, and nothing can publish
-  fixtures:
-    describe_soc_2018: testdata/soc_2018.described.json
-    describe_soc_2018_titles: testdata/soc_2018_titles.described.json
-    describe_soc_2010_to_2018: testdata/soc_2010_to_2018.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
-    build/published/bls.soc_2018.datapackage.json: testdata/published/bls.soc_2018.datapackage.json
-    build/published/bls.soc_2018_titles.datapackage.json: testdata/published/bls.soc_2018_titles.datapackage.json
-    build/published/bls.soc_2010_to_2018.datapackage.json: testdata/published/bls.soc_2010_to_2018.datapackage.json
-    fetch_definitions: testdata/soc_2018_definitions.xlsx
-    fetch_titles: testdata/soc_2018_direct_match_title_file.xlsx
-    fetch_crosswalk: testdata/soc_2010_to_2018_crosswalk.xlsx

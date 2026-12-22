@@ -4,11 +4,19 @@
 # (member date 2026-07-28, CRLF fixed width), hts.json carries the matching padded USITC
 # rows, index.html is Census's 2026 index, and naics_2022.parquet carries the NAICS codes
 # referenced by the fixture's commodities.
+#
+# Every test fixtures `describe` with testdata/described.json, the lake's own descriptor of
+# this table: on the fixture's few rows finetype gives some of the table's own fields
+# differing declarations, which the label check refuses for a reason that is not a defect.
+# So the first test holds descriptor.overrides.json and nominations.finetype.json to the
+# built columns itself, as `describe` would. A test's checks run in a copy of the Protocol
+# beside it, hence the ../schedule_b/ paths.
 
 - name: the fixture builds the Schedule B ladder and agrees on its year
-  risk: Schedule B publishes with wrong USITC/Census text precedence, broken ladder or counts, stale NAICS join or mismatched year URLs
+  risk: Schedule B publishes with wrong USITC/Census text precedence, broken ladder or counts, stale NAICS join or mismatched year URLs, or a build whose descriptors agree with the lake is refused before publish
   fixtures: &fixtures
-    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index.html
@@ -17,6 +25,17 @@
     fetch_release_after: testdata/release_after.json
     fetch_naics: testdata/naics_2022.parquet
   checks:
+    # Every curated field and every nomination names a column of the table.
+    - >-
+      SELECT f.tbl, f.name FROM (
+        SELECT 'schedule_b_out' AS tbl, unnest(json_keys(content, '$.fields')) AS name
+        FROM read_text('../schedule_b/descriptor.overrides.json')
+        UNION ALL
+        SELECT 'schedule_b_out' AS tbl, unnest(json_keys(content, '$.resources.schedule_b')) AS name
+        FROM read_text('../schedule_b/nominations.finetype.json')) f
+      WHERE NOT EXISTS (
+        SELECT 1 FROM information_schema.columns c
+        WHERE c.table_name = f.tbl AND c.column_name = f.name)
     # Headings and subheadings outside chapter 98 take USITC text.
     - >-
       SELECT 1 WHERE NOT EXISTS (
@@ -180,7 +199,8 @@
 - name: an HS edition mismatch between Schedule B and USITC is refused
   risk: Schedule B for a new year runs against last year's USITC revision and carries stale heading text
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index_2027.html
@@ -204,7 +224,8 @@
 - name: an index page naming no year is refused
   risk: Census drops the year from its index title and the year guard passes unseen
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index_no_year.html
@@ -250,7 +271,8 @@
 - name: an empty NAICS snapshot fails the NAICS join check
   risk: check_naics_join stops catching a broken NAICS join where no commodity line matches
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
     fetch_schedule_b: testdata/sbsdf.zip
     fetch_index: testdata/index.html
@@ -260,16 +282,3 @@
     fetch_naics: testdata/naics_2022_empty.parquet
   expect:
     fails_with: "check 'check_naics_join' failed"
-
-- name: a build carrying the lake's descriptor passes the check before publish
-  risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
-  fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
-    build/published/census.schedule_b.datapackage.json: testdata/published/census.schedule_b.datapackage.json
-    describe: testdata/described.json
-    fetch_schedule_b: testdata/sbsdf.zip
-    fetch_index: testdata/index.html
-    fetch_release_before: testdata/release_before.json
-    fetch_hts: testdata/hts.json
-    fetch_release_after: testdata/release_after.json
-    fetch_naics: testdata/naics_2022.parquet
