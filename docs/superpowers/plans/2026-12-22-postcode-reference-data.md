@@ -9,18 +9,19 @@ Implements `docs/superpowers/specs/2026-12-22-postcode-reference-data.md`. Read 
 - Models: a multi-table Protocol follows `datasets/naturalearth` (per-table `describe_<table>`, `emit_<table>`, `stamp_<table>`, `<table>.overrides.json`, `<table>.nominations.finetype.json`, `<table>.schema.finetype.json`); a single-table one follows `datasets/fips` less its code-list steps. Every Protocol ends as `datasets/fips` does: `emit_descriptors`, stamp, `validate_descriptor`, the licence checks, the label-agreement checks, `measure_published_rows` with `check_row_count_bound`, `publish`.
 - Fetches send `User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"`.
 - Fixtures are cut down from the real files, keep the source's member names and header, and stay under about 200 KB each. `testdata/README.md` says how each was cut.
-- A new Protocol's table is not in the lake, so `testdata/lake_descriptors.json` is a copy of another Protocol's current one and no `testdata/published/` file exists for it.
+- A new Protocol's table is not in the lake, so `testdata/lake_descriptors.json` is a copy of another Protocol's current one, and each new table gets a placeholder `testdata/published/<schema.table>.datapackage.json` naming its one resource with no `hash` or `created`, as `datasets/geoboundaries/testdata/` does. Every test fixtures both at their `build/` paths, since `arc test` refuses a fetching step with no fixture and a step with only some of its outputs fixtured.
+- `datasets/label-agreement.json` is shared by all four Protocols, so tasks 1 to 4 do not edit it. Where a Protocol's pre-publish pass case fails `check_label_agreement_open_differences`, the task reports the entries the check prints, and task 5 adds them one Protocol at a time.
 - The README's step list is generated: `python scripts/check_protocol_readme.py --write`.
 
 ## Tasks
 
-Tasks 1 to 4 are independent of each other. Task 5 follows each of them. Task 6 follows 5. Task 7 is last.
+Tasks 1 to 4 are independent of each other, up to the label-agreement reasons their pre-publish pass cases may need. Task 5 follows each of them and closes those. Task 6 follows 5. Task 7 is last.
 
 ### 1. `datasets/zcta`: `census/zcta_2020` and `census/acs_zcta`
 
 Fetch the Gazetteer ZIP and the eleven ACS table files; `load.sql` builds both tables with the spec's refusals; export, describe, validate, stamp and check each table.
 
-Verify: `cd datasets/zcta && arc test` passes every test (seconds to a few minutes, no network).
+Verify: `cd datasets/zcta && arc test` passes every test (seconds to a few minutes, no network), or every test but the pre-publish pass case where that one waits on a label-agreement reason, with the check's printed differences reported.
 
 ### 2. `datasets/postcodes_gb`: `ons/postcodes_gb`
 
@@ -42,10 +43,11 @@ Verify: `cd datasets/poa && arc test` passes.
 
 ### 5. Register each Protocol
 
-For each Protocol as it lands: its entries in `datasets/registry.json` (new `mhclg` and `abs` namespaces, schemas and reserved names; a fresh `uid` per table), its row in the `protocol-tests` matrix of `.github/workflows/descriptors.yml`, its addresses and catalogue rows in `README.md`, its name in the list in `docs/publishing.md` ("Under `arc test`"), and any reason `datasets/label-agreement.json` needs.
+For each Protocol as it lands: its entries in `datasets/registry.json` (new `mhclg` and `abs` namespaces, schemas and reserved names; a fresh `uid` per table), its row in the `protocol-tests` matrix of `.github/workflows/descriptors.yml`, its addresses and catalogue rows in `README.md`, its name in the list in `docs/publishing.md` ("Under `arc test`"), its addresses in the Dataset dropdown of `.github/ISSUE_TEMPLATE/data-error.yml` (keeping "other / not sure"), and each reason `datasets/label-agreement.json` needs for its pre-publish pass case.
 
 Verify, from the repository root (each a few seconds):
 
+- `arc test` in the Protocol's folder: every test passes, the pre-publish pass case included (minutes)
 - `python scripts/test_registry.py`
 - `python scripts/check_protocol_readme.py`
 - `python scripts/test_manifest_one_writer.py`
