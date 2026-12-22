@@ -7,9 +7,9 @@
 # CONFIG ONLY. Every step is a first-class `sql:` model, a `check:` or `measure:` step,
 # or a typed `op:` operator (the arcform catalog). The fetches are http_fetch; the SQL
 # reads each workbook with DuckDB's excel extension and builds each table; the COPYs are
-# parquet_export; datapackage_describe emits each descriptor; finetype_validate gates
-# each table; and each stamp step writes its published Parquet with its descriptor in
-# the footer. Operator code lives in the arcform repo, not here.
+# parquet_export; datapackage_describe emits each descriptor; each stamp step
+# writes its published Parquet with its descriptor in the footer; and finetype_validate
+# gates each published file. Operator code lives in the arcform repo, not here.
 #
 # ONE WRITER PER FILE. The exports and describes work on build/stage/; each table's
 # stamp step alone writes its published build/<table>.parquet and its
@@ -138,19 +138,6 @@ steps:
       nominations: seifa_poa_2021.nominations.finetype.json
       out: build/stage/seifa_poa_2021.described.json
 
-  # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
-  - name: validate_poa_2021
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/poa_2021.parquet
-      schema: poa_2021.schema.finetype.json
-
-  - name: validate_seifa_poa_2021
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/seifa_poa_2021.parquet
-      schema: seifa_poa_2021.schema.finetype.json
-
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors holds the one
   # stored copy, and lake_descriptor completes it from the catalogue's snapshots, the
@@ -204,6 +191,19 @@ steps:
       descriptor: build/stage/seifa_poa_2021.described.json
       descriptor_out: build/seifa_poa_2021.datapackage.json
       carry_created_from: build/published/abs.seifa_poa_2021.datapackage.json
+
+  # ── Validate: GATE each published Parquet against its finetype contract ─────────
+  - name: validate_poa_2021
+    op: finetype_validate@1
+    with:
+      parquet: build/poa_2021.parquet
+      schema: poa_2021.schema.finetype.json
+
+  - name: validate_seifa_poa_2021
+    op: finetype_validate@1
+    with:
+      parquet: build/seifa_poa_2021.parquet
+      schema: seifa_poa_2021.schema.finetype.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds each built descriptor to the Frictionless reference implementation and to

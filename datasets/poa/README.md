@@ -25,8 +25,8 @@ Both are keyed on `poa_code`, four digits as text, and hold the same 2,641 codes
 4. **check the tables against each other** (`checks/`): the two hold the same codes; for a Postal Area in one state, SEIFA's state is the one its Mesh Blocks give; and SEIFA's cross-border flag agrees with the Mesh Blocks.
 5. **export**: write each table's zstd Parquet to `build/stage/`, ordered by `poa_code`.
 6. **describe**: emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
-7. **validate**: gate each Parquet against its `<table>.schema.finetype.json`.
-8. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+7. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+8. **validate**: gate each published Parquet against its `<table>.schema.finetype.json`.
 9. **check before publishing**: `emit_descriptors` and `emit_seifa_poa_2021` read each table's published descriptor from the open lake to `build/published/` (the lake holds neither yet, so nothing is written and each stamp keeps its own `created`), each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and the shared `check:` steps under `contracts/licence/` enforce the licence rules. `check_inputs_label_agreement`, `prepare_label_agreement` and the four `check_label_agreement_*` steps under `contracts/label_agreement/` hold each built descriptor, as a package named by its table, to strict label agreement against the lake's descriptors and `datasets/label-agreement.json`. `measure_published_rows` and `check_row_count_bound` hold each table's row count to within 10% of the last successful run's.
 10. **publish** (`ducklake_write`): write the two tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `abs/<table>.parquet`.
 
@@ -123,12 +123,12 @@ All 34 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 10 | `export_seifa_poa_2021` | `op: parquet_export@1` |
 | 11 | `describe_poa_2021` | `op: datapackage_describe@1` |
 | 12 | `describe_seifa_poa_2021` | `op: datapackage_describe@1` |
-| 13 | `validate_poa_2021` | `op: finetype_validate@1` |
-| 14 | `validate_seifa_poa_2021` | `op: finetype_validate@1` |
-| 15 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 16 | `emit_seifa_poa_2021` | `op: lake_descriptor@1` |
-| 17 | `stamp_poa_2021` | `op: parquet_export@1` |
-| 18 | `stamp_seifa_poa_2021` | `op: parquet_export@1` |
+| 13 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 14 | `emit_seifa_poa_2021` | `op: lake_descriptor@1` |
+| 15 | `stamp_poa_2021` | `op: parquet_export@1` |
+| 16 | `stamp_seifa_poa_2021` | `op: parquet_export@1` |
+| 17 | `validate_poa_2021` | `op: finetype_validate@1` |
+| 18 | `validate_seifa_poa_2021` | `op: finetype_validate@1` |
 | 19 | `validate_descriptor_poa_2021` | `op: frictionless_validate@1` |
 | 20 | `validate_descriptor_seifa_poa_2021` | `op: frictionless_validate@1` |
 | 21 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
