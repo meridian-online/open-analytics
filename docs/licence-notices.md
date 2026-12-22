@@ -82,14 +82,14 @@ For the currency codes, name SIX as the maintenance agency in place of the ISO 3
 
 Each licence and its notice were read at the issuer on 2026-12-22.
 
-- **Census Bureau (`other-pd`)**, for `census/zcta_2020` and `census/acs_zcta`. A US Government work in the public domain, which asks for no notice. The descriptions cite the Census Bureau as the source, as Census asks, and say Census does not endorse the tables.
+- **Census Bureau (`other-pd`)**, for `census/zcta_2020`, `census/acs_zcta` and `census/zcta_2020_outlines`. A US Government work in the public domain, which asks for no notice. The descriptions cite the Census Bureau as the source, as Census asks, and say Census does not endorse the tables.
 - **ONS Postcode Directory (`OGL-UK-3.0`)**, for `ons/postcodes_gb`. ONS specifies three statements, carried verbatim as `x-attribution` and in the description:
 
   > Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
 
   ONS writes `v.3.0` and the notice check looks for `Open Government Licence v3.0`, so the attribution ends with one more sentence, "Licensed under the Open Government Licence v3.0." The year is the release's. `x-changes` says which rows and columns were left out and what was derived. ONS's grant excludes "Northern Ireland data (postcodes starting with BT)"; [`postcode-reference-data.md`](postcode-reference-data.md) says how the Protocol keeps those rows out. The Gridlink name and logo are not used.
 - **MHCLG (`OGL-UK-3.0`)**, for `mhclg/imd_england`. MHCLG specifies no statement, so the licence's default applies after a line naming the source: "Source: Ministry of Housing, Communities and Local Government, English Indices of Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0."
-- **ABS (`CC-BY-4.0`)**, for `abs/poa_2021` and `abs/seifa_poa_2021`: "Based on Australian Bureau of Statistics data: <product>, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.", with `x-changes`. "Based on" is used because both tables are derived, not copied. The ABS logo and the Commonwealth Coat of Arms are not used, and nothing suggests the ABS endorses the tables.
+- **ABS (`CC-BY-4.0`)**, for `abs/poa_2021`, `abs/seifa_poa_2021` and `abs/poa_2021_outlines`: "Based on Australian Bureau of Statistics data: <product>, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.", with `x-changes`. "Based on" is used because the tables are derived, not copied. The ABS logo and the Commonwealth Coat of Arms are not used, and nothing suggests the ABS endorses the tables.
 - **Statistics Canada: not hosted.** Its forward sortation area table is marked as holding material copied with permission from Canada Post Corporation, and its licence FAQ excludes third-party material and "postal products". [`postcode-reference-data.md`](postcode-reference-data.md) records the finding.
 
 ## Decisions

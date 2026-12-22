@@ -1,0 +1,257 @@
+# The `census/zcta_2020_outlines` Protocol — the reproducible *definition* of how the outlines of the Census
+# Bureau's 2020 ZIP Code Tabulation Areas (ZCTAs) are ingested, one row per ZCTA.
+# `arc run` executes this manifest; one Run → one Dataset version. See ./README.md.
+#
+# CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
+# arcform catalog). The fetch is http_fetch and the unzip archive_extract; load.sql reads
+# the shapefile with DuckDB's spatial extension; the COPY is parquet_export;
+# datapackage_describe emits the descriptor; finetype_validate gates the table; and
+# stamp_descriptor writes the published Parquet with its descriptor in the footer.
+# Operator code lives in the arcform repo, not here.
+#
+# A PROTOCOL OF ITS OWN. census/zcta_2020 (../zcta) holds the areas' figures and internal points in a
+# file of about a megabyte; the outlines are tens of megabytes and never change, so they
+# are built and published on their own.
+#
+# ONE WRITER PER FILE. The export and describe work on build/stage/; stamp_descriptor
+# alone writes the published build/zcta_2020_outlines.parquet and build/datapackage.json.
+#
+# THE EDITION. Census drew the 2020 ZCTAs once, and its cartographic boundary file is
+# fixed: the URL, the file's name and its column names all carry 2020. The next edition is
+# a new table, not a new release of this one.
+#
+# PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
+# open lake as one snapshot: the catalog, the data file and the table's readable Parquet
+# copy on R2 (public at https://openlake.meridian.online/). With all three R2 variables
+# set, from .env or the environment, EVERY `arc run` publishes into the live lake;
+# `arc run --publish` only makes a missing credential fail the run instead of publishing
+# into build/lake/. For local work keep .env absent and the variables unset. Keep the
+# credential outside this folder and export it for the publishing command only. Readers
+# need DuckDB 2.0 or later. It reads only what stamp_descriptor wrote, so it runs after it.
+#
+# Produces: build/zcta_2020_outlines.parquet  →  published as census/zcta_2020_outlines
+name: zcta_2020_outlines
+engine: duckdb
+# Kept in step with ../soc_2018, which pins the DuckDB that arc links (2.0), the writer of its published Parquet.
+engine_version: ">=2.0"
+db: build/zcta_2020_outlines.db
+# The R2 write credential, if a .env is present (see .env.example); the process environment also counts.
+dotenv: [.env]
+
+defaults:
+  retry:
+    max_attempts: 3
+    backoff_sec: 2.0
+
+steps:
+  # ── Fetch: Census's 1:500,000 cartographic boundary file of ZCTAs, a zipped shapefile ──
+  - name: fetch_outlines
+    op: http_fetch@1
+    with:
+      url: https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_zcta520_500k.zip
+      out: build/census/cb_2020_us_zcta520_500k.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: extract_outlines
+    op: archive_extract@1
+    with:
+      archive: build/census/cb_2020_us_zcta520_500k.zip
+      members:
+        - cb_2020_us_zcta520_500k.shp
+        - cb_2020_us_zcta520_500k.shx
+        - cb_2020_us_zcta520_500k.dbf
+        - cb_2020_us_zcta520_500k.prj
+        - cb_2020_us_zcta520_500k.cpg
+      dest: build/census/outlines
+
+  # ── Load: one row per area, with its outline as GeoJSON text ────────────────────
+  # Fails the run on another datum, a code that is malformed or repeated, identifiers
+  # that disagree, or a missing outline. See the model's header.
+  - name: load
+    sql: models/load.sql
+    depends_on:
+      - build/census/outlines/cb_2020_us_zcta520_500k.shp
+      - build/census/outlines/cb_2020_us_zcta520_500k.shx
+      - build/census/outlines/cb_2020_us_zcta520_500k.dbf
+      - build/census/outlines/cb_2020_us_zcta520_500k.prj
+      - build/census/outlines/cb_2020_us_zcta520_500k.cpg
+    produces: [zcta_2020_outlines_out]
+
+  # ── Export: write the Parquet the later steps read ──────────────────────────────
+  # order_by zcta (the primary key) is a total order → reproducible bytes.
+  - name: export_zcta_2020_outlines
+    op: parquet_export@1
+    with:
+      input: zcta_2020_outlines_out
+      dest: build/stage/zcta_2020_outlines.parquet
+      compression: zstd
+      order_by: "zcta"
+
+  # ── Describe: EMIT the descriptor from the built Parquet ────────────────────────
+  - name: describe
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/zcta_2020_outlines.parquet
+      overrides: descriptor.overrides.json
+      nominations: nominations.finetype.json
+      out: build/stage/described.json
+
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # The repository commits no descriptor: the lake's meta.descriptors holds
+  # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
+  # the Run logs and the readable copy into a table's full descriptor. `out` is the table's, which the stamp reads to keep the lake's `created`;
+  # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
+  # `all` is every table's, table name to descriptor, which the check before publish
+  # compares this build against. It reads the public lake with no
+  # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: census.zcta_2020_outlines
+      out: build/published/census.zcta_2020_outlines.datapackage.json
+      all: build/lake_descriptors.json
+
+  # ── Self-describe: write the published Parquet with its descriptor inside ───────
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
+  # the finished descriptor, with `bytes` and `hash` measured off the written file.
+  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
+  # object the lake already serves; anything else, a first publish included, takes the
+  # one `describe` wrote. A republish that changes only the descriptor rewrites the
+  # footer, so it takes a new `created` even though no data page moved.
+  - name: stamp_descriptor
+    op: parquet_export@1
+    with:
+      input: zcta_2020_outlines_out
+      dest: build/zcta_2020_outlines.parquet
+      compression: zstd
+      order_by: zcta
+      descriptor: build/stage/described.json
+      descriptor_out: build/datapackage.json
+      carry_created_from: build/published/census.zcta_2020_outlines.datapackage.json
+
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/zcta_2020_outlines.parquet
+      schema: schema.finetype.json
+
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
+  # Holds the built descriptor to the Frictionless reference implementation, to the
+  # licence and licence-notice rules (with datasets/licence-notices.json), and to strict
+  # label agreement against the open lake bundle (with datasets/label-agreement.json).
+  # Data-to-descriptor checks and overrides enforcement already ran in describe, and
+  # ducklake_write@1 refuses a dropped curated constraint under on_descriptor_change: fail.
+  - name: validate_descriptor
+    op: frictionless_validate@1
+    with:
+      descriptor: build/datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+
+  - name: check_inputs_licence
+    sql: models/check_inputs_licence.sql
+    depends_on:
+      - build/datapackage.json
+      - ../../datasets/licence-notices.json
+    produces: [contract_licence_descriptors, contract_licence_notices]
+
+  - name: check_licence_identifier
+    check: ../../contracts/licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: ../../contracts/licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: ../../contracts/licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: ../../contracts/licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
+
+  # ── Row count: hold the table to the last successful run's size ─────────────────
+  # The shared check refuses a run whose count moved more than 10% from the newest
+  # successful run's in measure_history (see contracts/README.md). It reads only
+  # `measures` and `measure_history`, which arc's ordering rule does not see, so it sits
+  # here, before the publish, by hand.
+  - name: measure_published_rows
+    measure: measures/published_rows.sql
+    depends_on: [zcta_2020_outlines_out]
+
+  - name: check_row_count_bound
+    check: ../../contracts/row_count/within_bound.sql
+    depends_on: [zcta_2020_outlines_out]
+    risk: the table publishes with a row count more than 10% from the last successful run's, from a truncated or doubled source
+
+  # ── Publish: the table into the open lake, one snapshot ─────────────────────────
+  # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
+  # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`
+  # fails instead.
+  - name: publish
+    op: ducklake_write@1
+    with:
+      public_base: https://openlake.meridian.online/
+      catalog: catalog/open.ducklake
+      data_path: lake/
+      runs: runs/
+      local_catalog: build/lake/open.ducklake
+      # on_descriptor_change: fail refuses the publish, writing nothing, when a field's FineType
+      # label moved against the descriptor the lake holds and the field is not nominated;
+      # every other difference is reported.
+      tables:
+        - table: census.zcta_2020_outlines
+          from: build/zcta_2020_outlines.parquet
+          descriptor: build/datapackage.json
+          on_descriptor_change: fail
+          readable_copy: census/zcta_2020_outlines.parquet
+      credential:
+        type: r2
+        bucket: meridian-open
+        env:
+          key_id: R2_ACCESS_KEY_ID
+          secret: R2_SECRET_ACCESS_KEY
+          account_id: R2_ACCOUNT_ID
