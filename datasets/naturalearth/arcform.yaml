@@ -326,43 +326,6 @@ steps:
       nominations: country_names.nominations.finetype.json
       out: build/stage/country_names.described.json
 
-  # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
-  - name: validate_countries_110m
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/countries_110m.parquet
-      schema: countries_110m.schema.finetype.json
-
-  - name: validate_countries_50m
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/countries_50m.parquet
-      schema: countries_50m.schema.finetype.json
-
-  - name: validate_countries_10m
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/countries_10m.parquet
-      schema: countries_10m.schema.finetype.json
-
-  - name: validate_land_50m
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/land_50m.parquet
-      schema: land_50m.schema.finetype.json
-
-  - name: validate_states_provinces_10m
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/states_provinces_10m.parquet
-      schema: states_provinces_10m.schema.finetype.json
-
-  - name: validate_country_names
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/country_names.parquet
-      schema: country_names.schema.finetype.json
-
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors holds
   # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
@@ -489,6 +452,43 @@ steps:
       descriptor: build/stage/country_names.described.json
       descriptor_out: build/country_names.datapackage.json
       carry_created_from: build/published/naturalearth.country_names.datapackage.json
+
+  # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
+  - name: validate_countries_110m
+    op: finetype_validate@1
+    with:
+      parquet: build/countries_110m.parquet
+      schema: countries_110m.schema.finetype.json
+
+  - name: validate_countries_50m
+    op: finetype_validate@1
+    with:
+      parquet: build/countries_50m.parquet
+      schema: countries_50m.schema.finetype.json
+
+  - name: validate_countries_10m
+    op: finetype_validate@1
+    with:
+      parquet: build/countries_10m.parquet
+      schema: countries_10m.schema.finetype.json
+
+  - name: validate_land_50m
+    op: finetype_validate@1
+    with:
+      parquet: build/land_50m.parquet
+      schema: land_50m.schema.finetype.json
+
+  - name: validate_states_provinces_10m
+    op: finetype_validate@1
+    with:
+      parquet: build/states_provinces_10m.parquet
+      schema: states_provinces_10m.schema.finetype.json
+
+  - name: validate_country_names
+    op: finetype_validate@1
+    with:
+      parquet: build/country_names.parquet
+      schema: country_names.schema.finetype.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds each built descriptor to the Frictionless reference implementation and to

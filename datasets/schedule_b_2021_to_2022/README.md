@@ -21,9 +21,9 @@ The Protocol is built and checked on its branch with no credential, and is publi
 5. **crosswalk** (`models/crosswalk.sql`) — pair each group's retired codes with its new codes, in the edition crosswalk contract's columns and Census's after them.
 6. **export** — write the zstd Parquet to `build/stage/`, ordered by `from_code, to_code`.
 7. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-8. **check_inputs**, **check_crosswalk_*** — hold the crosswalk to the shared edition crosswalk contract (`../../contracts/crosswalk/*.sql`, see `docs/code-lists.md`): every new code a ten-digit code of Census's 2022 schedule, every retired code ten digits, every pair present once, one release.
-9. **validate** — gate the Parquet against `schema.finetype.json`.
-10. **stamp_descriptor** — write the published `build/schedule_b_2021_to_2022.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+8. **stamp_descriptor** — write the published `build/schedule_b_2021_to_2022.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+9. **check_inputs_code_list**, **check_inputs_crosswalk**, **check_crosswalk_*** — hold the published crosswalk to the shared edition crosswalk contract (`../../contracts/crosswalk/*.sql`, see `docs/code-lists.md`): every new code a ten-digit code of Census's 2022 schedule, every retired code ten digits, every pair present once, one release.
+10. **validate** — gate the published Parquet against `schema.finetype.json`.
 11. **check before publishing** — `emit_descriptors`, `validate_descriptor`, and the shared licence and label-agreement `check:` steps, as in `../naics_2017_to_2022`.
 12. **publish** — write `census.schedule_b_2021_to_2022` into the open lake, with the readable copy at `census/schedule_b_2021_to_2022.parquet`.
 
@@ -31,7 +31,7 @@ Produces `build/schedule_b_2021_to_2022.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 38 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -44,34 +44,35 @@ All 37 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 7 | `crosswalk` | `sql: models/crosswalk.sql` |
 | 8 | `export_schedule_b_2021_to_2022` | `op: parquet_export@1` |
 | 9 | `describe` | `op: datapackage_describe@1` |
-| 10 | `check_inputs` | `sql: models/check_inputs.sql` |
-| 11 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
-| 12 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
-| 13 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
-| 14 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
-| 15 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
-| 16 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
-| 17 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
-| 18 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
-| 19 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
-| 20 | `validate` | `op: finetype_validate@1` |
-| 21 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 22 | `stamp_descriptor` | `op: parquet_export@1` |
-| 23 | `validate_descriptor` | `op: frictionless_validate@1` |
-| 24 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
-| 25 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
-| 26 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
-| 27 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
-| 28 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 29 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 30 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
-| 31 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 32 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 33 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 34 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 35 | `measure_published_rows` | `measure: measures/published_rows.sql` |
-| 36 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
-| 37 | `publish` | `op: ducklake_write@1` |
+| 10 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 11 | `stamp_descriptor` | `op: parquet_export@1` |
+| 12 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 13 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
+| 14 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
+| 15 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
+| 16 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
+| 17 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
+| 18 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
+| 19 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
+| 20 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
+| 21 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
+| 22 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
+| 23 | `validate` | `op: finetype_validate@1` |
+| 24 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 25 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 26 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 27 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 28 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 29 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 30 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 31 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 32 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 33 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 34 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 35 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 36 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 37 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 38 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 

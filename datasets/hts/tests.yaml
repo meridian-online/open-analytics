@@ -7,10 +7,9 @@
 - name: the fixture builds the HTS ladder
   risk: HTS publishes with broken parent links, wrong level text, missing rates, wrong subchapter context or broken outline interface
   fixtures: &fixtures
+    describe: testdata/described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/usitc.hts.datapackage.json: testdata/published/usitc.hts.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/hts.parquet: testdata/described.json
     fetch_release_before: testdata/release_before.json
     fetch_hts: testdata/hts.json
     fetch_release_after: testdata/release_after.json

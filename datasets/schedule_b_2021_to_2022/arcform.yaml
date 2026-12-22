@@ -147,14 +147,44 @@ steps:
       nominations: nominations.finetype.json
       out: build/stage/described.json
 
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # As in ../naics_2017_to_2022: `out` is this table's, which the stamp reads to keep the
+  # lake's `created`; a table the lake does not hold yet is a first publish, and `out` is
+  # left unwritten. `all` is every table's, which the check before publish compares
+  # against.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: census.schedule_b_2021_to_2022
+      out: build/published/census.schedule_b_2021_to_2022.datapackage.json
+      all: build/lake_descriptors.json
+
+  # ── Self-describe: write the published Parquet with its descriptor inside ───────
+  - name: stamp_descriptor
+    op: parquet_export@1
+    with:
+      input: schedule_b_2021_to_2022_out
+      dest: build/schedule_b_2021_to_2022.parquet
+      compression: zstd
+      order_by: "from_code, to_code"
+      descriptor: build/stage/described.json
+      descriptor_out: build/datapackage.json
+      carry_created_from: build/published/census.schedule_b_2021_to_2022.datapackage.json
+
   # ── Contract: hold the crosswalk to the edition crosswalk contract ──────────────
-  # check_inputs points the shared check at the exported crosswalk and Census's 2022
-  # schedule, at the ten-digit commodity level Census pairs; the check fails the run on
-  # any broken rule (see contracts/README.md).
-  - name: check_inputs
-    sql: models/check_inputs.sql
-    depends_on: [build/stage/schedule_b_2021_to_2022.parquet, schedule_b_2022_codes]
-    produces: [contract_code_list, contract_crosswalk, contract_crosswalk_shape]
+  # check_inputs_code_list points the shared checks at Census's 2022 schedule, and
+  # check_inputs_crosswalk at the published crosswalk, at the ten-digit commodity level
+  # Census pairs; each check fails the run on any broken rule (see contracts/README.md).
+  - name: check_inputs_code_list
+    sql: models/check_inputs_code_list.sql
+    depends_on: [schedule_b_2022_codes]
+    produces: [contract_code_list]
+
+  - name: check_inputs_crosswalk
+    sql: models/check_inputs_crosswalk.sql
+    depends_on: [build/schedule_b_2021_to_2022.parquet]
+    produces: [contract_crosswalk, contract_crosswalk_shape]
 
   - name: check_crosswalk_core_columns
     check: ../../contracts/crosswalk/core_columns.sql
@@ -205,33 +235,8 @@ steps:
   - name: validate
     op: finetype_validate@1
     with:
-      parquet: build/stage/schedule_b_2021_to_2022.parquet
+      parquet: build/schedule_b_2021_to_2022.parquet
       schema: schema.finetype.json
-
-  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
-  # As in ../naics_2017_to_2022: `out` is this table's, which the stamp reads to keep the
-  # lake's `created`; a table the lake does not hold yet is a first publish, and `out` is
-  # left unwritten. `all` is every table's, which the check before publish compares
-  # against.
-  - name: emit_descriptors
-    op: lake_descriptor@1
-    with:
-      catalog: https://openlake.meridian.online/catalog/open.ducklake
-      table: census.schedule_b_2021_to_2022
-      out: build/published/census.schedule_b_2021_to_2022.datapackage.json
-      all: build/lake_descriptors.json
-
-  # ── Self-describe: write the published Parquet with its descriptor inside ───────
-  - name: stamp_descriptor
-    op: parquet_export@1
-    with:
-      input: schedule_b_2021_to_2022_out
-      dest: build/schedule_b_2021_to_2022.parquet
-      compression: zstd
-      order_by: "from_code, to_code"
-      descriptor: build/stage/described.json
-      descriptor_out: build/datapackage.json
-      carry_created_from: build/published/census.schedule_b_2021_to_2022.datapackage.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   - name: validate_descriptor

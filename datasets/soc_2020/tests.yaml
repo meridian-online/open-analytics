@@ -10,10 +10,8 @@
   risk: ONS SOC 2020 publishes with wrong prefix parents, broken task lists, missing qualifiers, zero-share drops, wrong releases or drifted OGL overrides
   fixtures: &fixtures
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -203,10 +201,8 @@
   risk: a refreshed ONS workbook URL publishes under a stale hardcoded release or loses its revision suffix
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -228,10 +224,8 @@
   risk: a first-issue ONS coding index URL formats its release as v14/YYYY-MM-DD/
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -249,10 +243,8 @@
   risk: reissued ONS coding indexes collapse onto the same release string
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -271,10 +263,8 @@
   risk: ONS renames the Volume 1 file and SOC 2020 publishes with a NULL release
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -292,10 +282,8 @@
   risk: ONS renames the coding index file and titles publish with a NULL release
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -313,10 +301,8 @@
   risk: ONS renames the relationship file and crosswalk publishes with a NULL release
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -334,10 +320,8 @@
   risk: a missing url line in volume1.xlsx.arcmeta goes undetected
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -355,10 +339,8 @@
   risk: a missing url line in coding_index.xlsx.arcmeta goes undetected
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -376,10 +358,8 @@
   risk: a missing url line in relationship_2010_2020.xlsx.arcmeta goes undetected
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -398,10 +378,8 @@
   risk: ONS changes INFO B2 wording and the coding index publishes without its version number
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -419,10 +397,8 @@
   risk: a blank INFO B2 cell publishes with a NULL version
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -440,10 +416,8 @@
   risk: ONS shifts columns on the coding index sheet and titles load from the wrong column
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -461,10 +435,8 @@
   risk: an ordinary index entry with a missing code is silently dropped as a cross-reference
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json
@@ -482,10 +454,8 @@
   risk: a word like "seeing" in SEE disguises an uncoded row as a cross-reference
   fixtures:
     describe_soc_2020: testdata/soc_2020.described.json
-    build/soc_2020_titles.datapackage.json: testdata/soc_2020_titles.described.json
-    build/soc_2020_titles.parquet: testdata/soc_2020_titles.described.json
-    build/soc_2010_to_2020.datapackage.json: testdata/soc_2010_to_2020.described.json
-    build/soc_2010_to_2020.parquet: testdata/soc_2010_to_2020.described.json
+    describe_soc_2020_titles: testdata/soc_2020_titles.described.json
+    describe_soc_2010_to_2020: testdata/soc_2010_to_2020.described.json
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/ons.soc_2020.datapackage.json: testdata/published/ons.soc_2020.datapackage.json
     build/published/ons.soc_2020_titles.datapackage.json: testdata/published/ons.soc_2020_titles.datapackage.json

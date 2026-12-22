@@ -25,10 +25,10 @@ All three are registered in `../registry.json`. This directory holds their facet
 3. **code_list**, **titles**, **crosswalk** (`models/`) — build each table: the code list with each row's parent and ancestors, the title index with each title's code description, the crosswalk as BLS prints it.
 4. **export** — write each table's zstd Parquet to `build/stage/`, ordered by its primary key.
 5. **describe** — emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
-6. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the code list to the shared code-list contract (see `docs/code-lists.md`).
-7. **check_titles_***, **check_crosswalk_*** — hold the title index and the crosswalk to their contracts (`../../contracts/titles/*.sql`, `../../contracts/crosswalk/*.sql`), each after `check_inputs_code_list` points both at the code list exported in the same Run and a `check_inputs_*` model points it at its exported table and the level BLS codes to: every title and every 2018 code must be a detailed occupation in that code list.
-8. **validate** — gate each Parquet against its `<table>.schema.finetype.json`.
-9. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+6. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+7. **check_code_list_*** (`../../contracts/code_list/*.sql`) — hold the code list to the shared code-list contract (see `docs/code-lists.md`).
+8. **check_titles_***, **check_crosswalk_*** — hold the title index and the crosswalk to their contracts (`../../contracts/titles/*.sql`, `../../contracts/crosswalk/*.sql`), each after `check_inputs_code_list` points both at the code list published by the same Run and a `check_inputs_*` model points it at its published table and the level BLS codes to: every title and every 2018 code must be a detailed occupation in that code list.
+9. **validate** — gate each published Parquet against its `<table>.schema.finetype.json`.
 10. **check before publishing** — the `emit_*` steps (arc's `lake_descriptor@1`) read each published table's descriptor from the open lake to `build/published/`, which the stamp steps read to keep the lake's `created` when they write objects the lake already serves. Each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` enforce the licence rules. Data-to-descriptor checks and overrides enforcement already ran in the `describe_*` steps, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. `check_inputs_label_agreement`, `prepare_label_agreement` and the four `check_label_agreement_*` steps under `contracts/label_agreement/` hold each built per-table descriptor, as a package named by its table, to strict label agreement against the lake's descriptors (`emit_descriptors`' `all`, `build/lake_descriptors.json`) and `datasets/label-agreement.json`. A failing check stops the run before publish.
 11. **publish** (`ducklake_write`) — write the three tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `bls/<table>.parquet`.
 
@@ -83,45 +83,45 @@ All 69 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 11 | `describe_soc_2018` | `op: datapackage_describe@1` |
 | 12 | `describe_soc_2018_titles` | `op: datapackage_describe@1` |
 | 13 | `describe_soc_2010_to_2018` | `op: datapackage_describe@1` |
-| 14 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 15 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
-| 16 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
-| 17 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
-| 18 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
-| 19 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
-| 20 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
-| 21 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
-| 22 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
-| 23 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
-| 24 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
-| 25 | `check_inputs_titles` | `sql: models/check_inputs_titles.sql` |
-| 26 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
-| 27 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
-| 28 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
-| 29 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
-| 30 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
-| 31 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
-| 32 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
-| 33 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
-| 34 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
-| 35 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
-| 36 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
-| 37 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
-| 38 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
-| 39 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
-| 40 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
-| 41 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
-| 42 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
-| 43 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
-| 44 | `validate_soc_2018` | `op: finetype_validate@1` |
-| 45 | `validate_soc_2018_titles` | `op: finetype_validate@1` |
-| 46 | `validate_soc_2010_to_2018` | `op: finetype_validate@1` |
-| 47 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 48 | `emit_soc_2018_titles` | `op: lake_descriptor@1` |
-| 49 | `emit_soc_2010_to_2018` | `op: lake_descriptor@1` |
-| 50 | `stamp_soc_2018` | `op: parquet_export@1` |
-| 51 | `stamp_soc_2018_titles` | `op: parquet_export@1` |
-| 52 | `stamp_soc_2010_to_2018` | `op: parquet_export@1` |
+| 14 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 15 | `emit_soc_2018_titles` | `op: lake_descriptor@1` |
+| 16 | `emit_soc_2010_to_2018` | `op: lake_descriptor@1` |
+| 17 | `stamp_soc_2018` | `op: parquet_export@1` |
+| 18 | `stamp_soc_2018_titles` | `op: parquet_export@1` |
+| 19 | `stamp_soc_2010_to_2018` | `op: parquet_export@1` |
+| 20 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 21 | `check_code_list_core_columns` | `check: ../../contracts/code_list/core_columns.sql` |
+| 22 | `check_code_list_non_empty` | `check: ../../contracts/code_list/non_empty.sql` |
+| 23 | `check_code_list_code_unique` | `check: ../../contracts/code_list/code_unique.sql` |
+| 24 | `check_code_list_required_not_null` | `check: ../../contracts/code_list/required_not_null.sql` |
+| 25 | `check_code_list_parent_present` | `check: ../../contracts/code_list/parent_present.sql` |
+| 26 | `check_code_list_parent_null_below_top` | `check: ../../contracts/code_list/parent_null_below_top.sql` |
+| 27 | `check_code_list_depth_step` | `check: ../../contracts/code_list/depth_step.sql` |
+| 28 | `check_code_list_level_set` | `check: ../../contracts/code_list/level_set.sql` |
+| 29 | `check_code_list_level_depth` | `check: ../../contracts/code_list/level_depth.sql` |
+| 30 | `check_code_list_single_release` | `check: ../../contracts/code_list/single_release.sql` |
+| 31 | `check_inputs_titles` | `sql: models/check_inputs_titles.sql` |
+| 32 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
+| 33 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
+| 34 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
+| 35 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
+| 36 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
+| 37 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
+| 38 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
+| 39 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
+| 40 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
+| 41 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
+| 42 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
+| 43 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
+| 44 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
+| 45 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
+| 46 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
+| 47 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
+| 48 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
+| 49 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
+| 50 | `validate_soc_2018` | `op: finetype_validate@1` |
+| 51 | `validate_soc_2018_titles` | `op: finetype_validate@1` |
+| 52 | `validate_soc_2010_to_2018` | `op: finetype_validate@1` |
 | 53 | `validate_descriptor_soc_2018` | `op: frictionless_validate@1` |
 | 54 | `validate_descriptor_soc_2018_titles` | `op: frictionless_validate@1` |
 | 55 | `validate_descriptor_soc_2010_to_2018` | `op: frictionless_validate@1` |

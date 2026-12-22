@@ -1,7 +1,7 @@
 -- Refuse a build where no CIK edge matches SEC EDGAR's company-ticker table.
 WITH edges AS (
   SELECT key
-  FROM read_parquet('build/stage/edgar_gleif.parquet')
+  FROM read_parquet('build/edgar_gleif.parquet')
   WHERE key_type = 'cik'
 ),
 edgar_ciks AS (

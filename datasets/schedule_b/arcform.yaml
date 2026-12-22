@@ -198,23 +198,43 @@ steps:
       out: build/published/census.schedule_b.datapackage.json
       all: build/lake_descriptors.json
 
+  # ── Self-describe: write the published Parquet with its descriptor inside ───────
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
+  # the finished descriptor, with `bytes` and `hash` measured off the written file.
+  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
+  # object the lake already serves; anything else, a first publish included, takes the
+  # one `describe` wrote. A republish that changes only the descriptor rewrites the
+  # footer, so it takes a new `created` even though no data page moved.
+  - name: stamp_descriptor
+    op: parquet_export@1
+    with:
+      input: schedule_b_out
+      dest: build/schedule_b.parquet
+      compression: zstd
+      order_by: code
+      descriptor: build/stage/described.json
+      descriptor_out: build/datapackage.json
+      carry_created_from: build/published/census.schedule_b.datapackage.json
+
   # ── Measure & Check: NAICS join coverage against census/naics_2022 ──────────────
   - name: measure_naics_join
     measure: measures/naics_join.sql
-    depends_on: [build/stage/schedule_b.parquet, build/naics_2022.parquet]
+    depends_on: [build/schedule_b.parquet, build/naics_2022.parquet]
 
   - name: check_naics_join
     check: checks/naics_join.sql
-    depends_on: [build/stage/schedule_b.parquet, build/naics_2022.parquet]
+    depends_on: [build/schedule_b.parquet, build/naics_2022.parquet]
     risk: no Schedule B commodity line matches census/naics_2022
 
   # ── Contract: hold the Parquet to the shared code-list contract ────────────────
   # check_inputs_code_list points the shared checks in ../../contracts/code_list/ at the
-  # exported Parquet and declares this list's level ladder; each check fails the run on
+  # published Parquet and declares this list's level ladder; each check fails the run on
   # any row breaking its rule (see contracts/README.md).
   - name: check_inputs_code_list
     sql: models/check_inputs_code_list.sql
-    depends_on: [build/stage/schedule_b.parquet]
+    depends_on: [build/schedule_b.parquet]
     produces: [contract_code_list, contract_code_list_levels]
 
   - name: check_code_list_core_columns
@@ -267,33 +287,13 @@ steps:
     depends_on: [contract_code_list]
     risk: code list mixes rows from more than one release
 
-  # ── Validate: GATE the staged Parquet against the self-derived finetype contract ─
-  # CHECK-ONLY: writes nothing, so build/stage/schedule_b.parquet is untouched.
+  # ── Validate: GATE the published Parquet against the self-derived finetype contract ─
+  # CHECK-ONLY: writes nothing, so build/schedule_b.parquet is untouched.
   - name: validate
     op: finetype_validate@1
     with:
-      parquet: build/stage/schedule_b.parquet
+      parquet: build/schedule_b.parquet
       schema: schema.finetype.json
-
-  # ── Self-describe: write the published Parquet with its descriptor inside ───────
-  # A second export of the same table, with the finished descriptor in the footer
-  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
-  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
-  # the finished descriptor, with `bytes` and `hash` measured off the written file.
-  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
-  # object the lake already serves; anything else, a first publish included, takes the
-  # one `describe` wrote. A republish that changes only the descriptor rewrites the
-  # footer, so it takes a new `created` even though no data page moved.
-  - name: stamp_descriptor
-    op: parquet_export@1
-    with:
-      input: schedule_b_out
-      dest: build/schedule_b.parquet
-      compression: zstd
-      order_by: code
-      descriptor: build/stage/described.json
-      descriptor_out: build/datapackage.json
-      carry_created_from: build/published/census.schedule_b.datapackage.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds the built descriptor to the Frictionless reference implementation, to the

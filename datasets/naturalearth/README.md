@@ -30,8 +30,8 @@ A map draws any of the countries tables with no spatial extension and no network
 4. **countries**, **land**, **states_provinces**, **names** (`models/`) — build each table: the countries at each scale, the land's polygons and the states and provinces with their outlines through `ST_AsGeoJSON`, and the name keys of the 1:50m countries with `aliases.csv` added.
 5. **export** — write each table's zstd Parquet to `build/stage/`, ordered by its primary key.
 6. **describe** — emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
-7. **validate** — gate each Parquet against its `<table>.schema.finetype.json`.
-8. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+7. **stamp** — write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+8. **validate** — gate each published Parquet against its `<table>.schema.finetype.json`.
 9. **check before publishing** — the `emit_*` steps read each table's published descriptor from the open lake to `build/published/`, each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` enforce the licence rules. Data-to-descriptor checks and overrides enforcement already ran in `describe_*`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. `check_inputs_label_agreement`, `prepare_label_agreement` and the four `check_label_agreement_*` steps under `contracts/label_agreement/` hold each built per-table descriptor, as a package named by its table, to strict label agreement against the lake's descriptors (`emit_descriptors`' `all`, `build/lake_descriptors.json`) and `datasets/label-agreement.json`. A failing check stops the run before publish.
 10. **publish** (`ducklake_write`) — write the six tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `naturalearth/<table>.parquet`.
 
@@ -118,24 +118,24 @@ All 65 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 25 | `describe_land_50m` | `op: datapackage_describe@1` |
 | 26 | `describe_states_provinces_10m` | `op: datapackage_describe@1` |
 | 27 | `describe_country_names` | `op: datapackage_describe@1` |
-| 28 | `validate_countries_110m` | `op: finetype_validate@1` |
-| 29 | `validate_countries_50m` | `op: finetype_validate@1` |
-| 30 | `validate_countries_10m` | `op: finetype_validate@1` |
-| 31 | `validate_land_50m` | `op: finetype_validate@1` |
-| 32 | `validate_states_provinces_10m` | `op: finetype_validate@1` |
-| 33 | `validate_country_names` | `op: finetype_validate@1` |
-| 34 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 35 | `emit_countries_50m` | `op: lake_descriptor@1` |
-| 36 | `emit_countries_10m` | `op: lake_descriptor@1` |
-| 37 | `emit_land_50m` | `op: lake_descriptor@1` |
-| 38 | `emit_states_provinces_10m` | `op: lake_descriptor@1` |
-| 39 | `emit_country_names` | `op: lake_descriptor@1` |
-| 40 | `stamp_countries_110m` | `op: parquet_export@1` |
-| 41 | `stamp_countries_50m` | `op: parquet_export@1` |
-| 42 | `stamp_countries_10m` | `op: parquet_export@1` |
-| 43 | `stamp_land_50m` | `op: parquet_export@1` |
-| 44 | `stamp_states_provinces_10m` | `op: parquet_export@1` |
-| 45 | `stamp_country_names` | `op: parquet_export@1` |
+| 28 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 29 | `emit_countries_50m` | `op: lake_descriptor@1` |
+| 30 | `emit_countries_10m` | `op: lake_descriptor@1` |
+| 31 | `emit_land_50m` | `op: lake_descriptor@1` |
+| 32 | `emit_states_provinces_10m` | `op: lake_descriptor@1` |
+| 33 | `emit_country_names` | `op: lake_descriptor@1` |
+| 34 | `stamp_countries_110m` | `op: parquet_export@1` |
+| 35 | `stamp_countries_50m` | `op: parquet_export@1` |
+| 36 | `stamp_countries_10m` | `op: parquet_export@1` |
+| 37 | `stamp_land_50m` | `op: parquet_export@1` |
+| 38 | `stamp_states_provinces_10m` | `op: parquet_export@1` |
+| 39 | `stamp_country_names` | `op: parquet_export@1` |
+| 40 | `validate_countries_110m` | `op: finetype_validate@1` |
+| 41 | `validate_countries_50m` | `op: finetype_validate@1` |
+| 42 | `validate_countries_10m` | `op: finetype_validate@1` |
+| 43 | `validate_land_50m` | `op: finetype_validate@1` |
+| 44 | `validate_states_provinces_10m` | `op: finetype_validate@1` |
+| 45 | `validate_country_names` | `op: finetype_validate@1` |
 | 46 | `validate_descriptor_countries_110m` | `op: frictionless_validate@1` |
 | 47 | `validate_descriptor_countries_50m` | `op: frictionless_validate@1` |
 | 48 | `validate_descriptor_countries_10m` | `op: frictionless_validate@1` |

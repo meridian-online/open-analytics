@@ -124,17 +124,6 @@ steps:
       overrides: adm3_simplified.overrides.json
       nominations: adm3_simplified.nominations.finetype.json
       out: build/stage/adm3_simplified.described.json
-  # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
-  - name: validate_adm2_simplified
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/adm2_simplified.parquet
-      schema: adm2_simplified.schema.finetype.json
-  - name: validate_adm3_simplified
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/adm3_simplified.parquet
-      schema: adm3_simplified.schema.finetype.json
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors holds the one
   # stored copy, and lake_descriptor completes it into a table's full descriptor. `out`
@@ -185,6 +174,17 @@ steps:
       descriptor: build/stage/adm3_simplified.described.json
       descriptor_out: build/adm3_simplified.datapackage.json
       carry_created_from: build/published/geoboundaries.adm3_simplified.datapackage.json
+  # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
+  - name: validate_adm2_simplified
+    op: finetype_validate@1
+    with:
+      parquet: build/adm2_simplified.parquet
+      schema: adm2_simplified.schema.finetype.json
+  - name: validate_adm3_simplified
+    op: finetype_validate@1
+    with:
+      parquet: build/adm3_simplified.parquet
+      schema: adm3_simplified.schema.finetype.json
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds each built descriptor to the Frictionless reference implementation and to
   # the licence and licence-notice rules (with datasets/licence-notices.json), and

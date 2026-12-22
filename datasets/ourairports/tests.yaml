@@ -25,14 +25,15 @@
 # fixture `describe: testdata/described.json` (the lake's own descriptor of this table),
 # and `validate_descriptor`, `check_licence_*` and `check_label_agreement_*` run for real
 # on every pass case.
+#
+# The first three tests let `describe` run on the fixture instead, against a lake holding no other
+# table to disagree with (testdata/lake_descriptors_none.json).
 
 - name: the fixture builds the code list
   risk: an ICAO list published with airports missing, IATA codes republished, or names, countries or regions wrong
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/ourairports.parquet: testdata/described.json
     fetch_release_before: testdata/commit.json
     fetch_tree: testdata/tree.json
     fetch_airports: testdata/airports.csv
@@ -119,10 +120,8 @@
 - name: a commit late in the UTC day takes its UTC date
   risk: the release is read in the machine's time zone and a late commit publishes under the next day's date
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/ourairports.parquet: testdata/described.json
     fetch_release_before: testdata/commit.json
     fetch_tree: testdata/tree.json
     fetch_airports: testdata/airports.csv
@@ -139,10 +138,8 @@
 - name: a tree with a folder hashes as git hashes it
   risk: OurAirports adds a folder to its repository, GitHub writes its mode as 040000 where git hashes 40000, and every run is refused
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/library.ourairports.datapackage.json: testdata/published/library.ourairports.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/ourairports.parquet: testdata/described.json
     fetch_release_before: testdata/commit_with_folder.json
     fetch_tree: testdata/tree_with_folder.json
     fetch_airports: testdata/airports.csv

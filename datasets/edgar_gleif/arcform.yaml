@@ -348,38 +348,6 @@ steps:
       out: build/published/library.edgar_lei.datapackage.json
       all: build/lake_descriptors.json
 
-  # ── Measure & Check: x-joins coverage against EDGAR and GLEIF snapshots ─────────
-  # Measures how many CIK edges match build/edgar.parquet and how many edges match
-  # build/gleif.parquet in the run record, and refuses a build whose joins match nothing.
-  - name: measure_joins
-    measure: measures/joins.sql
-    depends_on: [build/stage/edgar_gleif.parquet, build/edgar.parquet, build/gleif.parquet]
-
-  - name: check_join_edgar
-    check: checks/join_edgar.sql
-    depends_on: [build/stage/edgar_gleif.parquet, build/edgar.parquet]
-    risk: no CIK edge in the crosswalk matches SEC EDGAR's company-ticker table
-
-  - name: check_join_gleif
-    check: checks/join_gleif.sql
-    depends_on: [build/stage/edgar_gleif.parquet, build/gleif.parquet]
-    risk: no edge in the crosswalk matches GLEIF's LEI register
-
-  # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
-  # finetype_validate makes finetype LOAD-BEARING, not just post-hoc descriptive:
-  # `finetype validate` (CHECK-ONLY) types every column and checks the terminal Parquet
-  # against schema.finetype.json. That contract is self-derived from THIS Parquet
-  # (finetype profile -o json-schema --stats, relaxed to the observable envelope — see
-  # the schema's $comment), so every current row passes: a pass-through today, a
-  # fail-closed DRIFT tripwire for future Runs (a value outside a closed enum, a length
-  # past the envelope, a range break → the run fails). CHECK-ONLY writes nothing and
-  # never reorders/drops rows, so build/stage/edgar_gleif.parquet stays byte-identical —
-  # this step READS the staged export, it does not touch it.
-  - name: validate
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/edgar_gleif.parquet
-      schema: schema.finetype.json
   # ── Self-describe: write the published Parquet with its descriptor inside ───────
   # A second export of the same table, with the finished descriptor in the footer
   # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
@@ -400,6 +368,39 @@ steps:
       descriptor: build/stage/described.json
       descriptor_out: build/datapackage.json
       carry_created_from: build/published/library.edgar_lei.datapackage.json
+
+  # ── Measure & Check: x-joins coverage against EDGAR and GLEIF snapshots ─────────
+  # Measures how many CIK edges match build/edgar.parquet and how many edges match
+  # build/gleif.parquet in the run record, and refuses a build whose joins match nothing.
+  - name: measure_joins
+    measure: measures/joins.sql
+    depends_on: [build/edgar_gleif.parquet, build/edgar.parquet, build/gleif.parquet]
+
+  - name: check_join_edgar
+    check: checks/join_edgar.sql
+    depends_on: [build/edgar_gleif.parquet, build/edgar.parquet]
+    risk: no CIK edge in the crosswalk matches SEC EDGAR's company-ticker table
+
+  - name: check_join_gleif
+    check: checks/join_gleif.sql
+    depends_on: [build/edgar_gleif.parquet, build/gleif.parquet]
+    risk: no edge in the crosswalk matches GLEIF's LEI register
+
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
+  # finetype_validate makes finetype LOAD-BEARING, not just post-hoc descriptive:
+  # `finetype validate` (CHECK-ONLY) types every column and checks the terminal Parquet
+  # against schema.finetype.json. That contract is self-derived from THIS Parquet
+  # (finetype profile -o json-schema --stats, relaxed to the observable envelope — see
+  # the schema's $comment), so every current row passes: a pass-through today, a
+  # fail-closed DRIFT tripwire for future Runs (a value outside a closed enum, a length
+  # past the envelope, a range break → the run fails). CHECK-ONLY writes nothing and
+  # never reorders/drops rows, so build/edgar_gleif.parquet stays byte-identical —
+  # this step READS the published file, it does not touch it.
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/edgar_gleif.parquet
+      schema: schema.finetype.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds the built descriptor to the Frictionless reference implementation, to the

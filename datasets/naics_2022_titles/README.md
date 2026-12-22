@@ -20,9 +20,9 @@ The U.S. Census Bureau's 2022 NAICS index file as a title index: one row per ind
 4. **titles** (`models/titles.sql`) — build the index in the title-index contract's columns, with each code's title from the code list.
 5. **export** — write the zstd Parquet to `build/stage/`, ordered by `entry_id`.
 6. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-7. **check_inputs**, **check_titles_*** — hold the index to the shared job-title index contract (`../../contracts/titles/*.sql`, see `docs/code-lists.md`): every code a national industry of the code list, every key present and unique, one release.
-8. **validate** — gate the Parquet against `schema.finetype.json`.
-9. **stamp_descriptor** — write the published `build/naics_2022_titles.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+7. **stamp_descriptor** — write the published `build/naics_2022_titles.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+8. **check_inputs_code_list**, **check_inputs_titles**, **check_titles_*** — hold the published index to the shared job-title index contract (`../../contracts/titles/*.sql`, see `docs/code-lists.md`): every code a national industry of the code list, every key present and unique, one release.
+9. **validate** — gate the published Parquet against `schema.finetype.json`.
 10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 11. **publish** — write `census.naics_2022_titles` into the open lake, with its descriptor in the lake's `meta` schema and the readable copy at `census/naics_2022_titles.parquet` (see *Publish*).
 
@@ -30,7 +30,7 @@ Produces `build/naics_2022_titles.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 35 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 36 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
@@ -42,33 +42,34 @@ All 35 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 6 | `titles` | `sql: models/titles.sql` |
 | 7 | `export_naics_2022_titles` | `op: parquet_export@1` |
 | 8 | `describe` | `op: datapackage_describe@1` |
-| 9 | `check_inputs` | `sql: models/check_inputs.sql` |
-| 10 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
-| 11 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
-| 12 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
-| 13 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
-| 14 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
-| 15 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
-| 16 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
-| 17 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
-| 18 | `validate` | `op: finetype_validate@1` |
-| 19 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 20 | `stamp_descriptor` | `op: parquet_export@1` |
-| 21 | `validate_descriptor` | `op: frictionless_validate@1` |
-| 22 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
-| 23 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
-| 24 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
-| 25 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
-| 26 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 27 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 28 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
-| 29 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 30 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 31 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 32 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 33 | `measure_published_rows` | `measure: measures/published_rows.sql` |
-| 34 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
-| 35 | `publish` | `op: ducklake_write@1` |
+| 9 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 10 | `stamp_descriptor` | `op: parquet_export@1` |
+| 11 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 12 | `check_inputs_titles` | `sql: models/check_inputs_titles.sql` |
+| 13 | `check_titles_core_columns` | `check: ../../contracts/titles/core_columns.sql` |
+| 14 | `check_titles_non_empty` | `check: ../../contracts/titles/non_empty.sql` |
+| 15 | `check_titles_level_config` | `check: ../../contracts/titles/level_config.sql` |
+| 16 | `check_titles_entry_id_unique` | `check: ../../contracts/titles/entry_id_unique.sql` |
+| 17 | `check_titles_required_not_null` | `check: ../../contracts/titles/required_not_null.sql` |
+| 18 | `check_titles_code_in_list` | `check: ../../contracts/titles/code_in_list.sql` |
+| 19 | `check_titles_code_level` | `check: ../../contracts/titles/code_level.sql` |
+| 20 | `check_titles_single_release` | `check: ../../contracts/titles/single_release.sql` |
+| 21 | `validate` | `op: finetype_validate@1` |
+| 22 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 23 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 24 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 25 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 26 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 27 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 28 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 29 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 30 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 31 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 32 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 33 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 34 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 35 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 36 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 
