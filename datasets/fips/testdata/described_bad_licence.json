@@ -17,9 +17,16 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-11-16T00:22:11Z",
+  "created": "2026-12-16T08:42:16Z",
   "description": "The Census Bureau's FIPS codes (ANSI/INCITS 38 and 31) for US states and counties: one row per state or state-equivalent and per county or county-equivalent, with Census's name, the USPS abbreviation, the GNIS code, Census's class and functional-status codes, and whether the code is in Census's current vintage. The two-digit state code and the five-digit county code are the keys most US government data is joined on. Built from Census's ANSI code lists (2020 vintage, the latest Census publishes), which cover the 50 states, DC, Puerto Rico, the Island Areas and the U.S. Minor Outlying Islands, and from its 2026 Gazetteer county file, which adds the nine Connecticut planning regions that replaced Connecticut's eight counties as county-equivalents in 2022. The eight counties are kept, marked as no longer current, since data from before 2022 uses them. U.S. Census Bureau data, a US Government work in the public domain; Meridian prepared this table from Census's files, and Census does not endorse it.",
   "homepage": "https://meridian.online/datasets/census/fips",
+  "keywords": [
+    "classification",
+    "geography",
+    "government",
+    "reference",
+    "US"
+  ],
   "licenses": [
     {
       "name": "MIT",
@@ -30,9 +37,9 @@
   "name": "fips",
   "resources": [
     {
-      "bytes": 95916,
+      "bytes": 97723,
       "format": "parquet",
-      "hash": "sha256:50d44e061bf99cd2e63264605205394d9a2d31a02e0abb874ca483c47a55007c",
+      "hash": "sha256:ccaeacb54e5bb4fbf86eda0c21b70dc521ab05a63b6d81091865d2e96da824f8",
       "mediatype": "application/vnd.apache.parquet",
       "name": "fips",
       "path": "https://openlake.meridian.online/census/fips.parquet",
@@ -47,6 +54,11 @@
             "description": "The FIPS code, as other data carries it: two digits for a state or state-equivalent (01 for Alabama), five for a county or county-equivalent, the state's two digits and the county's three (01001 for Autauga County). Join other data on this column; it is text, so a leading zero is kept.",
             "name": "code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.numeric_code",
             "x-finetype-nominated": true
           },
@@ -59,6 +71,11 @@
             "description": "The code as Census prints it, which is the same as code.",
             "name": "code_display",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.numeric_code",
             "x-finetype-nominated": true
           },
@@ -72,6 +89,9 @@
             "description": "Hierarchy level: 'state' for a state or state-equivalent (the 50 states, DC, Puerto Rico, the Island Areas and the U.S. Minor Outlying Islands), 'county' for a county or county-equivalent (parishes, boroughs, census areas, independent cities, municipios, districts, Connecticut's planning regions).",
             "name": "level",
             "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
             "x-finetype-confidence": 0.8387,
             "x-finetype-enum-domain": {
               "cohesion": 1.0,
@@ -105,6 +125,9 @@
             "description": "A county's state code; NULL on a state.",
             "name": "parent_code",
             "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
             "x-finetype-confidence": 0.6229,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -113,7 +136,7 @@
               "maxLength": 65536,
               "minLength": 1
             },
-            "description": "Census's name for the state or county (Alabama, Autauga County, Do\u00f1a Ana County), with its accents.",
+            "description": "Census's name for the state or county (Alabama, Autauga County, Doña Ana County), with its accents.",
             "name": "description",
             "type": "string",
             "x-finetype-label": "representation.text.plain_text",
@@ -124,7 +147,7 @@
               "maxLength": 65536,
               "minLength": 1
             },
-            "description": "The name with its state's in front, joined with ' \u203a ' (Alabama \u203a Autauga County), so a county name repeated across states reads in context. A state's is its own name.",
+            "description": "The name with its state's in front, joined with ' › ' (Alabama › Autauga County), so a county name repeated across states reads in context. A state's is its own name.",
             "name": "description_full",
             "type": "string",
             "x-finetype-label": "representation.text.plain_text",
@@ -154,6 +177,9 @@
             "description": "Which Census file the row came from: 'census_ansi' for the ANSI code lists, 'census_gazetteer' for a county only the Gazetteer lists (Connecticut's nine planning regions).",
             "name": "text_source",
             "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
             "x-finetype-confidence": 0.8976,
             "x-finetype-enum-domain": {
               "cohesion": 1.0,
@@ -185,6 +211,9 @@
             "description": "The two-digit state code, on every row: the code of a state row, and the state of a county row.",
             "name": "state_code",
             "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
             "x-finetype-confidence": 0.6266,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -195,6 +224,9 @@
             "description": "The three-digit county code within its state (001 for Autauga County); NULL on a state. Unique only with state_code.",
             "name": "county_code",
             "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
             "x-finetype-confidence": 0.85,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -205,6 +237,9 @@
             "description": "The state's two-letter USPS abbreviation (AL, DC, PR, AS, UM), on every row.",
             "name": "state_abbr",
             "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
             "x-finetype-confidence": 1.0,
             "x-finetype-label": "geography.location.state_code",
             "x-finetype-locale": "EN_US"
@@ -216,6 +251,9 @@
             "description": "The eight-digit GNIS feature code Census lists for the state or county, the U.S. Geological Survey's Geographic Names Information System identifier (Census's STATENS, COUNTYNS or ANSICODE).",
             "name": "gnis_code",
             "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
             "x-finetype-confidence": 0.85,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -226,6 +264,9 @@
             "description": "Census's class code for the county (CLASSFP): H1 an active county or equivalent, H4 a legally defined inactive or nonfunctioning one, H5 a statistical equivalent (Alaska's census areas), H6 a county or equivalent that is coextensive with an incorporated place or another legal entity, C7 an independent city. NULL on states, and on counties only the Gazetteer lists, since it carries no class.",
             "name": "class_code",
             "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
             "x-finetype-confidence": 0.9944,
             "x-finetype-label": "representation.identifier.alphanumeric_id"
           },
@@ -236,6 +277,9 @@
             "description": "Census's functional-status code for the county (FUNCSTAT), from the ANSI county list: A an active government providing primary general-purpose functions, B partially consolidated with another government, C fully consolidated, F a fictitious entity, G an active government subordinate to another unit, N a nonfunctioning legal entity, S statistical. NULL on states, and on counties only the Gazetteer lists.",
             "name": "functional_status",
             "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
             "x-finetype-confidence": 0.3504,
             "x-finetype-enum-domain": {
               "cohesion": 1.0,
@@ -315,31 +359,36 @@
   "sources": [
     {
       "path": "https://www.census.gov/library/reference/code-lists/ansi.html",
-      "title": "ANSI, FIPS and other standardized geographic codes \u2014 U.S. Census Bureau"
+      "title": "ANSI, FIPS and other standardized geographic codes — U.S. Census Bureau"
     },
     {
       "path": "https://www2.census.gov/geo/docs/reference/codes2020/national_state2020.txt",
-      "title": "ANSI state codes, 2020 vintage \u2014 U.S. Census Bureau"
+      "title": "ANSI state codes, 2020 vintage — U.S. Census Bureau"
     },
     {
       "path": "https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt",
-      "title": "ANSI county codes, 2020 vintage \u2014 U.S. Census Bureau"
+      "title": "ANSI county codes, 2020 vintage — U.S. Census Bureau"
     },
     {
       "path": "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html",
-      "title": "Gazetteer files \u2014 U.S. Census Bureau"
+      "title": "Gazetteer files — U.S. Census Bureau"
     },
     {
       "path": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_counties_national.zip",
-      "title": "2026 Gazetteer county file \u2014 U.S. Census Bureau"
+      "title": "2026 Gazetteer county file — U.S. Census Bureau"
     }
   ],
-  "title": "FIPS state and county codes \u2014 U.S. Census Bureau",
-  "x-finetype-version": "0.6.67",
+  "title": "FIPS codes — U.S. states and counties",
+  "x-finetype-version": "0.6.69",
   "x-meridian-code-list": {
     "levels": [
       "state",
       "county"
     ]
-  }
+  },
+  "x-meridian-notes": [
+    "Codes are text, so a leading zero is kept: two digits for a state (01 for Alabama), five for a county, the state's two and the county's three (01001 for Autauga County). Join other data on code.",
+    "The base is Census's 2020 ANSI code lists, the latest Census publishes. Census's 2026 Gazetteer county file adds Connecticut's nine planning regions (09110 to 09190), which replaced its eight counties as county-equivalents in 2022. The eight old counties are kept with current = false, since data from before 2022 uses them.",
+    "current is NULL for the Island Areas and the U.S. Minor Outlying Islands, which the Gazetteer does not cover. The Gazetteer's land and water areas and its coordinates are not included."
+  ]
 }

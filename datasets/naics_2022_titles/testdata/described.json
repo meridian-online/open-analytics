@@ -17,9 +17,15 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-11-17T05:35:17Z",
+  "created": "2026-12-16T08:44:29Z",
   "description": "The U.S. Census Bureau's 2022 NAICS index file, for coding free-text business descriptions (company profiles, permit and licence records, survey answers) to the 2022 North American Industry Classification System: one row per index entry, a short description of a kind of business such as Soybean farming, field and seed production, with the six-digit national industry Census codes it to and that industry's title in census/naics_2022. Every code is a national industry in census/naics_2022, which the run checks against the code list it builds from Census's descriptions workbook; two national industries (112130 and 541120) have no entries in Census's file. Census's 25 cross-references, whose code cell is ****** and whose text points to other entries (Dealers -- see type), name no code and are left out. Census's files are U.S. Government works in the public domain.",
   "homepage": "https://meridian.online/datasets/census/naics_2022_titles",
+  "keywords": [
+    "classification",
+    "industry",
+    "reference",
+    "US"
+  ],
   "licenses": [
     {
       "name": "other-pd",
@@ -30,9 +36,9 @@
   "name": "naics_2022_titles",
   "resources": [
     {
-      "bytes": 723019,
+      "bytes": 724045,
       "format": "parquet",
-      "hash": "sha256:d5b132b5f99e008dd7ea8fc1b0c59e0330772a408e95d2291abb038d66964656",
+      "hash": "sha256:ea46630e5a5a43ef6f89412d121fad515e099d5c6b4c33cd32261599429dd835",
       "mediatype": "application/vnd.apache.parquet",
       "name": "naics_2022_titles",
       "path": "https://openlake.meridian.online/census/naics_2022_titles.parquet",
@@ -45,12 +51,11 @@
             "description": "The entry's key, its code and description joined with '|' (111110|Soybean farming, field and seed production). Census gives its index entries no id of its own.",
             "name": "entry_id",
             "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "omitted"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -72,6 +77,11 @@
             "description": "The six-digit national industry Census codes the entry to, in census/naics_2022's form (111110).",
             "name": "code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 1.0,
             "x-finetype-label": "identity.industry.naics"
           },
@@ -95,12 +105,11 @@
             "description": "The NAICS edition, 2022. Census's index file states no release or revision date of its own.",
             "name": "release",
             "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -111,6 +120,9 @@
             "description": "Whose text title is: always census, the Census Bureau's own description.",
             "name": "text_source",
             "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
             "x-finetype-confidence": 0.3939,
             "x-finetype-enum-domain": {
               "cohesion": 1.0,
@@ -156,7 +168,14 @@
     }
   ],
   "title": "NAICS 2022 index — business descriptions coded to industries",
-  "x-finetype-version": "0.6.67",
+  "x-finetype-version": "0.6.69",
+  "x-meridian-notes": [
+    "Census's own index, one row per entry: a short description of a kind of business, with the six-digit national industry Census codes it to. To code a free-text business description, search title (or corpus, its lowercased form) and read code; code joins code in census.naics_2022.",
+    "code_description is the industry's title in census.naics_2022, so a lookup needs no second join. Most national industries have five or more entries, and two national industries, 112130 and 541120, have none in Census's file.",
+    "Census's cross-references, whose code cell is ****** and whose text points to other entries (Dealers -- see type), name no code and are left out.",
+    "Titles are kept as Census prints them, curly apostrophes and runs of inner spaces included, with only the spaces at their ends trimmed. Census gives its entries no id, so entry_id is the code and title joined with a vertical bar.",
+    "release is the edition, 2022: Census's index file states no release date of its own."
+  ],
   "x-meridian-title-index": {
     "codeList": "census/naics_2022"
   }
