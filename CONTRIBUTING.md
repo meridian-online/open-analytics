@@ -70,7 +70,7 @@ Each dataset's Protocol is a folder under [`datasets/`](datasets/), with a READM
    python3 scripts/check_protocol_readme.py --write
    ```
 
-To build the whole dataset, run `arc run --force` in the Protocol's folder. This downloads the source. Without our publishing credential, it writes to `build/` on your machine and changes nothing that we serve.
+To build the whole dataset, run `arc run --force` in the Protocol's folder. `datasets/edgar_gleif` also needs the date to stamp on its rows: `arc run --force --param as_of=YYYY-MM-DD`. A run downloads the source. Without our publishing credential, it writes to `build/` on your machine and changes nothing that we serve.
 
 If you changed a script, run its test, such as `python3 scripts/test_registry.py`. Some of these need the Python packages `duckdb`, `pyyaml` and `frictionless`, at the versions `descriptors.yml` pins. Your pull request runs these tests and the others in `descriptors.yml`.
 
@@ -78,7 +78,7 @@ If you changed a script, run its test, such as `python3 scripts/test_registry.py
 
 **A fix here changes a dataset Meridian publishes.** You send a pull request, and after it merges a maintainer runs the Protocol and publishes the result. Merging does not change the published data by itself, so expect a gap between the two. [docs/publishing.md](docs/publishing.md) describes the path.
 
-**A Protocol of your own does not belong in this repository.** We intend to run a registry that other people can publish Protocols to. It is not open yet and has no date. Until then, keep your Protocol in a repository of your own. It is a folder of files, so anyone with `arc` can run it. You may copy one from here to start from, under the [MIT licence](LICENSE).
+**A Protocol of your own does not belong in this repository.** We intend to run a registry that other people can publish Protocols to. It is not open yet and has no date. Until then, keep your Protocol in a repository of your own. It is a folder of files, so anyone with `arc` can run it. To start from one of ours, copy [`examples/palmer-penguins`](examples/palmer-penguins), which runs on its own, under the [MIT licence](LICENSE). The Protocols under `datasets/` also read [Meridian's own rules](docs/publishing.md#what-a-protocol-reads-from-outside-its-folder) from outside their folders, so a copy of one needs those steps and its publish step taken out.
 
 ## Using AI tools
 
