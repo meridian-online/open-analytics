@@ -7,7 +7,7 @@ The Australian Bureau of Statistics' 2021 Postal Areas, the ABS's approximation 
 | `poa_2021` | `abs/poa_2021` | one row per Postal Area: its area, the number of Mesh Blocks it is built from, the state or territory it lies in and whether it crosses a state border | 2,641 |
 | `seifa_poa_2021` | `abs/seifa_poa_2021` | one row per Postal Area: its usual resident population and ABS's four SEIFA 2021 indexes, each with its score, rank, decile and percentile within Australia and within the state | 2,641 |
 
-Both are keyed on `poa_code`, four digits as text, and hold the same 2,641 codes. Neither is registered in [`../registry.json`](../registry.json) yet, and `abs` is a new namespace held for the Australian Bureau of Statistics. Neither is published: a publish is asked for separately, table by table.
+Both are keyed on `poa_code`, four digits as text, and hold the same 2,641 codes. Both are registered in [`../registry.json`](../registry.json) under `abs`, a namespace held for the Australian Bureau of Statistics. Neither is published: a publish is asked for separately, table by table.
 
 | File | Facet | Answers |
 |---|---|---|
