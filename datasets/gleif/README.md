@@ -19,7 +19,7 @@ freshness lever. The step DAG:
    golden-copy full CSV (~510 MB zip) from the fixed address that redirects to the
    day's file, and unzip it. The golden copy is republished daily; a re-run on the same
    day downloads nothing.
-2. **load / normalise** (`models/load.sql`) — read the ~200-column golden copy as
+2. **load / normalise** (`models/load.sql`) — read the 338-column golden copy as
    text and project the published 10-field schema (`lei`, `legal_name`, `country`,
    `city`, `jurisdiction`, `legal_form`, `entity_status`, `registration_status`,
    `initial_registration`, `next_renewal`); slice the two ISO timestamps to plain
@@ -35,6 +35,10 @@ freshness lever. The step DAG:
 6. **publish** — upsert `gleif.lei` into the open lake on `lei`, with its descriptor in the lake's `meta` schema, the readable copy at `gleif/lei.parquet` and the search index at `gleif/lei/search.parquet` (see *Publish*).
 
 Produces `build/gleif.parquet` and its search index, `build/gleif_search.parquet`.
+
+## Tests
+
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against a cut-down copy of GLEIF's golden copy in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixture in place of the fetch and the publish left out. One case builds the fixture and holds the table and its search index to inline checks (14 rows, one per `lei`, the eleven columns in order with the two dates as dates and the rest text, GLEIF's values, the calendar day of a timestamp whatever its offset, the string `NULL` as a status and an empty jurisdiction as missing, the search corpus, and each entity's words in the index). One gives `load` two days' CSVs and shows only the newest is read. Two show a refusal: a registration status the register does not define, by `validate`, and an LEI on two rows, by `describe`. The last runs the check before publish for real, holding the published Parquet's columns, types and row order too. CI runs them in the `protocol-tests` job.
 
 ## Publish
 

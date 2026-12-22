@@ -67,10 +67,10 @@
 #
 # `arc-manifest-load-self-test` and `arc-manifest-load` ask `arc` itself.
 # `scripts/arc_manifest_load` links `arc`'s spec loader, `arc::spec::Manifest::load`, at
-# `ARC_REV` below, hands it every `arcform.yaml` under `datasets/` and `examples/`, and
-# fails on a refusal with the loader's own message, unedited. The walk prints how many
+# `ARC_REV` below, hands it every `arcform.yaml` under `datasets/`, `examples/` and
+# `analyses/`, and fails on a refusal with the loader's own message, unedited. The walk prints how many
 # manifests it loaded and refuses fewer than four under `datasets/`, eleven under
-# `examples/` or fifteen in all, because a walk over an emptied subtree otherwise reads
+# `examples/`, one under `analyses/` or sixteen in all, because a walk over an emptied subtree otherwise reads
 # like full coverage.
 #
 # WHAT `arc-manifest-load` DOES NOT COVER. `Manifest::load` judges one document in
@@ -95,17 +95,17 @@
 # it runs. `arc` refuses such a step when the two disagree, and `protocol-tests` runs one
 # only where a Protocol's tests.yaml does not fixture it out, so without this an edit to
 # the script (a docstring is enough) in any other Protocol or example passes every job and
-# fails only at the next rebuild. It reads each manifest under `datasets/` and `examples/`
-# as YAML, needs no `arc`, and its test asserts it checked at least one `uv@` step.
+# fails only at the next rebuild. It reads each manifest under `datasets/`, `examples/`
+# and `analyses/` as YAML, needs no `arc`, and its test asserts it checked at least one `uv@` step.
 #
-# `lambda-syntax` refuses any shipped `.sql` under `datasets/`, `contracts/` or
-# `examples/` that sets, resets or pragmas DuckDB's `lambda_syntax`. For a Protocol in
+# `lambda-syntax` refuses any shipped `.sql` under `datasets/`, `contracts/`,
+# `examples/` or `analyses/` that sets, resets or pragmas DuckDB's `lambda_syntax`. For a Protocol in
 # its matrix, `protocol-tests` already refuses a bare single-arrow lambda, since its
 # DuckDB will not bind one, but `SET lambda_syntax='ENABLE_SINGLE_ARROW'` turns the
 # arrow back on and passes; a model restoring both would break only at the engine bump
-# that drops the setting. Protocols outside that matrix (`datasets/gleif/`, `examples/`)
-# are never run, so this check is the only lambda guard they have, and it does not see
-# a bare arrow. Comments, strings and `build/` folders are skipped, and a root holding
+# that drops the setting. The matrix holds every Protocol under `datasets/`; those under
+# `examples/` are never run, so this check is the only lambda guard they have, and it does
+# not see a bare arrow. Comments, strings and `build/` folders are skipped, and a root holding
 # no SQL is refused.
 #
 # `publish-seam` holds `publish_dataset.py`'s `verify` and `trace` to their verdicts,
@@ -356,7 +356,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: install pyyaml
         run: python -m pip install --disable-pip-version-check "pyyaml==${PYYAML_VERSION}"
-      - name: every datasets/*/ and examples/*/ README.md against the manifest beside it
+      - name: every datasets/*/, examples/*/ and analyses/*/ README.md against the manifest beside it
         shell: bash
         run: |
           set +e
@@ -451,7 +451,7 @@ jobs:
       - name: build the loader
         working-directory: scripts/arc_manifest_load
         run: cargo build --locked
-      - name: every datasets/ and examples/ manifest through Manifest::load
+      - name: every datasets/, examples/ and analyses/ manifest through Manifest::load
         shell: bash
         run: |
           set +e
@@ -497,11 +497,13 @@ jobs:
           - { name: edgar_gleif, dir: datasets/edgar_gleif }
           - { name: fips, dir: datasets/fips }
           - { name: geoboundaries, dir: datasets/geoboundaries }
+          - { name: gleif, dir: datasets/gleif }
           - { name: hcpcs, dir: datasets/hcpcs }
           - { name: hts, dir: datasets/hts }
           - { name: naics, dir: datasets/naics }
           - { name: naics_2017_to_2022, dir: datasets/naics_2017_to_2022, shares: datasets/naics/code_list }
           - { name: naics_2022_titles, dir: datasets/naics_2022_titles, shares: datasets/naics/code_list }
+          - { name: naive_match_trap, dir: analyses/naive_match_trap }
           - { name: naturalearth, dir: datasets/naturalearth }
           - { name: ndc, dir: datasets/ndc }
           - { name: ourairports, dir: datasets/ourairports }
