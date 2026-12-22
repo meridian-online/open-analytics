@@ -117,6 +117,9 @@ What those steps do, in phases:
    edges they changed, 100 moved to another confirmed LEI (THE MOSAIC COMPANY in place of
    an entity named Mosaic), 113 fell to candidate, most with an LLC or LP on one side and
    a corporation on the other, 8 became ambiguous and 7 left the crosswalk.
+   Those figures are from before the rule on words in another script. On inputs of the
+   same month, that rule took 5 published confirmed links from filers with a ticker and
+   gave them 3 others; over all filers it took 70 and gave 35.
    `scripts/measure_precision.sql` holds the matcher to GLEIF's own SEC registrations on
    the filers they name: 98% of exact-name confirmations and 20% of fuzzy candidates are
    the registered LEI. The crosswalk replaces those filers' name matches with the

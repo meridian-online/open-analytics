@@ -191,11 +191,11 @@
       SELECT * FROM (VALUES ('KB Financial Group Inc.', 'K & B FINANCIAL GROUP, INC.'), ('GAP INC', 'G.A.P.'),
         ('CTS CORP', 'C.T.S.')) v(a, b)
       WHERE name_key(a) = name_key(b)
-    # Accents and compatibility forms fold; a translation beside the name is dropped; the
-    # Japanese legal form is a legal form.
+    # Accents and compatibility forms fold; the Japanese legal form is a
+    # legal form.
     - >-
       SELECT * FROM (VALUES ('Awale Resources Ltd', 'Awalé Resources Limited'),
-        ('AMTD Digital Inc.', 'AMTD Digital Inc. 尚乘數字科技集團'), ('KDDI CORP', 'KDDI株式会社'),
+        ('KDDI CORP', 'KDDI株式会社'),
         ('IHI Corporation/ADR', '株式会社ＩＨＩ'), ('IQ2 Development GmbH', 'IQ² Development GmbH')) v(a, b)
       WHERE name_key(a) IS DISTINCT FROM name_key(b)
     # The Latin letters NFKD leaves alone are spelt as ASCII, not read as another script.
@@ -223,7 +223,8 @@
       SELECT * FROM (VALUES ('AMTD DIGITAL INC.', 'AMTD Digital Inc. 尚乘數字科技集團'),
         ('HORIZON ROBOTICS, INC./ADR', 'Horizon Robotics, Inc. 地平线机器人有限公司'),
         ('ROSETEC INVESTMENTS LTD', 'ROSETEC INVESTMENTS LIMITED 瑰達投資有限公司'),
-        ('E1 LTD', '주식회사 E1'), ('S OIL CORP/ADR', '에쓰-오일 (S-OIL) (주)')) v(a, b)
+        ('EXAMPLE CAPITAL LP', 'EXAMPLE CAPITAL, L.P. 示例資本'), ('EXAMPLE LLC', 'EXAMPLE L.L.C. 示例公司'),
+        ('EXAMPLE CO LTD', 'EXAMPLE CO.,LTD 示例公司'), ('E1 LTD', '주식회사 E1'), ('S OIL CORP/ADR', '에쓰-오일 (S-OIL) (주)')) v(a, b)
       WHERE name_key(a) IS DISTINCT FROM name_key(b) OR name_key(b) = ''
     # The tie-break key keeps the legal form, in one spelling.
     - >-

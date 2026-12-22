@@ -5,7 +5,8 @@
 -- The name key (`nname`) is the only signal the model compares, and the only thing an
 -- exact-name confirmation rests on, so each rule below is one way EDGAR and GLEIF write
 -- the same entity differently. On the corpus of November 2026 they raised confirmed edges
--- for filers with a ticker from 5,077 to 5,701 (README.md has the breakdown). In order:
+-- for filers with a ticker from 5,077 to 5,701, before the rule on words in another
+-- script was added (README.md has the breakdown, and that rule's effect). In order:
 --   - Fold accents (Awalé -> AWALE) and NFKD's compatibility forms (ＩＨＩ -> IHI, IQ² ->
 --     IQ2). 株式会社, the Japanese legal form, is dropped, so KDDI株式会社 is KDDI and
 --     株式会社ＩＨＩ is IHI.
@@ -82,7 +83,7 @@ CREATE OR REPLACE MACRO latin_words(words) AS (
       CASE
         WHEN len(n.latin) = len(kept) THEN kept
         -- A Latin name, its legal form, then nothing but Chinese.
-        WHEN regexp_matches(n.text, '^[[:ascii:]]*[A-Za-z0-9][[:ascii:]]*[ ,](?i:CORPORATION|CORP|INCORPORATED|INC|COMPANY|CO|LIMITED|LTD|PLC|LLC|LP)[.]? [^A-Za-z0-9]+$')
+        WHEN regexp_matches(n.text, '^[[:ascii:]]*[A-Za-z0-9][[:ascii:]]*[ ,.](?i:CORPORATION|CORP|INCORPORATED|INC|COMPANY|CO|LIMITED|LTD|PLC|L[.]?L[.]?C|L[.]?P)[.]? [^A-Za-z0-9]+$')
              AND NOT regexp_matches(regexp_replace(n.text, '[[:ascii:]\p{Han}]', '', 'g'), '\p{L}')
           THEN n.latin
         -- A Korean company's name, then its Latin spelling in brackets.
