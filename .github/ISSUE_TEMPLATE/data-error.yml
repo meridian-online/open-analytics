@@ -7,7 +7,7 @@ body:
     attributes:
       value: >-
         This form is public. Do not put a privacy, rights or legal notice here:
-        email hello@meridian.online instead.
+        use https://meridian.online/report instead.
   - type: dropdown
     id: dataset
     attributes:
