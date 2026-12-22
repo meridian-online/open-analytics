@@ -85,7 +85,7 @@
         }
       }
     ],
-    "verifiedBy": "Protocol steps `measure_naics_join` and `check_crosswalk_to_code_in_list` measure and check the join against the build's staged Parquet and the code list built in the same Run."
+    "verifiedBy": "Protocol steps `measure_naics_join` and `check_crosswalk_to_code_in_list` measure and check the join against the build's published Parquet and the code list built in the same Run."
   },
   "fields": {
     "from_code": {

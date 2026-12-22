@@ -161,6 +161,6 @@
         }
       }
     ],
-    "verifiedBy": "Protocol steps `measure_joins`, `check_join_edgar` and `check_join_gleif` measure and check each join against the build's own staged Parquet and fetched upstream snapshots on every Run."
+    "verifiedBy": "Protocol steps `measure_joins`, `check_join_edgar` and `check_join_gleif` measure and check each join against the build's own published Parquet and fetched upstream snapshots on every Run."
   }
 }

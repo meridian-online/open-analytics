@@ -95,7 +95,7 @@
         }
       }
     ],
-    "verifiedBy": "Protocol steps `measure_naics_join` and `check_naics_join` measure and check the NAICS join against the build's staged Parquet and fetched `census/naics_2022` snapshot on every Run."
+    "verifiedBy": "Protocol steps `measure_naics_join` and `check_naics_join` measure and check the NAICS join against the build's published Parquet and fetched `census/naics_2022` snapshot on every Run."
   },
   "fields": {
     "code": {
