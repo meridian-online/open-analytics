@@ -544,6 +544,44 @@ class TheExamplesAreHeldAndTheCountIsTheRepository(ScratchTree):
         self.assertIn("held nothing to check", result.stderr)
 
 
+class TheAnalysesAreHeldAsDatasetsAre(ScratchTree):
+    """`analyses/` beside `datasets/`: read with no flag, and each README required."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.analyses = self.datasets.parent / "analyses"
+        self.analyses.mkdir()
+        write_dataset(self.datasets, "alpha", ALL_OPS, block=None)
+
+    def test_a_renamed_step_in_an_analysis_reddens_its_readme(self) -> None:
+        directory = write_dataset(self.analyses, "study", ALL_OPS, block=None)
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        passing = run_check(self.datasets)
+        self.assertEqual(passing.returncode, EXIT_OK, passing.stdout + passing.stderr)
+        self.assertIn("examined 2 manifest(s) of 2 found", passing.stdout)
+        manifest = directory / "arcform.yaml"
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8").replace("name: load", "name: normalise"),
+            encoding="utf-8",
+        )
+        result = run_check(self.datasets)
+        self.assertEqual(result.returncode, EXIT_DISAGREEMENT, result.stdout + result.stderr)
+        self.assertIn("analyses/study/README.md: its step block", result.stderr)
+
+    def test_an_analysis_with_no_readme_is_a_failure(self) -> None:
+        directory = write_dataset(self.analyses, "study", ALL_OPS, block=None)
+        (directory / "README.md").unlink()
+        result = run_check(self.datasets)
+        self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
+        self.assertIn("analyses/study/arcform.yaml has no README.md beside it", result.stderr)
+
+    def test_a_named_analyses_directory_with_nothing_in_it_is_a_failure(self) -> None:
+        self.assertEqual(run_check(self.datasets, "--write").returncode, EXIT_OK)
+        result = run_check(self.datasets, "--analyses-dir", str(self.analyses))
+        self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
+        self.assertIn("held nothing to check", result.stderr)
+
+
 class WriteRepairsWhatCheckReports(ScratchTree):
     def test_write_closes_a_real_disagreement_and_is_then_idempotent(self) -> None:
         self.settled()

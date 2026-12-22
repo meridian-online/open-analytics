@@ -16,7 +16,7 @@ the `lambda` keyword.
 
 It reads every `*.sql` file under the roots, recursively, which covers each Protocol's
 `models/` (including nested Protocols such as `datasets/hts/outline/`), the shared
-`check:` SQL under `contracts/`, and the shipped `examples/`. A `build/` folder is
+`check:` SQL under `contracts/`, the shipped `examples/` and `analyses/`. A `build/` folder is
 skipped: a local `arc run` copies Protocols into one, and those copies are not shipped.
 Comments (nested block comments included) and string literals (`'...'`, `E'...'` and
 dollar-quoted) are blanked before matching, so prose that explains the old setting is
@@ -26,7 +26,7 @@ Every run prints how many SQL files it read, and a root that is missing or holds
 SQL file is refused, because a check over an emptied tree otherwise reads like a pass.
 
 Usage: check_lambda_syntax.py [ROOT ...]  (default: the repository's datasets/,
-contracts/ and examples/)
+contracts/, examples/ and analyses/)
 Exit 0 when no file sets `lambda_syntax`, 1 when one does (each named by file and
 line), 2 when a root is missing or holds no SQL file, or a file cannot be read.
 """
@@ -38,7 +38,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_ROOTS = (REPO / "datasets", REPO / "contracts", REPO / "examples")
+DEFAULT_ROOTS = (REPO / "datasets", REPO / "contracts", REPO / "examples", REPO / "analyses")
 
 EXIT_OK = 0
 EXIT_FOUND = 1

@@ -1,0 +1,5 @@
+title: The naive-match trap
+vconcat:
+  - chart: match_outcomes
+  - chart: registered_outcomes
+  - chart: shared_names

@@ -1,0 +1,13 @@
+title: LEI records that fit one company's name once the legal suffix is ignored
+plot:
+  - mark: barX
+    data: { from: shared_names }
+    x: lei_records
+    y: company_name
+    sort: { y: -x }
+xLabel: LEI records
+yLabel: null
+marginLeft: 170
+yReverse: true
+width: 860
+height: 420

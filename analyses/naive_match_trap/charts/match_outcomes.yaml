@@ -1,0 +1,16 @@
+title: 'Ignoring "Inc" and "Ltd" finds 407 more companies and makes 439 more ambiguous'
+plot:
+  - mark: barX
+    data: { from: linked_outcomes }
+    x: running_total
+    y: rule
+    fill: outcome
+  - legend: color
+colorDomain: ["One match, same LEI as the crosswalk", "One match, a different LEI", "Several matches", "No match"]
+colorRange: ["#0083c4", "#c0392b", "#cca124", "#c8c8c8"]
+xLabel: Listed companies the crosswalk links to an LEI
+yLabel: null
+marginLeft: 150
+yReverse: true
+width: 860
+height: 320

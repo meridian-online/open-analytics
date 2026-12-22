@@ -22,6 +22,8 @@ Or read a single file directly, on any DuckDB:
 SELECT * FROM read_parquet('https://openlake.meridian.online/census/naics_2022.parquet');
 ```
 
+Meridian's own analyses of public data, each a Protocol with its charts and report, are in [`analyses/`](analyses/README.md).
+
 ## Ask a dataset what it is
 
 Every dataset at its current address carries its own description; the frozen flat files from before the move do not. Each Protocol's last step stamps the descriptor into the Parquet it just built, and all eighteen current objects were published through that step; on 2026-11-18 the query below returned the descriptor for each. `check_descriptors.py` prints how many of the published resources carry their own description on every run, and the stamp's own behaviour is covered on every pull request. What nothing here covers is a Protocol run end to end, because no workflow runs `arc run`.
@@ -207,7 +209,7 @@ footer reader. Its `stamp` command, which rewrote only the footer of a file anot
 engine had written, is no longer run by any Protocol.
 
 `scripts/check_protocol_readme.py` reads a fourth direction — from the manifest
-into the README beside it. Each `datasets/*/README.md`, and each `examples/*/README.md`
+into the README beside it. Each `datasets/*/README.md` and `analyses/*/README.md`, and each `examples/*/README.md`
 that exists, carries its step list in a generated block, and the check regenerates that block from the parsed
 `arcform.yaml` and compares it byte for byte. The sentence about shell steps is
 generated too, so it cannot be true when written and false a commit later: adding

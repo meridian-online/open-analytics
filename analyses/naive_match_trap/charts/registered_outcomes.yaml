@@ -1,0 +1,16 @@
+title: Name matches checked against 422 official registrations, nearly all of them funds
+plot:
+  - mark: barX
+    data: { from: registered_outcomes }
+    x: running_total
+    y: rule
+    fill: outcome
+  - legend: color
+colorDomain: ["One match, right", "One match, wrong", "Several matches", "No match"]
+colorRange: ["#0083c4", "#c0392b", "#cca124", "#c8c8c8"]
+xLabel: Companies with a registered LEI
+yLabel: null
+marginLeft: 150
+yReverse: true
+width: 860
+height: 320

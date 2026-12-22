@@ -45,6 +45,9 @@ block. Each example README is held exactly as a dataset's is. An example with no
 of its own is not a failure, because `examples/README.md` describes the set, and it is
 counted as found and not examined.
 
+THE ANALYSES ARE HELD AS DATASETS ARE. Each `analyses/` Protocol is published on its own,
+so one with no README is a failure.
+
 THE COUNT IS TAKEN OVER EVERY MANIFEST IN THE REPOSITORY, not over the roots this check
 walks. `examined 18 of 18` was once the line while both example READMEs went unchecked,
 so "found" now means every `arcform.yaml` under the repository, and each one is listed
@@ -285,6 +288,13 @@ def main(argv: list[str] | None = None) -> int:
         "examples/ beside --datasets-dir, read when it exists)",
     )
     parser.add_argument(
+        "--analyses-dir",
+        type=Path,
+        default=None,
+        help="Meridian's own analyses, each held to a README of its own (default: "
+        "analyses/ beside --datasets-dir, read when it exists)",
+    )
+    parser.add_argument(
         "--write",
         action="store_true",
         help="regenerate each README's block from its manifest instead of checking it",
@@ -311,11 +321,28 @@ def main(argv: list[str] | None = None) -> int:
         )
         return EXIT_ERROR
 
+    # An analysis is published on its own, so its README is required, as a dataset's is.
+    analyses_dir = (
+        args.analyses_dir if args.analyses_dir is not None else args.datasets_dir.parent / "analyses"
+    )
+    analysis_manifests = sorted(analyses_dir.glob("*/arcform.yaml")) if analyses_dir.is_dir() else []
+    if args.analyses_dir is not None and not analysis_manifests:
+        print(
+            f"protocol readme: no {analyses_dir}/*/arcform.yaml — the analyses directory "
+            f"was named and held nothing to check",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
+
     # An example's README is optional: examples/README.md describes the demo Protocols
     # as a set, and only the ones with more to say carry a README of their own. Where
     # one does, its step block is held exactly as a dataset's is. Where none does, the
     # manifest is counted below as found and not examined, never as examined.
-    held = manifests + [path for path in example_manifests if path.with_name("README.md").is_file()]
+    held = [
+        *manifests,
+        *analysis_manifests,
+        *(path for path in example_manifests if path.with_name("README.md").is_file()),
+    ]
     no_readme = {path for path in example_manifests if path not in held}
 
     # The denominator is every manifest in the repository, not every manifest this
@@ -326,10 +353,10 @@ def main(argv: list[str] | None = None) -> int:
     # `--datasets-dir` is relative) does not count each example twice. The walked roots'
     # own spelling wins, so the listing reads as the caller named them.
     by_place = {path.resolve(): path for path in census(args.datasets_dir.parent)}
-    by_place.update({path.resolve(): path for path in [*manifests, *example_manifests]})
+    by_place.update({path.resolve(): path for path in [*manifests, *example_manifests, *analysis_manifests]})
     everywhere = set(by_place.values())
     status: dict[Path, str] = {
-        path: "not held   (not a top-level datasets/ or examples/ Protocol)" for path in everywhere
+        path: "not held   (not a top-level datasets/, examples/ or analyses/ Protocol)" for path in everywhere
     }
     for path in no_readme:
         status[path] = "not held   (no README of its own; examples/README.md describes it)"
