@@ -10,15 +10,16 @@
 # on the Income rank, and two whose IDACI score is 1.
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
-# network: testdata/lake_descriptors.json, the open lake's descriptors, and
-# testdata/published/, a placeholder for this table, which the lake does not hold yet.
-# finetype infers a descriptor from the rows it reads, and on 44 rows it labels some
-# columns differently from the full table. So the first pass case runs `describe` for
-# real on the fixture's rows, which holds the overrides to them, and gives
-# stamp_descriptor's two outputs testdata/described.json, the descriptor `describe`
-# wrote for the full table; the last pass case gives `describe` that file instead, so
-# stamp_descriptor runs for real. `validate_descriptor`, `check_licence_*` and
-# `check_label_agreement_*` run for real on both.
+# network: testdata/published/, a placeholder for this table, which the lake does not
+# hold yet, and a bundle of the lake's descriptors. finetype infers a descriptor from the
+# rows it reads, and on the fixture's few rows it can label a column differently from the
+# full table. So the first pass case runs `describe` and the stamp for real on the
+# fixture's rows against testdata/lake_descriptors_none.json, a lake holding no other
+# table to disagree with; the last pass case gives `describe` testdata/described.json,
+# the descriptor it wrote for the full table, and holds that to
+# testdata/lake_descriptors.json, the whole lake. The stamp, `validate`,
+# `validate_descriptor`, `check_licence_*` and `check_label_agreement_*` run for real
+# on both.
 #
 # Each refusal rewrites the fixture with SQL (`break:`), and arc reruns it without the
 # change to show the change is what failed. A refusal stops in `load`, before any step
@@ -27,11 +28,9 @@
 - name: the fixture builds the table
   risk: a deprivation table published with columns shifted, a district name split at its comma, or ranks and deciles misread
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
     fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
-    build/datapackage.json: testdata/described.json
-    build/imd_england.parquet: testdata/described.json
   checks:
     # One row per data line, each LSOA once.
     - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT lsoa_code) AS d FROM imd_england) WHERE n <> 44 OR d <> 44

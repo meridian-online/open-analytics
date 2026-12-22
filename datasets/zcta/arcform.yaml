@@ -8,9 +8,9 @@
 # CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
 # arcform catalog). The fetches are http_fetch and the unzip archive_extract; the SQL
 # reads Census's pipe-delimited files as whole lines and builds both tables; the COPYs
-# are parquet_export; datapackage_describe emits each descriptor; finetype_validate
-# gates each table; and each stamp step writes its published Parquet with its descriptor
-# in the footer. Operator code lives in the arcform repo, not here.
+# are parquet_export; datapackage_describe emits each descriptor; each stamp step writes
+# its published Parquet with its descriptor in the footer; and finetype_validate gates
+# each published file. Operator code lives in the arcform repo, not here.
 #
 # TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs
 # against the cut-down Census files in testdata/, with no network and no publish.
@@ -236,19 +236,6 @@ steps:
         - resource: zcta_2020
           parquet: build/stage/zcta_2020.parquet
 
-  # ── Validate: GATE each Parquet against its self-derived finetype contract ──────
-  - name: validate_zcta_2020
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/zcta_2020.parquet
-      schema: zcta_2020.schema.finetype.json
-
-  - name: validate_acs_zcta
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/acs_zcta.parquet
-      schema: acs_zcta.schema.finetype.json
-
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors holds
   # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
@@ -303,6 +290,19 @@ steps:
       descriptor: build/stage/acs_zcta.described.json
       descriptor_out: build/acs_zcta.datapackage.json
       carry_created_from: build/published/census.acs_zcta.datapackage.json
+
+  # ── Validate: GATE each published Parquet against its finetype contract ─────────
+  - name: validate_zcta_2020
+    op: finetype_validate@1
+    with:
+      parquet: build/zcta_2020.parquet
+      schema: zcta_2020.schema.finetype.json
+
+  - name: validate_acs_zcta
+    op: finetype_validate@1
+    with:
+      parquet: build/acs_zcta.parquet
+      schema: acs_zcta.schema.finetype.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds each built descriptor to the Frictionless reference implementation and to

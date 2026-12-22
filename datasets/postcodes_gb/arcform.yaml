@@ -8,8 +8,8 @@
 # or a typed `op:` operator (the arcform catalog). The fetch is http_fetch and the unzips
 # archive_extract; the SQL reads ONS's national file and three name lookups into one row
 # per postcode; the COPY is parquet_export; datapackage_describe emits the descriptor;
-# finetype_validate gates it; and stamp_descriptor writes the published Parquet with its
-# descriptor in the footer. Operator code lives in the arcform repo, not here.
+# stamp_descriptor writes the published Parquet with its descriptor in the footer; and
+# finetype_validate gates that file. Operator code lives in the arcform repo, not here.
 #
 # ROWS LEFT OUT. ONS's licence excludes Northern Ireland's rows (postcodes starting BT)
 # from the open grant, and nothing ONS states covers the Channel Islands' (GY, JE) and
@@ -123,13 +123,6 @@ steps:
       nominations: nominations.finetype.json
       out: build/stage/described.json
 
-  # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
-  - name: validate
-    op: finetype_validate@1
-    with:
-      parquet: build/stage/postcodes_gb.parquet
-      schema: schema.finetype.json
-
   # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
   # The repository commits no descriptor: the lake's meta.descriptors holds
   # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
@@ -165,6 +158,13 @@ steps:
       descriptor: build/stage/described.json
       descriptor_out: build/datapackage.json
       carry_created_from: build/published/ons.postcodes_gb.datapackage.json
+
+  # ── Validate: GATE the published Parquet against the self-derived finetype contract ─
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/postcodes_gb.parquet
+      schema: schema.finetype.json
 
   # ── Check: Frictionless conformance, licence rules and label agreement ──────────
   # Holds the built descriptor to the Frictionless reference implementation, to the

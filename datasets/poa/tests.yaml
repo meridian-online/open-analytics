@@ -12,23 +12,20 @@
 # refusal that needs a changed SEIFA workbook has a second fixture with the change made.
 #
 # The lake: every test gives emit_descriptors' and emit_seifa_poa_2021's files fixtures,
-# so no test reads the network: testdata/lake_descriptors.json, the open lake's
-# descriptors, and testdata/published/, a placeholder for each of these two tables,
-# which the lake does not hold yet. finetype infers a descriptor from the rows it reads,
-# so the tests that build the tables fixture each stamp step's outputs to
-# testdata/<table>.described.json, the descriptor the describe step wrote in a full
-# build, and each describe step runs for real; the last test fixtures the describe steps
-# instead, so each stamp runs for real. `validate_descriptor_*`, `check_licence_*` and
-# `check_label_agreement_*` run for real on every pass case.
+# so no test reads the network: testdata/published/, a placeholder for each of these two
+# tables, which the lake does not hold yet, and a bundle of the lake's descriptors.
+# finetype infers a descriptor from the rows it reads, so the tests that build the
+# tables run each describe and stamp step for real on the fixture's rows against
+# testdata/lake_descriptors_none.json, a lake holding no other table to disagree with;
+# the last test gives each describe step testdata/<table>.described.json, the descriptor
+# it wrote in a full build, and holds that to testdata/lake_descriptors.json, the whole
+# lake. Each stamp, `validate_*`, `validate_descriptor_*`, `check_licence_*` and
+# `check_label_agreement_*` runs for real on every pass case.
 
 - name: the fixture builds both tables
   risk: Postal Areas publish with a special purpose code as a row, a state read wrongly from the Mesh Block codes, a lost leading zero, or SEIFA figures in the wrong columns
   fixtures: &fixtures
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -172,11 +169,7 @@
 - name: a dash in the within-state columns reads as NULL
   risk: ABS prints a dash where it now prints NA and the load refuses the workbook, or keeps the dash
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -273,11 +266,7 @@
 - name: a moved SEIFA column heading is refused
   risk: ABS reorders or renames a SEIFA column and deciles load as percentiles
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -288,11 +277,7 @@
 - name: a SEIFA table without its closing copyright line is refused
   risk: a workbook cut short, or one whose layout changed below the data, loads as complete
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -303,11 +288,7 @@
 - name: a SEIFA row that is not a Postal Area is refused
   risk: a code stored as a number loses its leading zero and its row is dropped unseen
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -318,11 +299,7 @@
 - name: a Postal Area listed twice in a SEIFA table is refused
   risk: a repeated row doubles a Postal Area in the published table or picks one of two scores
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -333,11 +310,7 @@
 - name: SEIFA tables that disagree about an area are refused
   risk: the tables give one area two populations and the published row keeps either
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -348,11 +321,7 @@
 - name: a decile outside 1 to 10 is refused
   risk: a shifted column publishes ranks or percentiles as deciles
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -363,11 +332,7 @@
 - name: a score that is not a number is refused
   risk: a text marker in a score cell publishes as NULL, as if ABS gave no score
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -378,11 +343,7 @@
 - name: a state ABS does not use is refused
   risk: a respelt state publishes and joins to nothing
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -393,11 +354,7 @@
 - name: an excluded area that has a score is refused
   risk: Table 6 and the index tables disagree, and an area's NULLs or scores are wrong
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx
@@ -408,11 +365,7 @@
 - name: an unscored area that Table 6 does not list is refused
   risk: a row missing from one index table publishes as an area ABS chose not to score
   fixtures:
-    build/poa_2021.datapackage.json: testdata/poa_2021.described.json
-    build/poa_2021.parquet: testdata/poa_2021.described.json
-    build/seifa_poa_2021.datapackage.json: testdata/seifa_poa_2021.described.json
-    build/seifa_poa_2021.parquet: testdata/seifa_poa_2021.described.json
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
     build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
     fetch_allocation: testdata/POA_2021_AUST.xlsx

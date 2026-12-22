@@ -24,8 +24,8 @@ A ZCTA is Census's approximation of the area a USPS ZIP Code delivers to, built 
 3. **load** (`models/load.sql`): read each file as whole lines split on `|`, check its header and every ZCTA line's shape, and build both tables (see below). Stamps each table's `release` from its files' names.
 4. **export**: write each table's zstd Parquet to `build/stage/`, ordered by `zcta`.
 5. **describe**: emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied. `describe_acs_zcta` also reads the staged `zcta_2020` Parquet and checks the foreign key against it.
-6. **validate**: gate each Parquet against its `<table>.schema.finetype.json`.
-7. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+6. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+7. **validate**: gate each published Parquet against its `<table>.schema.finetype.json`.
 8. **check before publishing**: `emit_descriptors` and `emit_acs_zcta` (arc's `lake_descriptor@1`) read the open lake: every published table's descriptor to `build/lake_descriptors.json`, and each of this Protocol's own to `build/published/`. Each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement, each built descriptor as a package named by its table, against the lake bundle and `datasets/label-agreement.json`. Data-to-descriptor checks and overrides enforcement already ran in `describe_*`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
 9. **publish** (`ducklake_write`): write the two tables into the open lake as one snapshot, each upserted on `zcta`, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `census/<table>.parquet` (see *Publish*).
 
@@ -134,12 +134,12 @@ All 40 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 16 | `export_acs_zcta` | `op: parquet_export@1` |
 | 17 | `describe_zcta_2020` | `op: datapackage_describe@1` |
 | 18 | `describe_acs_zcta` | `op: datapackage_describe@1` |
-| 19 | `validate_zcta_2020` | `op: finetype_validate@1` |
-| 20 | `validate_acs_zcta` | `op: finetype_validate@1` |
-| 21 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 22 | `emit_acs_zcta` | `op: lake_descriptor@1` |
-| 23 | `stamp_zcta_2020` | `op: parquet_export@1` |
-| 24 | `stamp_acs_zcta` | `op: parquet_export@1` |
+| 19 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 20 | `emit_acs_zcta` | `op: lake_descriptor@1` |
+| 21 | `stamp_zcta_2020` | `op: parquet_export@1` |
+| 22 | `stamp_acs_zcta` | `op: parquet_export@1` |
+| 23 | `validate_zcta_2020` | `op: finetype_validate@1` |
+| 24 | `validate_acs_zcta` | `op: finetype_validate@1` |
 | 25 | `validate_descriptor_zcta_2020` | `op: frictionless_validate@1` |
 | 26 | `validate_descriptor_acs_zcta` | `op: frictionless_validate@1` |
 | 27 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |

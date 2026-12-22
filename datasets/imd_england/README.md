@@ -18,8 +18,8 @@ It is a plain table, not a code list: an LSOA has a name but no description text
 2. **load** (`models/load.sql`) - read the file with no header, every field as text; hold its first line to the 56 expected column names; take the columns by position, check every value and type it (see below). Stamps `release` as `2025`.
 3. **export** - write the zstd Parquet to `build/stage/`, ordered by `lsoa_code`.
 4. **describe** - emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-5. **validate** - gate the Parquet against `schema.finetype.json`.
-6. **stamp_descriptor** - write the published `build/imd_england.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+5. **stamp_descriptor** - write the published `build/imd_england.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+6. **validate** - gate the published Parquet against `schema.finetype.json`.
 7. **check before publishing** - `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. `check_row_count_bound` holds the row count within 10% of the last successful run's. A failing check stops the run before publish.
 8. **publish** - upsert `mhclg.imd_england` into the open lake on `lsoa_code`, with its descriptor in the lake's `meta` schema and the readable copy at `mhclg/imd_england.parquet` (see *Publish*).
 
@@ -35,9 +35,9 @@ All 22 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 2 | `load` | `sql: models/load.sql` |
 | 3 | `export_imd_england` | `op: parquet_export@1` |
 | 4 | `describe` | `op: datapackage_describe@1` |
-| 5 | `validate` | `op: finetype_validate@1` |
-| 6 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 7 | `stamp_descriptor` | `op: parquet_export@1` |
+| 5 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 6 | `stamp_descriptor` | `op: parquet_export@1` |
+| 7 | `validate` | `op: finetype_validate@1` |
 | 8 | `validate_descriptor` | `op: frictionless_validate@1` |
 | 9 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
 | 10 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |

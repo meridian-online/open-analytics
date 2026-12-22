@@ -20,8 +20,8 @@ The table has not been published. A run with no credential builds and checks it 
 4. **export**: write the zstd Parquet to `build/stage/`, ordered by `postcode`.
 5. **check_no_excluded_rows** (`models/check_no_excluded_rows.sql`): read the exported Parquet and fail on any postcode starting `BT`, `GY`, `JE` or `IM`, or any country but the three.
 6. **describe**: emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
-7. **validate**: gate the Parquet against `schema.finetype.json`, the closed sets of values and the lengths (see *The drift contract*).
-8. **stamp_descriptor**: write the published `build/postcodes_gb.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+7. **stamp_descriptor**: write the published `build/postcodes_gb.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
+8. **validate**: gate the published Parquet against `schema.finetype.json`, the closed sets of values and the lengths (see *The drift contract*).
 9. **check before publishing**: `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. `measure_published_rows` and `check_row_count_bound` hold the row count within 10% of the last successful run's. A failing check stops the run before publish.
 10. **publish**: upsert `ons.postcodes_gb` into the open lake on `postcode`, with its descriptor in the lake's `meta` schema and the readable copy at `ons/postcodes_gb.parquet` (see *Publish*).
 
@@ -40,9 +40,9 @@ All 25 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 5 | `export_postcodes_gb` | `op: parquet_export@1` |
 | 6 | `check_no_excluded_rows` | `check: models/check_no_excluded_rows.sql` |
 | 7 | `describe` | `op: datapackage_describe@1` |
-| 8 | `validate` | `op: finetype_validate@1` |
-| 9 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 10 | `stamp_descriptor` | `op: parquet_export@1` |
+| 8 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 9 | `stamp_descriptor` | `op: parquet_export@1` |
+| 10 | `validate` | `op: finetype_validate@1` |
 | 11 | `validate_descriptor` | `op: frictionless_validate@1` |
 | 12 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
 | 13 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |

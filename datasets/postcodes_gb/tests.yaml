@@ -19,22 +19,22 @@
 # check_no_excluded_rows refuses it.
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
-# network: testdata/lake_descriptors.json, the open lake's descriptors, and
-# testdata/published/, a placeholder for this table, which the lake does not hold yet.
-# finetype infers a descriptor from the rows it reads, and on the fixture's rows it can
-# label a column differently from the full table, so the first pass case runs `describe`
-# for real and fixtures the stamp's two outputs with testdata/described.json (the
-# descriptor `describe` wrote on a full run), which Frictionless, the licence checks and
-# label agreement then read. The last pass case fixtures `describe` instead, so the stamp
-# runs for real.
+# network: testdata/published/, a placeholder for this table, which the lake does not
+# hold yet, and a bundle of the lake's descriptors. finetype infers a descriptor from the
+# rows it reads, and on the fixture's few rows it can label a column differently from the
+# full table. So the first pass case runs `describe` and the stamp for real on the
+# fixture's rows against testdata/lake_descriptors_none.json, a lake holding no other
+# table to disagree with; the last pass case gives `describe` testdata/described.json,
+# the descriptor it wrote for the full table, and holds that to
+# testdata/lake_descriptors.json, the whole lake. The stamp, `validate`,
+# `validate_descriptor`, `check_licence_*` and `check_label_agreement_*` run for real
+# on both.
 
 - name: the fixture builds the table without Northern Ireland, the Channel Islands or the Isle of Man
   risk: a postcode outside ONS's open licence publishes, or a Great Britain postcode publishes with its position, dates, areas or names wrong
   fixtures:
-    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/ons.postcodes_gb.datapackage.json: testdata/published/ons.postcodes_gb.datapackage.json
-    build/datapackage.json: testdata/described.json
-    build/postcodes_gb.parquet: testdata/described.json
     fetch_onspd: testdata/onspd.zip
   checks:
     # The source the load read does hold rows of each excluded area, so the checks
