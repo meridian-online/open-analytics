@@ -9,7 +9,7 @@
 -- names is cut short in the file (column 37 ends "of LSO"); it is expected exactly as
 -- the file has it, so a corrected header is also a change a person looks at.
 --
--- The run also fails on: a line that does not have 56 fields (DuckDB's reader refuses
+-- The run also fails on: a file with no LSOA rows; a line that does not have 56 fields (DuckDB's reader refuses
 -- it); an LSOA code that is not E01 and six digits; a repeated LSOA code; an empty
 -- name; a district code that is not E06 to E09 and six digits, or one with two names;
 -- a score that is not a number, or a rate (the Income and Employment scores, IDACI and
@@ -198,3 +198,8 @@ FROM lines
 WHERE (SELECT n FROM cells_checked) >= 0
   AND (SELECT ok FROM repeated)
   AND (SELECT ok FROM district_names);
+
+-- A file with a header and no rows, or no lines at all, would build an empty table
+-- without evaluating a check above, so it is refused here.
+SELECT CASE WHEN count(*) = 0 THEN error('File 7 holds no LSOA rows') ELSE count(*) END AS lsoas
+FROM imd_england;

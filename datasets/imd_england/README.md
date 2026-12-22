@@ -91,6 +91,7 @@ Measured on the file fetched on 2026-12-22: 33,755 rows, each LSOA once, in 296 
 The run fails on any of these, each with an `error()` naming what it found:
 
 - a header that differs from the 56 expected names in any position. One of MHCLG's names is cut short in the file (column 37 ends `of LSO`), and it is expected exactly as the file has it, so a repaired header is also refused until a person has looked;
+- a file with no LSOA rows;
 - a line that does not have 56 fields, which DuckDB's reader refuses;
 - an LSOA code that is not `E01` and six digits, or a repeated one;
 - an LSOA or a district with no name, a district code that is not `E06` to `E09` and six digits, or a district code under two names;
@@ -112,7 +113,7 @@ The entry's `x-changes` says what Meridian did: renamed the columns, added `rele
 
 ## Tests
 
-`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against the cut-down copy of File 7 in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixture in place of the fetch and the publish left out. One case builds the fixture and holds the table to inline checks (row counts, the columns and their types, no NULL, the file's first line column by column, a quoted district name, the most and least deprived LSOA, tied ranks, ranges); twelve breaks rewrite the fixture with SQL and show `load` refuses it with its own message; and one case runs the checks before publish on the full table's descriptor. CI's `protocol-tests` job runs them at the arc revision the workflow pins.
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against the cut-down copy of File 7 in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixture in place of the fetch and the publish left out. One case builds the fixture and holds the table to inline checks (row counts, the columns and their types, no NULL, the file's first line column by column, a quoted district name, the most and least deprived LSOA, tied ranks, ranges); fourteen breaks rewrite the fixture with SQL and show `load` refuses it with its own message; and one case runs the checks before publish on the full table's descriptor. CI's `protocol-tests` job runs them at the arc revision the workflow pins.
 
 ## Publish
 

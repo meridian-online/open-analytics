@@ -294,6 +294,17 @@
   expect:
     fails_with: 'imd_score is not a number: E01000001 has'
 
+- name: a file with no rows is refused
+  risk: an empty or header-only download publishes an empty table
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: DELETE FROM fixture
+  expect:
+    fails_with: 'File 7 holds no LSOA rows'
+
 - name: a build carrying the full table's descriptor passes the check before publish
   risk: a table whose descriptor meets every rule is refused before publish, or the check is never run
   fixtures:
