@@ -234,6 +234,24 @@ acs_checks AS (
                  ELSE true END
      FROM acs_base)
     AND
+    -- Every table must tabulate ZCTAs, and nearly all of B01003's: a table with few or no
+    -- ZCTA lines would otherwise build as a column of NULLs. Census's own tables fall
+    -- short by a little (B19301 leaves out about one ZCTA in 70), so the floor is four
+    -- in five.
+    (SELECT CASE WHEN count(*) > 0
+                 THEN error('ACS ' || min(table_id) || ' tabulates fewer than four in five of the ZCTAs in B01003')
+                 ELSE true END
+     FROM (SELECT t.table_id
+           FROM acs_tables t
+           LEFT JOIN acs_rows r ON r.table_id = t.table_id
+           GROUP BY t.table_id
+           HAVING count(r.zcta) * 5 < (SELECT count(*) FROM acs_base) * 4))
+    AND
+    (SELECT CASE WHEN count(*) > 0
+                 THEN error('ACS ' || min(table_id || ' has a ZCTA that B01003 does not: ' || zcta))
+                 ELSE true END
+     FROM acs_rows WHERE zcta NOT IN (SELECT zcta FROM acs_base))
+    AND
     (SELECT CASE WHEN count(*) > 0
                  THEN error('ACS ZCTA is not in zcta_2020, built from the Gazetteer: ' || min(zcta))
                  ELSE true END

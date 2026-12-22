@@ -7,7 +7,7 @@
 #
 # Expected in the fixture: 44 LSOAs in 38 districts, among them the most deprived LSOA
 # on the IMD (E01021988, rank 1), the least deprived (E01023700, rank 33,755), two tied
-# on the Income rank, and one whose IDACI score is 1.
+# on the Income rank, and two whose IDACI score is 1.
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
 # network: testdata/lake_descriptors.json, the open lake's descriptors, and
@@ -281,6 +281,18 @@
       UPDATE fixture SET "Local Authority District name (2024)" = 'London, City of' WHERE "LSOA code (2021)" = 'E01000001'
   expect:
     fails_with: 'local authority district code has more than one name: E09000001'
+
+- name: a blank score is refused
+  risk: an empty cell drops out of the checks and publishes as a figure MHCLG did not give
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "Index of Multiple Deprivation (IMD) Score" = NULL WHERE "LSOA code (2021)" = 'E01000001'
+  expect:
+    fails_with: 'imd_score is not a number: E01000001 has'
 
 - name: a build carrying the full table's descriptor passes the check before publish
   risk: a table whose descriptor meets every rule is refused before publish, or the check is never run

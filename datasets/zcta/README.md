@@ -82,6 +82,7 @@ The run fails on any of these, each with an `error()` naming what it found:
 - a Gazetteer area that is negative or not a number, or a coordinate that is not a number or lies outside -90 to 90 (latitude) or -180 to 180 (longitude);
 - an ACS line of summary level 860 whose `GEO_ID` is not `860Z200US` and five digits, or with the wrong number of fields;
 - a ZCTA repeated in one ACS file, or a B01003 with no ZCTA line at all;
+- an ACS table that tabulates fewer than four in five of B01003's ZCTAs, or one holding a ZCTA that B01003 does not;
 - an estimate or a margin of error that is not a number (a whole number, in every table but B01002), or that is negative and not one of the six sentinels;
 - an ACS ZCTA that `zcta_2020`, as built in the same run, does not hold.
 
