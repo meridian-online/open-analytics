@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "resources": {
+    "postcodes_gb": {
+      "postcode": {
+        "label": "geography.address.postal_code",
+        "why": "A UK postcode with its space, such as 'SW1A 1AA': the key. Inferred it is already a postal code, at a confidence of 0.5; nominated so the label does not move with the sample."
+      },
+      "postcode_compact": {
+        "label": "geography.address.postal_code",
+        "why": "The same postcode with no space, such as 'SW1A1AA', nominated with postcode."
+      },
+      "outcode": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The outward half of a postcode, such as 'SW1A': a code for a postcode district, not a whole postal code. Inferred it is already this label, at a confidence of 0.36; nominated so it holds as the sample moves."
+      },
+      "user_type": {
+        "label": "representation.text.word",
+        "why": "One of two words, 'small' or 'large'. Inferred it is already a word, at a confidence of 0.6, with a top-level domain as the runner-up."
+      },
+      "easting": {
+        "label": "representation.numeric.integer_number",
+        "why": "A British National Grid easting in metres, a whole number of up to six digits. Inferred it is already an integer, at a confidence of 0.6, with a row counter as the runner-up."
+      },
+      "northing": {
+        "label": "representation.numeric.integer_number",
+        "why": "A British National Grid northing in metres, a whole number of up to seven digits, nominated with easting."
+      },
+      "grid_quality": {
+        "label": "representation.numeric.integer_number",
+        "why": "ONS's grade of a position, a whole number from 1 to 9, stored as an integer. On the full table finetype gives it a label whose values are text, which the integer column cannot carry, so the label is nominated."
+      },
+      "latitude": {
+        "label": "geography.coordinate.latitude",
+        "why": "Latitude in decimal degrees. Inferred it is already latitude; nominated so the label does not move with the sample."
+      },
+      "longitude": {
+        "label": "geography.coordinate.longitude",
+        "why": "Longitude in decimal degrees. Inferred it is already longitude, at a confidence of 0.7; nominated so the label does not move with the sample."
+      },
+      "country_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's nine-character GSS code for a country, such as 'E92000001'. It is not an ISO 3166 country code, which is what finetype's country_code label means and what it infers from the column's name, though no value passes that label's check."
+      },
+      "country": {
+        "label": "geography.location.country",
+        "why": "One of three country names: England, Scotland, Wales. Inferred it is already a country; nominated so the label does not move with the sample."
+      },
+      "region_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's nine-character GSS code for an English region, such as 'E12000007'. Inferred it is already this label; nominated with the other GSS code columns."
+      },
+      "region": {
+        "label": "geography.location.region",
+        "why": "The name of an English region, such as 'South West'. Inferred it is already a region; nominated so the label does not move with the sample."
+      },
+      "local_authority_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's nine-character GSS code for a local authority district, such as 'E09000033'. Inferred, finetype reads it as an Australian bank branch number, which no value is."
+      },
+      "local_authority": {
+        "label": "geography.location.region",
+        "why": "The name of a local authority district, such as 'Westminster' or 'City of Edinburgh': an administrative division of a country, labelled as other tables label the names of divisions. Inferred, finetype reads the names as cities."
+      },
+      "ward_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's nine-character GSS code for an electoral ward, such as 'E05013806'. Inferred it is already this label, with a securities identifier as the runner-up; nominated so it holds as the sample moves."
+      },
+      "constituency_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's nine-character GSS code for a Westminster constituency, such as 'E14001172', nominated with ward_code."
+      },
+      "oa21_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's nine-character GSS code for a census Output Area, such as 'E00023938', nominated with ward_code."
+      },
+      "lsoa21_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's nine-character GSS code for a Lower layer Super Output Area or Scottish Data Zone, such as 'E01004736', nominated with ward_code."
+      },
+      "msoa21_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's nine-character GSS code for a Middle layer Super Output Area or Scottish Intermediate Zone, such as 'E02000977'. Inferred, finetype reads it as an Australian bank branch number, which no value is."
+      },
+      "rural_urban_2021": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "A short class code, such as 'UN1' in England and Wales or '3' in Scotland: an identifier for a class, not a word or a number. Inferred, finetype reads it as a word at a confidence of 0.47, with a number as the runner-up."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The directory's release, such as 'November 2026': an identifier for the snapshot, stored as text and labelled as every other table's release is. Inferred, finetype labels it a month and year and the descriptor would type the column as a date."
+      }
+    }
+  }
+}

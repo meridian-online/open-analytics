@@ -100,15 +100,15 @@
     "latitude": {
       "description": "Latitude of Census's internal point for the ZCTA (INTPTLAT), in decimal degrees, north positive. The internal point lies inside the area, at or near its centre.",
       "constraints": {
-        "minimum": -90,
-        "maximum": 90
+        "minimum": -90.0,
+        "maximum": 90.0
       }
     },
     "longitude": {
       "description": "Longitude of Census's internal point for the ZCTA (INTPTLONG), in decimal degrees, east positive, so every state's is negative and Guam's and the Northern Mariana Islands' are positive.",
       "constraints": {
-        "minimum": -180,
-        "maximum": 180
+        "minimum": -180.0,
+        "maximum": 180.0
       }
     },
     "release": {

@@ -1,0 +1,395 @@
+# The ons/postcodes_gb Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# Fixtures, in testdata/ (see testdata/README.md): onspd.zip stands in for ONS's ZIP and
+# holds four members under ONS's names, the national file cut to 281 rows and the three
+# name lookups, so the pass cases run both extract steps themselves. onspd.csv is the
+# same national file on its own: a test that breaks it gives extract_postcodes that
+# fixture, and extract_names still runs on the ZIP.
+#
+# Expected in the fixture: 266 rows of England (192), Scotland (37) and Wales (37), and
+# 15 rows that must never reach the table: 6 starting BT under Northern Ireland's country
+# code, 6 starting GY or JE under the Channel Islands', 3 starting IM under the Isle of
+# Man's. Those 15 are invented for the fixture; none is a row of ONS's file.
+#
+# The three guards. Guard 1 (prefix and country code pick out the same rows) and guard 3
+# (an unknown country code) are refusals of models/load.sql, each reached below by
+# rewriting one row. Guard 2 (the built table holds no excluded row) cannot be reached
+# through the source, because guards 1 and 3 refuse every such file first, so its test
+# stands a Parquet holding a BT row in for the export step's output and shows
+# check_no_excluded_rows refuses it.
+#
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/lake_descriptors.json, the open lake's descriptors, and
+# testdata/published/, a placeholder for this table, which the lake does not hold yet.
+# finetype infers a descriptor from the rows it reads, and on the fixture's rows it can
+# label a column differently from the full table, so the first pass case runs `describe`
+# for real and fixtures the stamp's two outputs with testdata/described.json (the
+# descriptor `describe` wrote on a full run), which Frictionless, the licence checks and
+# label agreement then read. The last pass case fixtures `describe` instead, so the stamp
+# runs for real.
+
+- name: the fixture builds the table without Northern Ireland, the Channel Islands or the Isle of Man
+  risk: a postcode outside ONS's open licence publishes, or a Great Britain postcode publishes with its position, dates, areas or names wrong
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.postcodes_gb.datapackage.json: testdata/published/ons.postcodes_gb.datapackage.json
+    build/datapackage.json: testdata/described.json
+    build/postcodes_gb.parquet: testdata/described.json
+    fetch_onspd: testdata/onspd.zip
+  checks:
+    # The source the load read does hold rows of each excluded area, so the checks
+    # below show a filter at work and not an empty input.
+    - >-
+      SELECT * FROM (
+        SELECT count(*) FILTER (WHERE pcds LIKE 'BT%') AS bt,
+               count(*) FILTER (WHERE pcds LIKE 'GY%') AS gy,
+               count(*) FILTER (WHERE pcds LIKE 'JE%') AS je,
+               count(*) FILTER (WHERE pcds LIKE 'IM%') AS im,
+               count(*) AS n
+        FROM read_csv('build/onspd/national/Data/ONSPD_NOV_2026_UK.csv', header = true, all_varchar = true))
+      WHERE bt <> 6 OR gy <> 3 OR je <> 3 OR im <> 3 OR n <> 281
+    # None of them is in the table, by any form of the postcode or by country.
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE regexp_matches(postcode, '^(BT|GY|JE|IM)') OR regexp_matches(postcode_compact, '^(BT|GY|JE|IM)')
+         OR regexp_matches(outcode, '^(BT|GY|JE|IM)')
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE country_code NOT IN ('E92000001', 'S92000003', 'W92000004') OR country_code IS NULL
+         OR country NOT IN ('England', 'Scotland', 'Wales') OR country IS NULL
+    # No code or name of an excluded area in any column: the fixture's BT rows carry
+    # N-prefixed codes, and its local authority lookup an N-prefixed district.
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE regexp_matches(concat_ws('|', region_code, local_authority_code, ward_code, constituency_code,
+                                     oa21_code, lsoa21_code, msoa21_code), '(^|\|)[NLM]')
+         OR local_authority LIKE 'Invented%'
+    # The same holds of the Parquet the export wrote.
+    - >-
+      SELECT postcode FROM read_parquet('build/stage/postcodes_gb.parquet')
+      WHERE regexp_matches(postcode, '^(BT|GY|JE|IM)')
+         OR country_code NOT IN ('E92000001', 'S92000003', 'W92000004')
+    - SELECT * FROM (SELECT count(*) AS n FROM read_parquet('build/stage/postcodes_gb.parquet')) WHERE n <> 266
+    # Row counts by country: all, live, large users, with no position, with a region.
+    - >-
+      SELECT country_code, country, count(*) AS n, count(*) FILTER (WHERE live) AS live,
+             count(*) FILTER (WHERE user_type = 'large') AS large,
+             count(*) FILTER (WHERE grid_quality = 9) AS unplaced, count(region) AS with_region
+      FROM postcodes_gb_out GROUP BY ALL
+      EXCEPT
+      SELECT * FROM (VALUES ('E92000001', 'England', 192, 77, 95, 6, 186),
+                            ('S92000003', 'Scotland', 37, 19, 13, 4, 0),
+                            ('W92000004', 'Wales', 37, 16, 14, 4, 0))
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT postcode) AS k FROM postcodes_gb_out) WHERE n <> 266 OR k <> 266
+    # The columns, in order, and their types.
+    - >-
+      SELECT * FROM (
+        SELECT list(column_name ORDER BY ordinal_position) AS cols
+        FROM information_schema.columns WHERE table_name = 'postcodes_gb_out')
+      WHERE cols IS DISTINCT FROM ['postcode', 'postcode_compact', 'outcode', 'live', 'date_introduced',
+        'date_terminated', 'user_type', 'easting', 'northing', 'grid_quality', 'latitude', 'longitude',
+        'country_code', 'country', 'region_code', 'region', 'local_authority_code', 'local_authority',
+        'ward_code', 'constituency_code', 'oa21_code', 'lsoa21_code', 'msoa21_code', 'rural_urban_2021',
+        'release']
+    - >-
+      SELECT column_name, data_type FROM information_schema.columns
+      WHERE table_name = 'postcodes_gb_out'
+        AND data_type <> CASE column_name WHEN 'live' THEN 'BOOLEAN'
+                                          WHEN 'easting' THEN 'INTEGER'
+                                          WHEN 'northing' THEN 'INTEGER'
+                                          WHEN 'grid_quality' THEN 'INTEGER'
+                                          WHEN 'latitude' THEN 'DOUBLE'
+                                          WHEN 'longitude' THEN 'DOUBLE'
+                                          ELSE 'VARCHAR' END
+    # The three forms of the postcode agree, and the release is on every row.
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE postcode_compact IS DISTINCT FROM replace(postcode, ' ', '')
+         OR outcode IS DISTINCT FROM split_part(postcode, ' ', 1)
+    - SELECT DISTINCT release FROM postcodes_gb_out WHERE release IS DISTINCT FROM 'November 2026'
+    # live is the absence of a termination date; dates are YYYY-MM.
+    - SELECT postcode FROM postcodes_gb_out WHERE live IS DISTINCT FROM (date_terminated IS NULL)
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE NOT regexp_full_match(date_introduced, '[0-9]{4}-(0[1-9]|1[0-2])')
+         OR NOT regexp_full_match(date_terminated, '[0-9]{4}-(0[1-9]|1[0-2])')
+    # A postcode with no position (grid quality 9) has NULL in all four position columns
+    # and in every area column; ONS's 99.999999 and 0.000000 are not carried.
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE grid_quality = 9
+        AND (easting IS NOT NULL OR northing IS NOT NULL OR latitude IS NOT NULL OR longitude IS NOT NULL
+             OR region_code IS NOT NULL OR region IS NOT NULL OR local_authority_code IS NOT NULL
+             OR local_authority IS NOT NULL OR ward_code IS NOT NULL OR constituency_code IS NOT NULL
+             OR oa21_code IS NOT NULL OR lsoa21_code IS NOT NULL OR msoa21_code IS NOT NULL
+             OR rural_urban_2021 IS NOT NULL)
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE grid_quality <> 9
+        AND (easting IS NULL OR northing IS NULL OR latitude IS NULL OR longitude IS NULL
+             OR local_authority_code IS NULL OR local_authority IS NULL OR ward_code IS NULL
+             OR constituency_code IS NULL OR oa21_code IS NULL OR lsoa21_code IS NULL
+             OR msoa21_code IS NULL OR rural_urban_2021 IS NULL
+             OR latitude NOT BETWEEN 49 AND 61.5 OR longitude NOT BETWEEN -9.5 AND 2.5)
+    - SELECT * FROM (SELECT count(*) AS n FROM postcodes_gb_out WHERE grid_quality = 9) WHERE n <> 14
+    # Every grid quality ONS uses is in the fixture.
+    - >-
+      SELECT * FROM (SELECT list(DISTINCT grid_quality ORDER BY grid_quality) AS q FROM postcodes_gb_out)
+      WHERE q IS DISTINCT FROM [1, 2, 3, 4, 5, 6, 8, 9]
+    # ONS's pseudo codes are NULL: a region is England's or nothing, and no code column
+    # holds a letter and eight nines.
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE (region_code IS NOT NULL) IS DISTINCT FROM (country_code = 'E92000001' AND grid_quality <> 9)
+         OR (region IS NULL) IS DISTINCT FROM (region_code IS NULL)
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE regexp_matches(concat_ws('|', region_code, local_authority_code, ward_code, constituency_code,
+                                     oa21_code, lsoa21_code, msoa21_code, rural_urban_2021), '9{8}|ZZZ9')
+    # Each area code belongs to its row's country.
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE grid_quality <> 9
+        AND (left(local_authority_code, 1) <> left(country_code, 1) OR left(ward_code, 1) <> left(country_code, 1)
+             OR left(constituency_code, 1) <> left(country_code, 1) OR left(oa21_code, 1) <> left(country_code, 1)
+             OR left(lsoa21_code, 1) <> left(country_code, 1) OR left(msoa21_code, 1) <> left(country_code, 1))
+    # Rural-urban classes: Scotland's six numbers, England's and Wales's six codes.
+    - >-
+      SELECT postcode FROM postcodes_gb_out
+      WHERE rural_urban_2021 IS NOT NULL
+        AND (country_code = 'S92000003') IS DISTINCT FROM regexp_full_match(rural_urban_2021, '[1-6]')
+    - SELECT * FROM (SELECT count(DISTINCT rural_urban_2021) AS n FROM postcodes_gb_out) WHERE n <> 12
+    - SELECT * FROM (SELECT count(DISTINCT region) AS n FROM postcodes_gb_out) WHERE n <> 9
+    # The rows the checks below name must exist.
+    - >-
+      SELECT * FROM (VALUES ('SW1A 1AA'), ('GIR 0AA'), ('B1 1AA'), ('EH1 1YZ'), ('CF10 1EP'), ('NPT 0AD'),
+        ('ZE2 9AA'), ('TR21 0AA'), ('LL77 7TW')) v(postcode)
+      WHERE postcode NOT IN (SELECT postcode FROM postcodes_gb_out)
+    # A live large user in England, every column.
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'SW1A 1AA'
+        AND (postcode_compact IS DISTINCT FROM 'SW1A1AA' OR outcode IS DISTINCT FROM 'SW1A' OR live IS NOT true
+             OR date_introduced IS DISTINCT FROM '1980-01' OR date_terminated IS NOT NULL
+             OR user_type IS DISTINCT FROM 'large' OR easting IS DISTINCT FROM 529090
+             OR northing IS DISTINCT FROM 179645 OR grid_quality IS DISTINCT FROM 1
+             OR latitude IS DISTINCT FROM 51.50101 OR longitude IS DISTINCT FROM -0.141563
+             OR country_code IS DISTINCT FROM 'E92000001' OR country IS DISTINCT FROM 'England'
+             OR region_code IS DISTINCT FROM 'E12000007' OR region IS DISTINCT FROM 'London'
+             OR local_authority_code IS DISTINCT FROM 'E09000033' OR local_authority IS DISTINCT FROM 'Westminster'
+             OR ward_code IS DISTINCT FROM 'E05013806' OR constituency_code IS DISTINCT FROM 'E14001172'
+             OR oa21_code IS DISTINCT FROM 'E00023938' OR lsoa21_code IS DISTINCT FROM 'E01004736'
+             OR msoa21_code IS DISTINCT FROM 'E02000977' OR rural_urban_2021 IS DISTINCT FROM 'UN1')
+    # GIR 0AA, the old Girobank postcode: kept, as England's, with no position or area.
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'GIR 0AA'
+        AND (postcode_compact IS DISTINCT FROM 'GIR0AA' OR outcode IS DISTINCT FROM 'GIR' OR live IS NOT true
+             OR date_introduced IS DISTINCT FROM '2000-11' OR user_type IS DISTINCT FROM 'large'
+             OR grid_quality IS DISTINCT FROM 9 OR latitude IS NOT NULL OR longitude IS NOT NULL
+             OR country IS DISTINCT FROM 'England' OR region IS NOT NULL OR local_authority_code IS NOT NULL)
+    # A terminated postcode keeps its row, its termination month and its last position.
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'B1 1AA'
+        AND (live IS NOT false OR date_introduced IS DISTINCT FROM '1990-02'
+             OR date_terminated IS DISTINCT FROM '2010-08' OR outcode IS DISTINCT FROM 'B1'
+             OR postcode_compact IS DISTINCT FROM 'B11AA' OR local_authority IS DISTINCT FROM 'Birmingham'
+             OR region IS DISTINCT FROM 'West Midlands')
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'NPT 0AD'
+        AND (live IS NOT false OR date_terminated IS DISTINCT FROM '1984-12' OR outcode IS DISTINCT FROM 'NPT'
+             OR grid_quality IS DISTINCT FROM 8 OR easting IS DISTINCT FROM 331400
+             OR country IS DISTINCT FROM 'Wales' OR local_authority IS DISTINCT FROM 'Newport')
+    # Scotland and Wales: the pseudo region is NULL, the names are ONS's English ones.
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'EH1 1YZ'
+        AND (country IS DISTINCT FROM 'Scotland' OR region_code IS NOT NULL OR region IS NOT NULL
+             OR local_authority_code IS DISTINCT FROM 'S12000036'
+             OR local_authority IS DISTINCT FROM 'City of Edinburgh' OR rural_urban_2021 IS DISTINCT FROM '1'
+             OR lsoa21_code IS DISTINCT FROM 'S01014710' OR user_type IS DISTINCT FROM 'large')
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'CF10 1EP'
+        AND (country IS DISTINCT FROM 'Wales' OR region_code IS NOT NULL
+             OR local_authority IS DISTINCT FROM 'Cardiff' OR user_type IS DISTINCT FROM 'small'
+             OR constituency_code IS DISTINCT FROM 'W07000091' OR northing IS DISTINCT FROM 175860)
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'LL77 7TW'
+        AND (local_authority IS DISTINCT FROM 'Isle of Anglesey' OR rural_urban_2021 IS DISTINCT FROM 'RSF1')
+    # Northings: ONS's zero-padded text is a whole number, below 100,000 and above 999,999.
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'TR21 0AA'
+        AND (northing IS DISTINCT FROM 30311 OR easting IS DISTINCT FROM 147071
+             OR local_authority IS DISTINCT FROM 'Cornwall' OR region IS DISTINCT FROM 'South West')
+    - >-
+      SELECT * FROM postcodes_gb_out WHERE postcode = 'ZE2 9AA'
+        AND (northing IS DISTINCT FROM 1162174 OR latitude IS DISTINCT FROM 60.340022
+             OR local_authority IS DISTINCT FROM 'Shetland Islands' OR rural_urban_2021 IS DISTINCT FROM '6')
+
+# ── Guard 1: prefix and country code must pick out the same rows ─────────────────
+- name: a BT postcode under England's country code is refused
+  risk: ONS's file labels a Northern Ireland postcode with another country, the country filter keeps it, and a row outside the open licence publishes
+  fixtures: &broken_national
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.postcodes_gb.datapackage.json: testdata/published/ons.postcodes_gb.datapackage.json
+    fetch_onspd: testdata/onspd.zip
+    extract_postcodes: testdata/onspd.csv
+  break:
+    extract_postcodes: UPDATE fixture SET ctry26cd = 'E92000001' WHERE pcds = 'BT98 9ZA'
+  expect:
+    fails_with: "postcode starting BT whose country code is not Northern Ireland's (N92000002): BT98 9ZA"
+
+- name: a Northern Ireland row whose postcode does not start BT is refused
+  risk: Northern Ireland rows appear under a prefix a BT filter would miss, and nobody is told the file's two markers disagree
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET ctry26cd = 'N92000002' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "Northern Ireland row (N92000002) whose postcode does not start BT: SW1A 1AA"
+
+- name: a GY postcode under England's country code is refused
+  risk: a Channel Islands postcode, whose terms ONS does not state, publishes as an English one
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET ctry26cd = 'E92000001' WHERE pcds = 'GY98 9ZA'
+  expect:
+    fails_with: "postcode starting GY or JE whose country code is not the Channel Islands' (L93000001): GY98 9ZA"
+
+- name: an Isle of Man row whose postcode does not start IM is refused
+  risk: the Crown Dependencies' rows appear under another prefix and the file's two markers disagree unseen
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET ctry26cd = 'M83000003' WHERE pcds = 'M1 1AA'
+  expect:
+    fails_with: "Isle of Man row (M83000003) whose postcode does not start IM: M1 1AA"
+
+- name: a row whose seven-character postcode differs from its postcode is refused
+  risk: a row carries one postcode in pcds and another, perhaps a BT one, in pcd7, and the prefix test reads only one of them
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET pcd7 = 'BT989ZA' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "postcode whose pcd7, pcd8 and pcds forms disagree: SW1A 1AA"
+
+# ── Guard 3: an unknown country code ─────────────────────────────────────────────
+- name: an unknown country code is refused
+  risk: ONS adds or recodes a country and its rows pass through, or drop out, without anyone deciding whether the licence covers them
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET ctry26cd = 'X92000009' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "unknown country code: X92000009 on SW1A 1AA"
+
+- name: a row with no country code is refused
+  risk: rows with a blank country are silently dropped by the country filter, or kept by a prefix filter, with their licence unknown
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET ctry26cd = NULL WHERE pcds = 'BT98 9ZD'
+  expect:
+    fails_with: "unknown country code: blank on BT98 9ZD"
+
+# ── Guard 2: the built table ─────────────────────────────────────────────────────
+- name: an exported table holding a BT postcode is refused
+  risk: a change to the load lets an excluded row into the table and nothing after the load looks
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.postcodes_gb.datapackage.json: testdata/published/ons.postcodes_gb.datapackage.json
+    fetch_onspd: testdata/onspd.zip
+    build/stage/postcodes_gb.parquet: testdata/staged_with_bt_row.parquet
+  expect:
+    fails_with: "check 'check_no_excluded_rows' failed"
+
+# ── The load's other refusals ────────────────────────────────────────────────────
+- name: a release that renames a column is refused
+  risk: ONS moves a geography to a new vintage (lad26cd to lad27cd) and the table publishes the old column's absence as NULLs, or a different boundary set under the old name
+  fixtures: *broken_national
+  break:
+    extract_postcodes: ALTER TABLE fixture RENAME COLUMN lad26cd TO lad27cd
+  expect:
+    fails_with: "a source column is missing, so this release needs its columns mapped by a person: national file lad26cd"
+
+- name: a postcode of an unexpected shape is refused
+  risk: a lower-case or malformed postcode publishes as a key nothing joins to, or slips past a prefix test written for upper case
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET pcds = 'sw1a 1aa', pcd7 = 'sw1a1aa', pcd8 = 'sw1a 1aa' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "postcode of an unexpected shape: sw1a 1aa"
+
+- name: a repeated postcode is refused
+  risk: the key repeats and a join on postcode doubles rows
+  fixtures: *broken_national
+  break:
+    extract_postcodes: INSERT INTO fixture SELECT * FROM fixture WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "the national file repeats a postcode"
+
+- name: a malformed date of introduction is refused
+  risk: a date in another form publishes as a month that never existed
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET dointr = '198013' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "date of introduction is not YYYYMM on SW1A 1AA: 198013"
+
+- name: an unknown user type is refused
+  risk: ONS adds a user type and its postcodes publish as small or large users by default
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET usrtypind = '2' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "user type is not 0 or 1 on SW1A 1AA: 2"
+
+- name: an unknown grid quality is refused
+  risk: ONS adds a positional quality grade and its positions publish under a grade the descriptor does not explain
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET gridind = '7' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "grid quality is not one ONS uses (1 to 6, 8, 9) on SW1A 1AA: 7"
+
+- name: a position on a postcode graded as having none is refused
+  risk: ONS changes how it marks a missing position and real or placeholder coordinates publish under the wrong grade
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET gridind = '9' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "postcode with grid quality 9 (no position) that carries a position: SW1A 1AA"
+
+- name: a placeholder position on a postcode graded as having one is refused
+  risk: ONS's 99.999999 placeholder publishes as a latitude
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET lat = '99.999999' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "position outside Great Britain's range on SW1A 1AA"
+
+- name: a local authority code with no name is refused
+  risk: the lookup in the ZIP is of an older vintage than the column, and postcodes publish under a district with no name
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET lad26cd = 'E06009999' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "local authority code with no name in ONS's local authority lookup: E06009999 on SW1A 1AA"
+
+- name: a Northern Ireland district code on a Great Britain row is refused
+  risk: a Great Britain row placed in a Northern Ireland district publishes with a name joined from the Northern Ireland part of the lookup
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET lad26cd = 'N09000099' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "local authority code with no name in ONS's local authority lookup: N09000099 on SW1A 1AA"
+
+- name: a region code with no name is refused
+  risk: ONS recodes a region and postcodes publish under a region with no name
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET rgn26cd = 'E12000099' WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "region code with no name in ONS's region lookup: E12000099 on SW1A 1AA"
+
+# ── Before the publish ───────────────────────────────────────────────────────────
+- name: a build carrying the full table's descriptor passes the check before publish
+  risk: a table whose descriptor is sound is refused by its own stamp, Frictionless, licence or label-agreement steps, or those checks are never run
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/ons.postcodes_gb.datapackage.json: testdata/published/ons.postcodes_gb.datapackage.json
+    describe: testdata/described.json
+    fetch_onspd: testdata/onspd.zip

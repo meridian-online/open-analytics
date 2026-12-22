@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "resources": {
+    "seifa_poa_2021": {
+      "poa_code": {
+        "label": "geography.address.postal_code",
+        "why": "The four-digit Postal Area code, such as 2000 or 0800: the key a postcode column joins on, with an Australian postcode's shape. Nominated so the label does not move with the sample, and so it agrees with abs/poa_2021's poa_code."
+      },
+      "usual_resident_population": {
+        "label": "representation.numeric.integer_number",
+        "why": "A count of people. Inferred it is already an integer; nominated so the label does not move with the sample."
+      },
+      "state": {
+        "label": "geography.location.state_code",
+        "why": "ABS's abbreviation for a state or territory (NSW, VIC, ACT, OT), or Cross Border where ABS ranks the area in no one state. Inferred, finetype labels it a region, the label of a region's name; it is abs/poa_2021's state with one more value, so it carries the same label."
+      },
+      "crosses_state_border": {
+        "label": "representation.boolean.terms",
+        "why": "True, false or NULL. Inferred it is already a boolean; nominated so the label does not move with the sample."
+      },
+      "caution": {
+        "label": "representation.boolean.terms",
+        "why": "True, false or NULL. Inferred it is already a boolean; nominated so the label does not move with the sample."
+      },
+      "irsd_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The IRSD score, a decimal number near 1,000. Nominated so the label does not move with the sample."
+      },
+      "irsd_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSD rank, a whole number from 1. Inferred it is already an integer; nominated because four-digit ranks can read as years or codes on another sample."
+      },
+      "irsd_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSD decile, a whole number from 1 to 10. Nominated so a column of ten small values does not read as a category or a rating on another sample."
+      },
+      "irsd_percentile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSD percentile, a whole number from 1 to 100: a position, not a share, so not a percentage. Nominated so the label does not move with the sample."
+      },
+      "irsd_state_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSD rank within the state, a whole number from 1. Nominated so the label does not move with the sample."
+      },
+      "irsd_state_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSD decile within the state, a whole number from 1 to 10. Nominated so the label does not move with the sample."
+      },
+      "irsd_state_percentile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSD percentile within the state, a whole number from 1 to 100: a position, not a share. Nominated so the label does not move with the sample."
+      },
+      "irsd_min_sa1_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The lowest IRSD score among the area's SA1s, a decimal number. Nominated so the label does not move with the sample."
+      },
+      "irsd_max_sa1_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The highest IRSD score among the area's SA1s, a decimal number. Nominated so the label does not move with the sample."
+      },
+      "irsd_population_share_unscored": {
+        "label": "representation.numeric.decimal_number",
+        "why": "A fraction from 0 to 1, stored as ABS stores it, not a percentage out of 100. Nominated so the label does not move with the sample."
+      },
+      "irsad_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The IRSAD score, a decimal number near 1,000. Nominated so the label does not move with the sample."
+      },
+      "irsad_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSAD rank, a whole number from 1. Inferred it is already an integer; nominated because four-digit ranks can read as years or codes on another sample."
+      },
+      "irsad_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSAD decile, a whole number from 1 to 10. Nominated so a column of ten small values does not read as a category or a rating on another sample."
+      },
+      "irsad_percentile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSAD percentile, a whole number from 1 to 100: a position, not a share, so not a percentage. Nominated so the label does not move with the sample."
+      },
+      "irsad_state_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSAD rank within the state, a whole number from 1. Nominated so the label does not move with the sample."
+      },
+      "irsad_state_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSAD decile within the state, a whole number from 1 to 10. Nominated so the label does not move with the sample."
+      },
+      "irsad_state_percentile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IRSAD percentile within the state, a whole number from 1 to 100: a position, not a share. Nominated so the label does not move with the sample."
+      },
+      "irsad_min_sa1_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The lowest IRSAD score among the area's SA1s, a decimal number. Nominated so the label does not move with the sample."
+      },
+      "irsad_max_sa1_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The highest IRSAD score among the area's SA1s, a decimal number. Nominated so the label does not move with the sample."
+      },
+      "irsad_population_share_unscored": {
+        "label": "representation.numeric.decimal_number",
+        "why": "A fraction from 0 to 1, stored as ABS stores it, not a percentage out of 100. Nominated so the label does not move with the sample."
+      },
+      "ier_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The IER score, a decimal number near 1,000. Nominated so the label does not move with the sample."
+      },
+      "ier_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IER rank, a whole number from 1. Inferred it is already an integer; nominated because four-digit ranks can read as years or codes on another sample."
+      },
+      "ier_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IER decile, a whole number from 1 to 10. Nominated so a column of ten small values does not read as a category or a rating on another sample."
+      },
+      "ier_percentile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IER percentile, a whole number from 1 to 100: a position, not a share, so not a percentage. Nominated so the label does not move with the sample."
+      },
+      "ier_state_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IER rank within the state, a whole number from 1. Nominated so the label does not move with the sample."
+      },
+      "ier_state_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IER decile within the state, a whole number from 1 to 10. Nominated so the label does not move with the sample."
+      },
+      "ier_state_percentile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IER percentile within the state, a whole number from 1 to 100: a position, not a share. Nominated so the label does not move with the sample."
+      },
+      "ier_min_sa1_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The lowest IER score among the area's SA1s, a decimal number. Nominated so the label does not move with the sample."
+      },
+      "ier_max_sa1_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The highest IER score among the area's SA1s, a decimal number. Nominated so the label does not move with the sample."
+      },
+      "ier_population_share_unscored": {
+        "label": "representation.numeric.decimal_number",
+        "why": "A fraction from 0 to 1, stored as ABS stores it, not a percentage out of 100. Nominated so the label does not move with the sample."
+      },
+      "ieo_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The IEO score, a decimal number near 1,000. Nominated so the label does not move with the sample."
+      },
+      "ieo_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IEO rank, a whole number from 1. Inferred it is already an integer; nominated because four-digit ranks can read as years or codes on another sample."
+      },
+      "ieo_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IEO decile, a whole number from 1 to 10. Nominated so a column of ten small values does not read as a category or a rating on another sample."
+      },
+      "ieo_percentile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IEO percentile, a whole number from 1 to 100: a position, not a share, so not a percentage. Nominated so the label does not move with the sample."
+      },
+      "ieo_state_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IEO rank within the state, a whole number from 1. Nominated so the label does not move with the sample."
+      },
+      "ieo_state_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IEO decile within the state, a whole number from 1 to 10. Nominated so the label does not move with the sample."
+      },
+      "ieo_state_percentile": {
+        "label": "representation.numeric.integer_number",
+        "why": "The IEO percentile within the state, a whole number from 1 to 100: a position, not a share. Nominated so the label does not move with the sample."
+      },
+      "ieo_min_sa1_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The lowest IEO score among the area's SA1s, a decimal number. Nominated so the label does not move with the sample."
+      },
+      "ieo_max_sa1_score": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The highest IEO score among the area's SA1s, a decimal number. Nominated so the label does not move with the sample."
+      },
+      "ieo_population_share_unscored": {
+        "label": "representation.numeric.decimal_number",
+        "why": "A fraction from 0 to 1, stored as ABS stores it, not a percentage out of 100. Nominated so the label does not move with the sample."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The SEIFA release, SEIFA 2021, stored as text as every table's release is here. Inferred, finetype reads the year in it as a date; the value names a release, not a point in time."
+      }
+    }
+  }
+}
