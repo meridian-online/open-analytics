@@ -104,7 +104,11 @@ What those steps do, in phases:
    (`name_key`, and `form_key` for the tie-break) with one comment per rule: a leading
    THE is dropped (GLEIF writes THE BOEING COMPANY where EDGAR writes BOEING CO), as are
    EDGAR's `/DE/`-style tags, every trailing legal form of a stack (CO LTD), and 株式会社;
-   accents and full-width letters fold; LP and LLC are kept, because a same-named LP or
+   accents and full-width letters fold; a name with words in another script has no key,
+   unless they are a Chinese translation after the Latin legal form (AMTD Digital Inc.
+   尚乘數字科技集團), a Korean legal form, or a Korean company's name before its Latin spelling
+   in brackets, since otherwise the Latin letters left are not the name (a Korean fund with
+   ESG in its name is not ESG INC.); LP and LLC are kept, because a same-named LP or
    LLC is usually a different entity from the listed corporation. A tie between GLEIF
    entities sharing a name key goes first to the one with the same legal form, so WD 40
    CO takes WD-40 Company over WD-40 COMPANY LIMITED, then to the better registration,
@@ -113,6 +117,9 @@ What those steps do, in phases:
    edges they changed, 100 moved to another confirmed LEI (THE MOSAIC COMPANY in place of
    an entity named Mosaic), 113 fell to candidate, most with an LLC or LP on one side and
    a corporation on the other, 8 became ambiguous and 7 left the crosswalk.
+   Those figures are from before the rule on words in another script. On inputs of the
+   same month, that rule took 5 published confirmed links from filers with a ticker and
+   gave them 3 others; over all filers it took 70 and gave 35.
    `scripts/measure_precision.sql` holds the matcher to GLEIF's own SEC registrations on
    the filers they name: 98% of exact-name confirmations and 20% of fuzzy candidates are
    the registered LEI. The crosswalk replaces those filers' name matches with the

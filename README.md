@@ -322,6 +322,8 @@ whether and when we can ship it.
 Found a data error? **[Report it](../../issues/new?template=data-error.yml)** —
 corrections are published in place.
 
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to send a fix, and what a source's licence has to allow.
+
 ## What's coming here
 
 - Per-dataset build recipes: the pipeline that turns each official source
