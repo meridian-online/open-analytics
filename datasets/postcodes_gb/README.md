@@ -8,7 +8,7 @@ Every postcode of England, Scotland and Wales in the Office for National Statist
 | `build/datapackage.json` | **Descriptor**: what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, licence notice |
 | `../registry.json` (this dataset's entry) | **Address**: how it's found | stable `uid`, `ons/postcodes_gb`, catalogue pointer |
 
-The table has not been published. A run with no credential builds and checks it and writes a local lake under `build/lake/`.
+A run with no credential builds and checks the table and writes a local lake under `build/lake/`.
 
 ## The Protocol
 

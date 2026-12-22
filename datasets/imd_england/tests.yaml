@@ -10,8 +10,8 @@
 # on the Income rank, and two whose IDACI score is 1.
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
-# network: testdata/published/, a placeholder for this table, which the lake does not
-# hold yet, and a bundle of the lake's descriptors. finetype infers a descriptor from the
+# network: testdata/published/, the lake's copy of this table's
+# descriptor, and a bundle of the lake's descriptors. finetype infers a descriptor from the
 # rows it reads, and on the fixture's few rows it can label a column differently from the
 # full table. So the first pass case runs `describe` and the stamp for real on the
 # fixture's rows against testdata/lake_descriptors_none.json, a lake holding no other
