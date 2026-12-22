@@ -191,11 +191,11 @@
       SELECT * FROM (VALUES ('KB Financial Group Inc.', 'K & B FINANCIAL GROUP, INC.'), ('GAP INC', 'G.A.P.'),
         ('CTS CORP', 'C.T.S.')) v(a, b)
       WHERE name_key(a) = name_key(b)
-    # Accents and compatibility forms fold; a translation beside the name is dropped; the
-    # Japanese legal form is a legal form.
+    # Accents and compatibility forms fold; the Japanese legal form is a
+    # legal form.
     - >-
       SELECT * FROM (VALUES ('Awale Resources Ltd', 'Awalé Resources Limited'),
-        ('AMTD Digital Inc.', 'AMTD Digital Inc. 尚乘數字科技集團'), ('KDDI CORP', 'KDDI株式会社'),
+        ('KDDI CORP', 'KDDI株式会社'),
         ('IHI Corporation/ADR', '株式会社ＩＨＩ'), ('IQ2 Development GmbH', 'IQ² Development GmbH')) v(a, b)
       WHERE name_key(a) IS DISTINCT FROM name_key(b)
     # The Latin letters NFKD leaves alone are spelt as ASCII, not read as another script.
@@ -208,6 +208,24 @@
     - >-
       SELECT * FROM (VALUES ('BPエナジージャパン株式会社'), ('株式会社ＩＨＩインフラスクエア')) v(name)
       WHERE name_key(name) <> ''
+    # A name whose words in another script are not a translation has no key: what is left
+    # in Latin letters is not the name. A Korean fund is not ESG INC., a Greek company is
+    # not ALPHA ENERGY INC, a pension fund is not its employer, and LIMITED alone names nobody.
+    - >-
+      SELECT * FROM (VALUES ('피델리티 아시아 ESG 증권 모투자신탁 (주식-재간접형)'), ('ALPHA ENERGY ΜΕΤΟΧΙΚΟ'),
+        ('ΤΑΜΕΙΟ ΠΡΟΝΟΙΑΣ ΥΠΑΛΛΗΛΩΝ UNITED BRAINS LTD'), ('THREE HUNDRED CORPORATION ΕΜΠΟΡΙΚΗ - ΕΙΣΑΓΩΓΙΚΗ Ε.Ε.'),
+        ('ΙΑΠΕΤΟΣ LIMITED'), ('보그워너 모빌리티 코리아 LLC'), ('LIMITED 有限公司'), ('AB 숏 듀레이션 하이일드 증권 투자신탁'),
+        ('华夏新时代灵活配置混合型证券投资基金 (QDII)'), ('資産管理サービス信託銀行株式会社/4305'), ('АНДРА 88')) v(name)
+      WHERE name_key(name) <> ''
+    # A Chinese translation after a Latin name that ends in its legal form, a Korean legal
+    # form, and a Korean company's own Latin spelling in brackets leave the name whole.
+    - >-
+      SELECT * FROM (VALUES ('AMTD DIGITAL INC.', 'AMTD Digital Inc. 尚乘數字科技集團'),
+        ('HORIZON ROBOTICS, INC./ADR', 'Horizon Robotics, Inc. 地平线机器人有限公司'),
+        ('ROSETEC INVESTMENTS LTD', 'ROSETEC INVESTMENTS LIMITED 瑰達投資有限公司'),
+        ('EXAMPLE CAPITAL LP', 'EXAMPLE CAPITAL, L.P. 示例資本'), ('EXAMPLE LLC', 'EXAMPLE L.L.C. 示例公司'),
+        ('EXAMPLE CO LTD', 'EXAMPLE CO.,LTD 示例公司'), ('E1 LTD', '주식회사 E1'), ('S OIL CORP/ADR', '에쓰-오일 (S-OIL) (주)')) v(a, b)
+      WHERE name_key(a) IS DISTINCT FROM name_key(b) OR name_key(b) = ''
     # The tie-break key keeps the legal form, in one spelling.
     - >-
       SELECT * FROM (VALUES ('WD 40 CO', 'WD-40 Company', true), ('WD 40 CO', 'WD-40 COMPANY LIMITED', false),
