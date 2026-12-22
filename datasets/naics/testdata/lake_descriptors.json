@@ -1,4 +1,216 @@
 {
+  "abs.poa_2021_outlines": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.abs.gov.au/",
+        "roles": [
+          "author"
+        ],
+        "title": "Australian Bureau of Statistics"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-22T12:58:27Z",
+    "description": "The outlines of the Australian Bureau of Statistics' 2021 Postal Areas: one row per Postal Area, 2,641 in all, with its outline as GeoJSON text and the latitude and longitude of its centroid, so a map can fill areas by postcode, or place a point at each, with no spatial extension and no network. A Postal Area is the ABS's approximation of a postcode, built from whole Mesh Blocks; its four digits are the postcode it stands for, so a postcode column joins to poa_code. It is not an Australia Post postcode and its outline does not match one exactly, and postcodes that are not street delivery areas have none. The outlines are ABS's own, at full detail. ABS publishes no centroid: Meridian computed the points, and for the areas whose centroid falls outside their own outline gives a point inside it instead. These are the Postal Areas of ASGS Edition 3 (July 2021 to June 2026); ABS has since published Postal Areas 2026 under Edition 4, which this table is not. abs/poa_2021 holds each area's size and state, and joins on poa_code. ABS's three special purpose codes (9494, 9797 and ZZZZ), which are not places, are left out. Based on Australian Bureau of Statistics data: Australian Statistical Geography Standard (ASGS) Edition 3, Postal Areas 2021, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0. Meridian prepared this table from ABS's boundary file; ABS does not endorse it.",
+    "homepage": "https://meridian.online/datasets/abs/poa_2021_outlines",
+    "keywords": [
+      "geography",
+      "postal code",
+      "boundaries",
+      "reference",
+      "AU"
+    ],
+    "licenses": [
+      {
+        "name": "CC-BY-4.0",
+        "path": "https://creativecommons.org/licenses/by/4.0/",
+        "title": "CC BY 4.0",
+        "x-attribution": "Based on Australian Bureau of Statistics data: Australian Statistical Geography Standard (ASGS) Edition 3, Postal Areas 2021, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.",
+        "x-changes": "Meridian converted ABS's Postal Area boundary file to one row per Postal Area with its outline as GeoJSON text, unsimplified; computed each area's centroid, or a point inside the area where the centroid falls outside it; left out the three special purpose codes (9494, 9797 and ZZZZ), which have no outline, and the file's other columns; added a release column; and sorted the rows by code."
+      }
+    ],
+    "name": "poa_2021_outlines",
+    "resources": [
+      {
+        "bytes": 53443681,
+        "format": "parquet",
+        "hash": "sha256:ba9155c52d0186ef4e7e3d882661af6a213de25f96ad5f730f97d3fe232306d1",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "poa_2021_outlines",
+        "path": "https://openlake.meridian.online/abs/poa_2021_outlines.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^[0-9]{4}$"
+              },
+              "description": "The Postal Area's code, the key: four digits, the postcode the area approximates (2000 for Sydney's centre, 0800 for Darwin's). Text, so a leading zero is kept. Join a postcode column, or abs/poa_2021, on this.",
+              "name": "poa_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "geography.address.postal_code",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maximum": 99999.0
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              "description": "Latitude of the area's point in decimal degrees (GDA2020), north positive, so every value is negative: the centroid where point_is_centroid is true, otherwise a point inside the area. Computed by Meridian and rounded to six decimal places.",
+              "name": "latitude",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": "~f"
+              },
+              "x-finetype-label": "geography.coordinate.latitude",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?([0-8]?\\d(\\.\\d+)?|90(\\.0+)?)$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              "description": "Longitude of the area's point in decimal degrees (GDA2020), east positive: see latitude.",
+              "name": "longitude",
+              "type": "number",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": "~f"
+              },
+              "x-finetype-label": "geography.coordinate.longitude",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "True where latitude and longitude are the centroid of the outline; false where the centroid falls outside the area and they are a point inside it instead.",
+              "falseValues": [
+                "false",
+                "no",
+                "off",
+                "False",
+                "No",
+                "Off",
+                "FALSE",
+                "NO",
+                "OFF",
+                "disabled",
+                "Disabled",
+                "DISABLED",
+                "inactive",
+                "Inactive",
+                "INACTIVE"
+              ],
+              "name": "point_is_centroid",
+              "trueValues": [
+                "true",
+                "yes",
+                "on",
+                "True",
+                "Yes",
+                "On",
+                "TRUE",
+                "YES",
+                "ON",
+                "enabled",
+                "Enabled",
+                "ENABLED",
+                "active",
+                "Active",
+                "ACTIVE"
+              ],
+              "type": "boolean",
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 2,
+                "domain": [
+                  "false",
+                  "true"
+                ],
+                "open": true,
+                "rows": 2641
+              },
+              "x-finetype-label": "representation.boolean.terms",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "ASGS Edition 3 (2021)"
+                ]
+              },
+              "description": "The edition of the Australian Statistical Geography Standard these Postal Areas belong to: always ASGS Edition 3 (2021), in effect from July 2021 to June 2026.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The Postal Area's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (GDA2020, EPSG:7844), as ABS draws it. The longest is about 5.5 million characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a Postal Area with no outline.",
+              "name": "geom",
+              "type": "object",
+              "x-finetype-label": "container.object.json",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^[ \\t\\n\\r]*\\{[\\s\\S]*\\}[ \\t\\n\\r]*$"
+              }
+            }
+          ],
+          "primaryKey": [
+            "poa_code"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files",
+        "title": "Digital boundary files, Australian Statistical Geography Standard (ASGS) Edition 3, Australian Bureau of Statistics"
+      },
+      {
+        "path": "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs-edition-3/jul2021-jun2026/access-and-downloads/digital-boundary-files/POA_2021_AUST_GDA2020_SHP.zip",
+        "title": "Postal Areas 2021 boundary file, GDA2020 (POA_2021_AUST_GDA2020_SHP.zip), Australian Bureau of Statistics"
+      }
+    ],
+    "title": "Australian Postal Areas (POA), 2021: outlines and centroids",
+    "x-finetype-version": "0.6.71",
+    "x-meridian-notes": [
+      "poa_code is text, so a leading zero is kept: 0800 is Darwin. A postcode column read as a number has lost the zeros of the Northern Territory's postcodes; pad it back to four digits before joining.",
+      "latitude and longitude are the centre of the area's shape, not of its population or its main town: a large rural Postal Area's point can be far from anyone. The centroid is computed in Australian Albers (EPSG:3577), the equal-area projection ABS measures areas in.",
+      "92 of the 2,641 areas have a centroid outside their own outline, because they are crescents, or have holes or several parts. For them point_is_centroid is false and the point is one inside the area.",
+      "The outlines are at full detail, about 198 MB of text across the table and 5.5 MB for the longest (7116, in Tasmania's south-west), so select the rows you need, and simplify before drawing many. Reading poa_code, latitude and longitude from the Parquet file does not download the outlines.",
+      "Coordinates are longitude then latitude in GDA2020 (EPSG:7844), as ABS publishes them, and are not converted to WGS 84.",
+      "abs/poa_2021 holds the same 2,641 codes and joins one to one on poa_code. The codes were compared at the two source files on 2026-12-22; no run checks it."
+    ]
+  },
   "bls.soc_2010_to_2018": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
     "contributors": [
@@ -18,7 +230,7 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-14T10:30:03Z",
+    "created": "2026-12-16T08:41:03Z",
     "description": "The U.S. Bureau of Labor Statistics' own crosswalk from the 2010 Standard Occupational Classification to the 2018 edition, at the detailed occupation level, for bridging data coded to 2010, such as OEWS before 2021: one row per pairing of a 2010 code with a 2018 code, as BLS publishes it. A 2010 occupation BLS split appears once for each 2018 occupation it went to, and a 2018 occupation formed from several 2010 occupations once for each of them; BLS gives no weights for apportioning counts between them. Every 2018 code is a detailed occupation in bls/soc_2018, which the run checks; the 2010 edition is not hosted, so the 2010 codes are checked by their shape only. BLS's files are U.S. Government works in the public domain.",
     "homepage": "https://meridian.online/datasets/bls/soc_2010_to_2018",
     "licenses": [
@@ -31,9 +243,9 @@
     "name": "soc_2010_to_2018",
     "resources": [
       {
-        "bytes": 33455,
+        "bytes": 33519,
         "format": "parquet",
-        "hash": "sha256:8b7bad125118f0fbc5e5a99ac9851378bcf6641162219335cd28cc740332e722",
+        "hash": "sha256:c7b775b69deacf8d51cdfe95837be8fbce7bfd21f6e7f619e949b9ae28d749d5",
         "mediatype": "application/vnd.apache.parquet",
         "name": "soc_2010_to_2018",
         "path": "https://openlake.meridian.online/bls/soc_2010_to_2018.parquet",
@@ -48,12 +260,13 @@
               "description": "A detailed occupation code of the 2010 SOC, in BLS's form (11-1011).",
               "name": "from_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -75,12 +288,13 @@
               "description": "A detailed occupation code of the 2018 SOC, a code in bls/soc_2018.",
               "name": "to_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -102,6 +316,9 @@
               "description": "The edition from_code belongs to: always 2010.",
               "name": "from_edition",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
                 "distinct": 1,
@@ -123,6 +340,9 @@
               "description": "The edition to_code belongs to: always 2018.",
               "name": "to_edition",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
                 "distinct": 1,
@@ -144,12 +364,13 @@
               "description": "The crosswalk's own release, the month its title block gives (\"November 2017\"), as 2017-11.",
               "name": "release",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.alphanumeric_id",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             }
           ],
           "primaryKey": [
@@ -170,7 +391,7 @@
       }
     ],
     "title": "SOC 2010 to 2018 crosswalk (U.S.)",
-    "x-finetype-version": "0.6.67",
+    "x-finetype-version": "0.6.69",
     "x-meridian-crosswalk": {
       "from": "2010",
       "to": "2018",
@@ -196,9 +417,16 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-14T10:30:03Z",
+    "created": "2026-12-16T08:41:03Z",
     "description": "The 2018 Standard Occupational Classification, the U.S. federal statistical standard for classifying workers by occupation: one row per major group, minor group, broad occupation and detailed occupation, each under the group above it, with BLS's definition of each detailed occupation. Every row also carries the code of each group above it, so a detailed occupation rolls up to its major group with one GROUP BY. Codes keep BLS's hyphen (11-1011), the form the Occupational Employment and Wage Statistics, O*NET and the Department of Labor's filings carry. Read from the definitions workbook the U.S. Bureau of Labor Statistics publishes on behalf of the Office of Management and Budget and the Standard Occupational Classification Policy Committee; BLS's files are U.S. Government works in the public domain. bls/soc_2018_titles codes BLS's job titles to these occupations, and bls/soc_2010_to_2018 pairs the 2010 edition's codes with them.",
     "homepage": "https://meridian.online/datasets/bls/soc_2018",
+    "keywords": [
+      "classification",
+      "occupations",
+      "labour",
+      "reference",
+      "US"
+    ],
     "licenses": [
       {
         "name": "other-pd",
@@ -209,9 +437,9 @@
     "name": "soc_2018",
     "resources": [
       {
-        "bytes": 150127,
+        "bytes": 151047,
         "format": "parquet",
-        "hash": "sha256:0b8a64d1b41328c97715f522d4c7192cdba9083d6cb693eeacd690510936fec0",
+        "hash": "sha256:5b9091c744c323623e2f5a8fd1df056441294bf32d0ef1c2afbb329b0c0166b3",
         "mediatype": "application/vnd.apache.parquet",
         "name": "soc_2018",
         "path": "https://openlake.meridian.online/bls/soc_2018.parquet",
@@ -226,12 +454,13 @@
               "description": "The SOC 2018 code as BLS prints it, two digits, a hyphen and four digits, at every level: a major group 11-0000, a minor group 11-1000, a broad occupation 11-1010, a detailed occupation 11-1011. This is the form OEWS, O*NET and the Department of Labor's filings carry; O*NET adds a two-digit suffix (11-1011.00), so join O*NET data on its first seven characters.",
               "name": "code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -242,12 +471,13 @@
               "description": "The code as BLS prints it, the same as code: BLS's hyphenated form is also the form other data carries.",
               "name": "code_display",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -261,6 +491,9 @@
               "description": "Hierarchy level, as BLS names it: major (a major group), minor (a minor group), broad (a broad occupation) or detailed (a detailed occupation, the level OEWS and O*NET code to).",
               "name": "level",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-confidence": 0.8783,
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
@@ -298,12 +531,13 @@
               "description": "The code one level up: a minor group's major group (XX-0000), a broad occupation's minor group, a detailed occupation's broad occupation. SOC codes are not plain prefixes, so the parent is the group BLS prints last above the row at the level above, which is the highest code at that level at or below the row's own sharing its leading digits: the broad occupation 11-3110 sits under 11-3000 but 15-1210 under 15-1200, and the detailed occupation 29-1221 under 29-1210. NULL for a major group.",
               "name": "parent_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -336,12 +570,13 @@
               "description": "The edition's reference year and the date BLS last updated the definitions file, as <year>/<date>: 2018/2020-04-15, read from the file's title block, which reads \"November 2017 (for reference year January 2018 - Updated April 15, 2020)\". BLS revises the 2018 files in place, so the date moves when it does.",
               "name": "release",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.alphanumeric_id",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -352,6 +587,9 @@
               "description": "Whose text description is: always bls, BLS's own title.",
               "name": "text_source",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
                 "distinct": 1,
@@ -395,12 +633,13 @@
               "description": "The code of the major group the row falls under (XX-0000), so data coded to any level rolls up to its major group in one GROUP BY. NULL on a major group's own row.",
               "name": "major_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -411,12 +650,13 @@
               "description": "The code of the minor group the row falls under. NULL on major and minor group rows.",
               "name": "minor_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -427,12 +667,13 @@
               "description": "The code of the broad occupation a detailed occupation falls under. NULL on every row above the detailed level.",
               "name": "broad_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             }
           ],
           "primaryKey": [
@@ -452,7 +693,7 @@
       }
     ],
     "title": "SOC 2018 — Standard Occupational Classification (U.S.)",
-    "x-finetype-version": "0.6.67",
+    "x-finetype-version": "0.6.69",
     "x-meridian-code-list": {
       "levels": [
         "major",
@@ -460,7 +701,12 @@
         "broad",
         "detailed"
       ]
-    }
+    },
+    "x-meridian-notes": [
+      "Codes keep BLS's hyphen (11-1011), the form the Occupational Employment and Wage Statistics, O*NET and the Department of Labor's filings carry. O*NET adds a two-digit suffix (11-1011.00), so join O*NET data on its first seven characters.",
+      "SOC codes are not plain prefixes: the broad occupation 15-1210 sits under the minor group 15-1200, and the detailed occupation 29-1221 under the broad occupation 29-1210. Roll up on parent_code, or on major_code, minor_code and broad_code, rather than on leading digits.",
+      "BLS gives a definition for detailed occupations only. Its job titles and its SOC 2010 to 2018 crosswalk are published beside this list as bls.soc_2018_titles and bls.soc_2010_to_2018."
+    ]
   },
   "bls.soc_2018_titles": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
@@ -481,7 +727,7 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-14T10:30:03Z",
+    "created": "2026-12-16T08:41:03Z",
     "description": "The job titles the U.S. Bureau of Labor Statistics codes to each detailed occupation of the 2018 Standard Occupational Classification, for coding free-text job titles from job postings, HR extracts and survey answers: one row per title in BLS's direct match title file, with the code it points at and that code's title in bls/soc_2018. BLS marks some titles as illustrative examples of an occupation rather than direct matches, and illustrative carries the mark. Every code is a detailed occupation in bls/soc_2018, which the run checks against the code list it builds; three detailed occupations (11-9039, 19-2099 and 51-9199) have no titles in BLS's file. No title appears under two codes. BLS's files are U.S. Government works in the public domain.",
     "homepage": "https://meridian.online/datasets/bls/soc_2018_titles",
     "licenses": [
@@ -494,9 +740,9 @@
     "name": "soc_2018_titles",
     "resources": [
       {
-        "bytes": 199669,
+        "bytes": 199509,
         "format": "parquet",
-        "hash": "sha256:60039616f0a2f1411608f1beb6948231fde63c53618c2c2a4e62319c0f56d269",
+        "hash": "sha256:47abac6430b020e0acc9631e83d5df0e4690a34d9f7eaa1fea1a12bd4439315b",
         "mediatype": "application/vnd.apache.parquet",
         "name": "soc_2018_titles",
         "path": "https://openlake.meridian.online/bls/soc_2018_titles.parquet",
@@ -509,12 +755,11 @@
               "description": "The entry's key, its code and title joined with '|' (11-1011|Admiral). BLS gives its titles no id of its own.",
               "name": "entry_id",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.alphanumeric_id",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-                "outcome": "omitted"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -536,12 +781,13 @@
               "description": "The detailed occupation BLS codes the title to, in bls/soc_2018's form (11-1011).",
               "name": "code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[0-9]+$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -563,12 +809,13 @@
               "description": "The release of bls/soc_2018, the code list the titles point at, as <year>/<date>: 2018/2020-04-15. BLS's direct match title file gives the same update date (\"November 2017 (Updated April 15, 2020)\"), and the run fails if the two files' dates differ.",
               "name": "release",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.alphanumeric_id",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -579,6 +826,9 @@
               "description": "Whose text title is: always bls, BLS's own title.",
               "name": "text_source",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
                 "distinct": 1,
@@ -675,7 +925,7 @@
       }
     ],
     "title": "SOC 2018 job titles — direct match titles (U.S.)",
-    "x-finetype-version": "0.6.67",
+    "x-finetype-version": "0.6.69",
     "x-meridian-title-index": {
       "codeList": "bls/soc_2018"
     }
@@ -699,9 +949,16 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-16T00:22:11Z",
+    "created": "2026-12-16T08:42:16Z",
     "description": "The Census Bureau's FIPS codes (ANSI/INCITS 38 and 31) for US states and counties: one row per state or state-equivalent and per county or county-equivalent, with Census's name, the USPS abbreviation, the GNIS code, Census's class and functional-status codes, and whether the code is in Census's current vintage. The two-digit state code and the five-digit county code are the keys most US government data is joined on. Built from Census's ANSI code lists (2020 vintage, the latest Census publishes), which cover the 50 states, DC, Puerto Rico, the Island Areas and the U.S. Minor Outlying Islands, and from its 2026 Gazetteer county file, which adds the nine Connecticut planning regions that replaced Connecticut's eight counties as county-equivalents in 2022. The eight counties are kept, marked as no longer current, since data from before 2022 uses them. U.S. Census Bureau data, a US Government work in the public domain; Meridian prepared this table from Census's files, and Census does not endorse it.",
     "homepage": "https://meridian.online/datasets/census/fips",
+    "keywords": [
+      "classification",
+      "geography",
+      "government",
+      "reference",
+      "US"
+    ],
     "licenses": [
       {
         "name": "other-pd",
@@ -712,9 +969,9 @@
     "name": "fips",
     "resources": [
       {
-        "bytes": 95916,
+        "bytes": 97723,
         "format": "parquet",
-        "hash": "sha256:50d44e061bf99cd2e63264605205394d9a2d31a02e0abb874ca483c47a55007c",
+        "hash": "sha256:ccaeacb54e5bb4fbf86eda0c21b70dc521ab05a63b6d81091865d2e96da824f8",
         "mediatype": "application/vnd.apache.parquet",
         "name": "fips",
         "path": "https://openlake.meridian.online/census/fips.parquet",
@@ -729,6 +986,11 @@
               "description": "The FIPS code, as other data carries it: two digits for a state or state-equivalent (01 for Alabama), five for a county or county-equivalent, the state's two digits and the county's three (01001 for Autauga County). Join other data on this column; it is text, so a leading zero is kept.",
               "name": "code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
               "x-finetype-nominated": true
             },
@@ -741,6 +1003,11 @@
               "description": "The code as Census prints it, which is the same as code.",
               "name": "code_display",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
               "x-finetype-nominated": true
             },
@@ -754,6 +1021,9 @@
               "description": "Hierarchy level: 'state' for a state or state-equivalent (the 50 states, DC, Puerto Rico, the Island Areas and the U.S. Minor Outlying Islands), 'county' for a county or county-equivalent (parishes, boroughs, census areas, independent cities, municipios, districts, Connecticut's planning regions).",
               "name": "level",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-confidence": 0.8387,
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
@@ -787,6 +1057,9 @@
               "description": "A county's state code; NULL on a state.",
               "name": "parent_code",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-confidence": 0.6229,
               "x-finetype-label": "representation.identifier.numeric_code"
             },
@@ -836,6 +1109,9 @@
               "description": "Which Census file the row came from: 'census_ansi' for the ANSI code lists, 'census_gazetteer' for a county only the Gazetteer lists (Connecticut's nine planning regions).",
               "name": "text_source",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-confidence": 0.8976,
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
@@ -867,6 +1143,9 @@
               "description": "The two-digit state code, on every row: the code of a state row, and the state of a county row.",
               "name": "state_code",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-confidence": 0.6266,
               "x-finetype-label": "representation.identifier.numeric_code"
             },
@@ -877,6 +1156,9 @@
               "description": "The three-digit county code within its state (001 for Autauga County); NULL on a state. Unique only with state_code.",
               "name": "county_code",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-confidence": 0.85,
               "x-finetype-label": "representation.identifier.numeric_code"
             },
@@ -887,6 +1169,9 @@
               "description": "The state's two-letter USPS abbreviation (AL, DC, PR, AS, UM), on every row.",
               "name": "state_abbr",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-confidence": 1.0,
               "x-finetype-label": "geography.location.state_code",
               "x-finetype-locale": "EN_US"
@@ -898,6 +1183,9 @@
               "description": "The eight-digit GNIS feature code Census lists for the state or county, the U.S. Geological Survey's Geographic Names Information System identifier (Census's STATENS, COUNTYNS or ANSICODE).",
               "name": "gnis_code",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-confidence": 0.85,
               "x-finetype-label": "representation.identifier.numeric_code"
             },
@@ -908,6 +1196,9 @@
               "description": "Census's class code for the county (CLASSFP): H1 an active county or equivalent, H4 a legally defined inactive or nonfunctioning one, H5 a statistical equivalent (Alaska's census areas), H6 a county or equivalent that is coextensive with an incorporated place or another legal entity, C7 an independent city. NULL on states, and on counties only the Gazetteer lists, since it carries no class.",
               "name": "class_code",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-confidence": 0.9944,
               "x-finetype-label": "representation.identifier.alphanumeric_id"
             },
@@ -918,6 +1209,9 @@
               "description": "Census's functional-status code for the county (FUNCSTAT), from the ANSI county list: A an active government providing primary general-purpose functions, B partially consolidated with another government, C fully consolidated, F a fictitious entity, G an active government subordinate to another unit, N a nonfunctioning legal entity, S statistical. NULL on states, and on counties only the Gazetteer lists.",
               "name": "functional_status",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-confidence": 0.3504,
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
@@ -1016,14 +1310,19 @@
         "title": "2026 Gazetteer county file — U.S. Census Bureau"
       }
     ],
-    "title": "FIPS state and county codes — U.S. Census Bureau",
-    "x-finetype-version": "0.6.67",
+    "title": "FIPS codes — U.S. states and counties",
+    "x-finetype-version": "0.6.69",
     "x-meridian-code-list": {
       "levels": [
         "state",
         "county"
       ]
-    }
+    },
+    "x-meridian-notes": [
+      "Codes are text, so a leading zero is kept: two digits for a state (01 for Alabama), five for a county, the state's two and the county's three (01001 for Autauga County). Join other data on code.",
+      "The base is Census's 2020 ANSI code lists, the latest Census publishes. Census's 2026 Gazetteer county file adds Connecticut's nine planning regions (09110 to 09190), which replaced its eight counties as county-equivalents in 2022. The eight old counties are kept with current = false, since data from before 2022 uses them.",
+      "current is NULL for the Island Areas and the U.S. Minor Outlying Islands, which the Gazetteer does not cover. The Gazetteer's land and water areas and its coordinates are not included."
+    ]
   },
   "census.naics_2017_to_2022": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
@@ -1044,9 +1343,16 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-17T04:36:27Z",
+    "created": "2026-12-16T08:43:21Z",
     "description": "The U.S. Census Bureau's own concordance from the 2017 North American Industry Classification System to the 2022 edition, at the six-digit national industry level, for bridging data still coded to 2017, such as County Business Patterns through 2023: one row per pairing of a 2017 industry with a 2022 industry, as Census publishes it. A 2017 industry Census split appears once for each 2022 industry it went to, its title naming the piece that went there (Anthracite Mining - anthracite surface mining), and a 2022 industry formed from several 2017 industries once for each of them; Census gives no weights for apportioning counts between them. Every 2022 code is a national industry in census/naics_2022, which the run checks against the code list it builds from Census's descriptions workbook; the 2017 edition is not hosted, so the 2017 codes are checked by their shape only. Census's 2022 to 2017 file holds the same pairings, so this table serves both directions. Census's files are U.S. Government works in the public domain.",
     "homepage": "https://meridian.online/datasets/census/naics_2017_to_2022",
+    "keywords": [
+      "classification",
+      "crosswalk",
+      "industry",
+      "reference",
+      "US"
+    ],
     "licenses": [
       {
         "name": "other-pd",
@@ -1057,9 +1363,9 @@
     "name": "naics_2017_to_2022",
     "resources": [
       {
-        "bytes": 41203,
+        "bytes": 44526,
         "format": "parquet",
-        "hash": "sha256:8442381fd085c7471020edafc8314cadcb9e4e03a2b434617bbcb1354bd1a0ab",
+        "hash": "sha256:562fd26bd38ce644b9aa4688dd9c7f3d2d2d7ef01373fb2963b370d301c15a56",
         "mediatype": "application/vnd.apache.parquet",
         "name": "naics_2017_to_2022",
         "path": "https://openlake.meridian.online/census/naics_2017_to_2022.parquet",
@@ -1074,6 +1380,11 @@
               "description": "A six-digit national industry code of the 2017 NAICS (212113).",
               "name": "from_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
               "x-finetype-nominated": true
             },
@@ -1097,6 +1408,11 @@
               "description": "A six-digit national industry code of the 2022 NAICS, a code in census/naics_2022 (212114).",
               "name": "to_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.numeric_code",
               "x-finetype-nominated": true
             },
@@ -1120,6 +1436,9 @@
               "description": "The edition from_code belongs to: always 2017.",
               "name": "from_edition",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
                 "distinct": 1,
@@ -1141,6 +1460,9 @@
               "description": "The edition to_code belongs to: always 2022.",
               "name": "to_edition",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
                 "distinct": 1,
@@ -1162,12 +1484,11 @@
               "description": "The NAICS edition the concordance bridges to, 2022. Census's concordance states no release or revision date of its own.",
               "name": "release",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-label": "representation.identifier.alphanumeric_id",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             }
           ],
           "primaryKey": [
@@ -1192,12 +1513,42 @@
       }
     ],
     "title": "NAICS 2017 to 2022 concordance",
-    "x-finetype-version": "0.6.67",
+    "x-finetype-version": "0.6.69",
+    "x-joins": {
+      "$comment": "How to join this crosswalk's 2022 codes to census/naics_2022, and how far the join reaches. It is declared as a join and not as a `schema.foreignKeys` entry, which would assert a guarantee about the published bytes of another package; the Protocol checks it instead. Coverage is measured in every Run by the Protocol's `measure_naics_join` step (recorded in the run record) and guarded by `check_crosswalk_to_code_in_list`.",
+      "joins": [
+        {
+          "cardinality": "Every row has a match: each to_code is a national industry in census/naics_2022, which the run checks against the code list it builds from the same Census descriptions workbook (`check_crosswalk_to_code_in_list`). Coverage is recorded in the Run record by `measure_naics_join`.",
+          "compareAs": "exact",
+          "description": "The 2022 industry each pairing bridges to. Join `to_code` to `naics_2022.code`; both sides are text. A 2017 industry that Census split appears once for each 2022 industry, so one `code` can match several rows here and one `from_code` several `code` values.",
+          "evidence": "Census's concordance prints a six-digit 2022 NAICS code on every pairing, and its 2022 descriptions workbook, which census/naics_2022 is built from, lists every national industry of that edition.",
+          "fields": [
+            "to_code"
+          ],
+          "name": "naics_2022",
+          "package": "https://meridian.online/datasets/census/naics_2022/datapackage.json",
+          "reference": {
+            "fields": [
+              "code"
+            ],
+            "resource": "naics"
+          }
+        }
+      ],
+      "verifiedBy": "Protocol steps `measure_naics_join` and `check_crosswalk_to_code_in_list` measure and check the join against the build's staged Parquet and the code list built in the same Run."
+    },
     "x-meridian-crosswalk": {
       "from": "2017",
       "to": "2022",
       "toCodeList": "census/naics_2022"
-    }
+    },
+    "x-meridian-notes": [
+      "Census's own concordance, one row per pairing of a 2017 national industry with a 2022 one. To read 2017-coded data in 2022's industries, join its industry code to from_code, and to_code to code in census.naics_2022.",
+      "A 2017 industry split between 2022 industries appears once for each of them, with from_description naming the piece that went there; a 2022 industry formed from several 2017 industries appears once for each of them. Census gives no weights for dividing a split industry's counts, and the table carries none.",
+      "The 2017 edition is not hosted, so its codes are checked only as six digits and its titles are the ones Census prints in the concordance. Every to_code is a national industry in census.naics_2022.",
+      "Census's 2022 to 2017 file holds the same pairings, so this table serves both directions. Titles are kept as Census prints them, its misspelling \"excpet\" in 531120's included, so to_description can differ from the title in census.naics_2022.",
+      "release is the edition the concordance bridges to, 2022: Census's file states no release date of its own."
+    ]
   },
   "census.naics_2022": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
@@ -1218,9 +1569,14 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-18T00:05:55Z",
+    "created": "2026-12-16T08:36:05Z",
     "description": "The 2022 North American Industry Classification System, the standard for classifying business establishments by industry: one row per sector, subsector, industry group, NAICS industry and national industry, each under the level above it, with Census's title and its definition of the industry. Every row also carries the code of each level above it, so a national industry rolls up to its sector with one GROUP BY. Codes are as Census prints them, digits from two to six, and the three sectors Census numbers as ranges keep their range as their code (31-33 Manufacturing, 44-45 Retail Trade, 48-49 Transportation and Warehousing), the form sector-level data carries; a subsector's parent is the sector whose range covers its first two digits, so 311 sits under 31-33. Read from the U.S. Census Bureau's 2022 NAICS descriptions workbook; Census's files are U.S. Government works in the public domain. census/naics_2022_titles codes Census's index of business descriptions to these industries, and census/naics_2017_to_2022 pairs the 2017 edition's codes with them. Since the table took the shared code-list columns, description holds Census's title, as title does, and Census's paragraph about the industry, which description held before, is definition.",
     "homepage": "https://meridian.online/datasets/naics",
+    "keywords": [
+      "classification",
+      "industry",
+      "reference"
+    ],
     "licenses": [
       {
         "name": "other-pd",
@@ -1231,9 +1587,9 @@
     "name": "naics",
     "resources": [
       {
-        "bytes": 286970,
+        "bytes": 288405,
         "format": "parquet",
-        "hash": "sha256:9c5957d1c0790952694a7611b8af34bc40586c7925384191c55d9e11591fc90e",
+        "hash": "sha256:fe418069076a7920bb3e96d3f8182ffad2f7c1efb1a922aa2ce0a7d7de5b77eb",
         "mediatype": "application/vnd.apache.parquet",
         "name": "naics",
         "path": "https://openlake.meridian.online/census/naics_2022.parquet",
@@ -1272,6 +1628,9 @@
               "description": "Hierarchy level, read from the code's shape: sector, subsector, industry_group, naics_industry or national_industry, the last the six-digit level most data is coded to.",
               "name": "level",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-confidence": 0.6,
               "x-finetype-enum-domain": {
                 "cohesion": 0.6000000238418579,
@@ -1342,12 +1701,11 @@
               "description": "The NAICS edition, 2022. Census's descriptions workbook states no release or revision date of its own.",
               "name": "release",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-label": "representation.identifier.alphanumeric_id",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -1358,6 +1716,9 @@
               "description": "Whose text description is: always census, the Census Bureau's own title.",
               "name": "text_source",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
                 "distinct": 1,
@@ -1397,7 +1758,7 @@
                 "maxLength": 65536,
                 "minLength": 1
               },
-              "description": "Census's definition of the industry, the paragraph its descriptions workbook gives, with runs of whitespace collapsed to one space. NULL where Census gives none: an industry group whose definition is that of the one NAICS industry under it.",
+              "description": "Census's definition of the industry, the paragraph its descriptions workbook gives, with runs of whitespace collapsed to one space. NULL where Census's workbook gives no definition, as for about half the industry groups.",
               "name": "definition",
               "type": "string",
               "x-finetype-label": "representation.text.plain_text",
@@ -1412,6 +1773,11 @@
               "description": "The code of the sector the row falls under (11, or 31-33 for manufacturing), so data coded to any level rolls up to its sector in one GROUP BY. NULL on a sector's own row.",
               "name": "sector_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-enum-domain": {
                 "cohesion": 0.8500000238418579,
                 "distinct": 20,
@@ -1452,6 +1818,11 @@
               "description": "The code of the subsector the row falls under (311). NULL on sector and subsector rows.",
               "name": "subsector_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "identity.industry.naics",
               "x-finetype-nominated": true
             },
@@ -1464,6 +1835,11 @@
               "description": "The code of the industry group the row falls under (3111). NULL on rows at the industry group level and above.",
               "name": "industry_group_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "identity.industry.naics",
               "x-finetype-nominated": true
             },
@@ -1476,6 +1852,11 @@
               "description": "The code of the NAICS industry a national industry falls under (31111). NULL on every row above the national industry level.",
               "name": "naics_industry_code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-label": "identity.industry.naics",
               "x-finetype-nominated": true
             }
@@ -1497,7 +1878,7 @@
       }
     ],
     "title": "NAICS — Industry Classification (2022)",
-    "x-finetype-version": "0.6.67",
+    "x-finetype-version": "0.6.69",
     "x-meridian-code-list": {
       "levels": [
         "sector",
@@ -1506,7 +1887,12 @@
         "naics_industry",
         "national_industry"
       ]
-    }
+    },
+    "x-meridian-notes": [
+      "description and title both hold Census's title for the code; Census's paragraph defining the industry is in definition. Census gives no definition for some industry groups, and there definition is empty.",
+      "Codes are as Census prints them, two to six digits, and the three sectors Census numbers as ranges keep the range as their code (31-33, 44-45, 48-49). Roll up on parent_code, or on sector_code, subsector_code, industry_group_code and naics_industry_code, rather than on leading digits, since 311 sits under 31-33.",
+      "corpus, the field to search, holds the titles of the row and of the levels above it (description_full, lowercased), not the words of a definition. Census's index of business descriptions, for coding free text to an industry, is published beside this list as census.naics_2022_titles."
+    ]
   },
   "census.naics_2022_titles": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
@@ -1527,9 +1913,15 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-17T05:35:17Z",
+    "created": "2026-12-16T08:44:29Z",
     "description": "The U.S. Census Bureau's 2022 NAICS index file, for coding free-text business descriptions (company profiles, permit and licence records, survey answers) to the 2022 North American Industry Classification System: one row per index entry, a short description of a kind of business such as Soybean farming, field and seed production, with the six-digit national industry Census codes it to and that industry's title in census/naics_2022. Every code is a national industry in census/naics_2022, which the run checks against the code list it builds from Census's descriptions workbook; two national industries (112130 and 541120) have no entries in Census's file. Census's 25 cross-references, whose code cell is ****** and whose text points to other entries (Dealers -- see type), name no code and are left out. Census's files are U.S. Government works in the public domain.",
     "homepage": "https://meridian.online/datasets/census/naics_2022_titles",
+    "keywords": [
+      "classification",
+      "industry",
+      "reference",
+      "US"
+    ],
     "licenses": [
       {
         "name": "other-pd",
@@ -1540,9 +1932,9 @@
     "name": "naics_2022_titles",
     "resources": [
       {
-        "bytes": 723019,
+        "bytes": 724045,
         "format": "parquet",
-        "hash": "sha256:d5b132b5f99e008dd7ea8fc1b0c59e0330772a408e95d2291abb038d66964656",
+        "hash": "sha256:ea46630e5a5a43ef6f89412d121fad515e099d5c6b4c33cd32261599429dd835",
         "mediatype": "application/vnd.apache.parquet",
         "name": "naics_2022_titles",
         "path": "https://openlake.meridian.online/census/naics_2022_titles.parquet",
@@ -1555,12 +1947,11 @@
               "description": "The entry's key, its code and description joined with '|' (111110|Soybean farming, field and seed production). Census gives its index entries no id of its own.",
               "name": "entry_id",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-label": "representation.identifier.alphanumeric_id",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-                "outcome": "omitted"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -1582,6 +1973,11 @@
               "description": "The six-digit national industry Census codes the entry to, in census/naics_2022's form (111110).",
               "name": "code",
               "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
               "x-finetype-confidence": 1.0,
               "x-finetype-label": "identity.industry.naics"
             },
@@ -1605,12 +2001,11 @@
               "description": "The NAICS edition, 2022. Census's index file states no release or revision date of its own.",
               "name": "release",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-label": "representation.identifier.alphanumeric_id",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -1621,6 +2016,9 @@
               "description": "Whose text title is: always census, the Census Bureau's own description.",
               "name": "text_source",
               "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
               "x-finetype-confidence": 0.3939,
               "x-finetype-enum-domain": {
                 "cohesion": 1.0,
@@ -1666,7 +2064,14 @@
       }
     ],
     "title": "NAICS 2022 index — business descriptions coded to industries",
-    "x-finetype-version": "0.6.67",
+    "x-finetype-version": "0.6.69",
+    "x-meridian-notes": [
+      "Census's own index, one row per entry: a short description of a kind of business, with the six-digit national industry Census codes it to. To code a free-text business description, search title (or corpus, its lowercased form) and read code; code joins code in census.naics_2022.",
+      "code_description is the industry's title in census.naics_2022, so a lookup needs no second join. Most national industries have five or more entries, and two national industries, 112130 and 541120, have none in Census's file.",
+      "Census's cross-references, whose code cell is ****** and whose text points to other entries (Dealers -- see type), name no code and are left out.",
+      "Titles are kept as Census prints them, curly apostrophes and runs of inner spaces included, with only the spaces at their ends trimmed. Census gives its entries no id, so entry_id is the code and title joined with a vertical bar.",
+      "release is the edition, 2022: Census's index file states no release date of its own."
+    ],
     "x-meridian-title-index": {
       "codeList": "census/naics_2022"
     }
@@ -2516,6 +2921,126 @@
       "from": "2021",
       "to": "2022"
     }
+  },
+  "census.zcta_2020_outlines": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.census.gov/",
+        "roles": [
+          "author"
+        ],
+        "title": "U.S. Census Bureau"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-22T12:56:38Z",
+    "description": "The outlines of the Census Bureau's 2020 ZIP Code Tabulation Areas: one row per ZCTA, 33,791 in all, with its outline as GeoJSON text, so a map can fill areas by postcode with no spatial extension and no network. A ZCTA is the Census Bureau's approximation of the area a USPS ZIP Code delivers to, built from census blocks; it is not a ZIP Code, and ZIP Codes for post office boxes or single organisations have none. The outlines are Census's cartographic boundary file at 1:500,000, which Census generalised for small-scale maps and clipped to a simplified coastline: use them to draw maps, not to measure areas, place addresses or decide which ZCTA a point near an edge is in. census/zcta_2020 holds each ZCTA's land and water area and internal point, and joins on zcta. The table uses no USPS data, and ZIP Code is a trademark of the United States Postal Service. It covers the 50 states, the District of Columbia, Puerto Rico and the Island Areas. Source: U.S. Census Bureau, 2020 Cartographic Boundary Files, a US Government work in the public domain; Meridian prepared this table from Census's file, and Census does not endorse it.",
+    "homepage": "https://meridian.online/datasets/census/zcta_2020_outlines",
+    "keywords": [
+      "geography",
+      "postal code",
+      "boundaries",
+      "reference",
+      "US"
+    ],
+    "licenses": [
+      {
+        "name": "other-pd",
+        "path": "https://www.census.gov/about/policies/open-gov/open-data.html",
+        "title": "Public domain (U.S. Census Bureau)"
+      }
+    ],
+    "name": "zcta_2020_outlines",
+    "resources": [
+      {
+        "bytes": 39879455,
+        "format": "parquet",
+        "hash": "sha256:5f3ea29141f5a35b5fccf1eeb97e0a9c2f6991fcb955907725badc9d636995f5",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "zcta_2020_outlines",
+        "path": "https://openlake.meridian.online/census/zcta_2020_outlines.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 5,
+                "minLength": 5,
+                "pattern": "^[0-9]{5}$"
+              },
+              "description": "The ZCTA's five-digit code (Census's GEOID), such as 02138. Join a postcode column, or census/zcta_2020, on this; it is text, so a leading zero is kept. It is Census's code for an area, not a USPS ZIP Code.",
+              "name": "zcta",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "geography.address.postal_code",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maximum": 99999.0
+              }
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "2020 Cartographic Boundary Files"
+                ]
+              },
+              "description": "The Census boundary files the outlines came from: always 2020 Cartographic Boundary Files.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The ZCTA's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (NAD83, EPSG:4269), as Census draws it at 1:500,000. The longest is about 187,000 characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a ZCTA with no outline.",
+              "name": "geom",
+              "type": "object",
+              "x-finetype-label": "container.object.json",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^[ \\t\\n\\r]*\\{[\\s\\S]*\\}[ \\t\\n\\r]*$"
+              }
+            }
+          ],
+          "primaryKey": [
+            "zcta"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html",
+        "title": "Cartographic boundary files, U.S. Census Bureau"
+      },
+      {
+        "path": "https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_us_zcta520_500k.zip",
+        "title": "2020 ZCTA cartographic boundary file at 1:500,000 (cb_2020_us_zcta520_500k.zip), U.S. Census Bureau"
+      }
+    ],
+    "title": "ZIP Code Tabulation Areas (ZCTAs), 2020: outlines",
+    "x-finetype-version": "0.6.71",
+    "x-meridian-notes": [
+      "zcta is text, so a leading zero is kept: 00601 is in Puerto Rico and 02138 in Massachusetts. A postcode column read as a number has lost those zeros; pad it back to five digits before joining, and cut a ZIP+4 (02138-1234) to its first five.",
+      "Census says these files should not be used for geographic analysis including area or perimeter calculation, for geocoding addresses, or for determining precise geographic area relationships. Take areas from census/zcta_2020, whose figures Census computed from its detailed boundaries.",
+      "Small islands, holes and detached parts that would not show at 1:500,000 may be missing. For 48 ZCTAs, Census's internal point in census/zcta_2020 falls just outside the outline here, for the same reason.",
+      "Coordinates are longitude then latitude in NAD83 (EPSG:4269), as Census publishes them, and are not converted to WGS 84. The two differ by a metre or two, far less than the outlines are generalised by.",
+      "The text is about 139 MB across the table, so select the rows you need before drawing. Reading zcta alone from the Parquet file does not download the outlines.",
+      "census/zcta_2020 holds the same 33,791 codes and joins one to one on zcta. The codes were compared at the two source files on 2026-12-22; no run checks it."
+    ]
   },
   "cms.hcpcs": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
@@ -3639,6 +4164,697 @@
       "Unfinished drugs (bulk ingredients and drugs for further processing) are left out, and so is the openfda block openFDA adds from other sources. The FDA releases the data under CC0; brand names can be trademarks, which CC0 does not waive."
     ]
   },
+  "geoboundaries.adm2_simplified": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.geoboundaries.org/",
+        "roles": [
+          "author"
+        ],
+        "title": "geoBoundaries (William & Mary geoLab)"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-16T10:04:12Z",
+    "description": "geoBoundaries' second-level administrative divisions (ADM2), simplified, from geoBoundaries release 8.0: one row per division geoBoundaries draws at that level, 36,677 of them in 133 countries, such as the sub-counties of Kenya, the departments of France and the local government areas of Australia, with its country's ISO 3166-1 alpha-3 code, its name, what the country calls divisions at that level, the source, licence and year of its country's boundary, and its outline as GeoJSON text, so a map can fill a choropleth below the first level with no spatial extension and no network. geoBoundaries gathers each country's boundaries from its government or a humanitarian source, and each boundary keeps the licence its source released it under, which each row's licence names. Only countries whose boundary at this level asks for attribution at most are published: 47 countries geoBoundaries draws at this level are left out, because their source's licence is share-alike (ODbL or CC BY-SA), asks for more than attribution (Singapore's Open Data Licence), or is a permission given only to geoBoundaries, among them Austria, India, Japan and Poland at ADM2. The key is shape_id, geoBoundaries' own id for the division, which a new release may change. What a level holds differs by country: ADM2 is a county in one country and a district in another, and division_type says which. The outlines are geoBoundaries' simplified ones, meant for maps rather than measurement; geoBoundaries' borders are its sources', not a statement by Meridian on any dispute. Meridian prepared this table from geoBoundaries' files, and neither geoBoundaries nor any source endorses it. Administrative boundaries from geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866), © geoBoundaries and, for each row whose licence is CC-BY-4.0, the source that row names, licensed under CC BY 4.0. Rows whose licence is CC-BY-2.5: © the source each names, licensed under CC BY 2.5, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is CC-BY-3.0: © the source each names, licensed under CC BY 3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is CC-BY-3.0-IGO: © the source each names, licensed under CC BY 3.0 IGO, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is DL-DE-BY-2.0: © the source each names (source, with the dataset at source_url), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is INE-ES: Prepared by the author using data extracted from the INE website: www.ine.es (as of the year in boundary_year), © INE (Instituto Nacional de Estadística), licensed under CC BY 4.0 and the INE Legal Notice, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Contains information licensed under the Open Government Licence – Canada: the rows whose licence is OGL-Canada-2.0, from the source each names, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is OGL-UK-3.0 contain information from the source each names, licensed under the Open Government Licence v3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is etalab-2.0: from the source each names (source, at source_url), as of the year in boundary_year, under the Licence Ouverte 2.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is swisstopo-OGD: source Federal Office of Topography swisstopo (©swisstopo), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+    "homepage": "https://meridian.online/datasets/geoboundaries/adm2_simplified",
+    "licenses": [
+      {
+        "name": "CC-BY-4.0",
+        "path": "https://creativecommons.org/licenses/by/4.0/",
+        "title": "Creative Commons Attribution 4.0 International",
+        "x-attribution": "Administrative boundaries from geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866), © geoBoundaries and, for each row whose licence is CC-BY-4.0, the source that row names, licensed under CC BY 4.0.",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "CC-BY-2.5",
+        "path": "https://creativecommons.org/licenses/by/2.5/",
+        "title": "Creative Commons Attribution 2.5 Generic",
+        "x-attribution": "Rows whose licence is CC-BY-2.5: © the source each names, licensed under CC BY 2.5, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "CC-BY-3.0",
+        "path": "https://creativecommons.org/licenses/by/3.0/",
+        "title": "Creative Commons Attribution 3.0",
+        "x-attribution": "Rows whose licence is CC-BY-3.0: © the source each names, licensed under CC BY 3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "CC-BY-3.0-IGO",
+        "path": "https://creativecommons.org/licenses/by/3.0/igo/",
+        "title": "Creative Commons Attribution 3.0 IGO",
+        "x-attribution": "Rows whose licence is CC-BY-3.0-IGO: © the source each names, licensed under CC BY 3.0 IGO, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "CC0-1.0",
+        "path": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "title": "Creative Commons Zero v1.0 Universal"
+      },
+      {
+        "name": "DL-DE-BY-2.0",
+        "path": "https://www.govdata.de/dl-de/by-2-0",
+        "title": "Datenlizenz Deutschland – Namensnennung – Version 2.0",
+        "x-attribution": "Rows whose licence is DL-DE-BY-2.0: © the source each names (source, with the dataset at source_url), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "INE-ES",
+        "path": "https://www.ine.es/dyngs/AYU/en/index.htm?cid=125",
+        "title": "Spain National Statistics Institute (INE) Legal Notice (CC BY 4.0)",
+        "x-attribution": "Rows whose licence is INE-ES: Prepared by the author using data extracted from the INE website: www.ine.es (as of the year in boundary_year), © INE (Instituto Nacional de Estadística), licensed under CC BY 4.0 and the INE Legal Notice, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "OGL-Canada-2.0",
+        "path": "https://open.canada.ca/en/open-government-licence-canada",
+        "title": "Open Government Licence – Canada 2.0",
+        "x-attribution": "Contains information licensed under the Open Government Licence – Canada: the rows whose licence is OGL-Canada-2.0, from the source each names, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+      },
+      {
+        "name": "OGL-UK-3.0",
+        "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "title": "Open Government Licence v3.0",
+        "x-attribution": "Rows whose licence is OGL-UK-3.0 contain information from the source each names, licensed under the Open Government Licence v3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+      },
+      {
+        "name": "PDDL-1.0",
+        "path": "https://opendatacommons.org/licenses/pddl/1-0/",
+        "title": "Open Data Commons Public Domain Dedication and License v1.0"
+      },
+      {
+        "name": "etalab-2.0",
+        "path": "https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf",
+        "title": "Licence Ouverte / Open Licence 2.0 (Etalab)",
+        "x-attribution": "Rows whose licence is etalab-2.0: from the source each names (source, at source_url), as of the year in boundary_year, under the Licence Ouverte 2.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+      },
+      {
+        "name": "other-pd",
+        "path": "https://www.geoboundaries.org/#usage",
+        "title": "Public domain (as geoBoundaries records the source's terms)"
+      },
+      {
+        "name": "swisstopo-OGD",
+        "path": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+        "title": "Federal Office of Topography swisstopo Terms of Use (Free Geodata)",
+        "x-attribution": "Rows whose licence is swisstopo-OGD: source Federal Office of Topography swisstopo (©swisstopo), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+      }
+    ],
+    "name": "adm2_simplified",
+    "resources": [
+      {
+        "bytes": 80784805,
+        "format": "parquet",
+        "hash": "sha256:d170a759c1a40cc6462efff5c5776c67dc139df4aa50ab347bf3bde19e598d8d",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "adm2_simplified",
+        "path": "https://openlake.meridian.online/geoboundaries/adm2_simplified.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "pattern": "^[0-9]+B[0-9]+$"
+              },
+              "description": "geoBoundaries' own id for the division, the key: its country file's number, the letter B and a number for the shape (811477B26547766372806). It is unique in this table and never NULL, but a new geoBoundaries release may change it. The primary key rules out NULLs, so no constraint repeats it.",
+              "name": "shape_id",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 3,
+                "minLength": 3,
+                "pattern": "^[A-Z]{3}$",
+                "required": true
+              },
+              "description": "The ISO 3166-1 alpha-3 code of the division's country, as geoBoundaries gives it (AUS, KEN). It joins to the iso_a3 of naturalearth's countries tables where both use ISO's code.",
+              "name": "iso_a3",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern",
+                "required"
+              ],
+              "x-finetype-label": "geography.location.country_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
+              },
+              "description": "The ISO 3166-2 code geoBoundaries gives the division, where it has ISO's shape (TD-BA, SC-01); NULL otherwise, as for nearly every row, since ISO 3166-2 names few divisions below the first level. Below the first level the code is usually the first-level division's that contains it, so it repeats (Chad's 70 departments carry 23 province codes), and geoBoundaries does not guarantee it matches ISO's list.",
+              "name": "iso_3166_2",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "description": "The division's name as the source gives it, in the source's language and spelling, with its accents. NULL for one row the source does not name.",
+              "name": "name",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "What the country calls its divisions at this level, as geoBoundaries records it (Local Government Areas, Sub-Counties, Arrondissement). NULL where geoBoundaries records none.",
+              "name": "division_type",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^[A-Z]{3}-ADM2-[0-9]+$"
+              },
+              "description": "geoBoundaries' id for the country's boundary file at this level (AUS-ADM2-25037944), which every division of one country shares; the rows of one boundary_id have one source, licence and year.",
+              "name": "boundary_id",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "required": true
+              },
+              "description": "The year the country's boundary represents, as geoBoundaries records it.",
+              "name": "boundary_year",
+              "type": "year",
+              "x-curated-constraints": [
+                "required"
+              ],
+              "x-finetype-display": {
+                "number": "d"
+              },
+              "x-finetype-label": "datetime.component.year",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^\\d{4}(\\.0+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "Who made the boundary, as geoBoundaries records it (Australian Bureau of Statistics, or IEBC, OCHA ROSEA for Kenya), the creator a licence that asks for attribution asks a copy to name. Several are separated by commas.",
+              "name": "source",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(?:(?:https?|ftp|file):)?//(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?::\\d+)?(?:/[^?#]*)?(?:\\?[^#]*)?(?:#.*)?$"
+              },
+              "description": "Where geoBoundaries took the boundary from: the first web address in its record. Sweden's records two, and the second is not kept.",
+              "format": "uri",
+              "name": "source_url",
+              "type": "string",
+              "x-finetype-label": "technology.internet.url",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "CC-BY-2.5",
+                  "CC-BY-3.0",
+                  "CC-BY-3.0-IGO",
+                  "CC-BY-4.0",
+                  "CC0-1.0",
+                  "DL-DE-BY-2.0",
+                  "INE-ES",
+                  "OGL-Canada-2.0",
+                  "OGL-UK-3.0",
+                  "PDDL-1.0",
+                  "etalab-2.0",
+                  "other-pd",
+                  "swisstopo-OGD"
+                ]
+              },
+              "description": "The licence the division is published under, as an identifier of a licenses[] entry of this descriptor, which carries the notice it asks for: CC-BY-4.0, CC-BY-3.0-IGO, other-pd and so on. other-pd is a boundary geoBoundaries records as in the public domain.",
+              "name": "licence",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "The licence's name as geoBoundaries records it for the boundary (Creative Commons Attribution 4.0 International (CC BY 4.0)).",
+              "name": "licence_title",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 0.1430000066757202,
+                "distinct": 14,
+                "domain": [
+                  "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+                  "Creative Commons Attribution 2.5 Generic",
+                  "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+                  "Creative Commons Attribution 3.0 License",
+                  "Creative Commons Attribution 4.0 (CC BY 4.0)",
+                  "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+                  "Data license Germany - Attribution - Version 2.0",
+                  "Etalab Open License 2.0",
+                  "Federal Office of Topography swisstopo License",
+                  "National Institute of Statistics (INE) Data License",
+                  "Open Data Commons Public Domain Dedication and License (PDDL) v1.0",
+                  "Open Government Canada 2.0",
+                  "Open Government Licence v3.0",
+                  "Public Domain"
+                ],
+                "open": true,
+                "rows": 36677
+              },
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(?:(?:https?|ftp|file):)?//(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?::\\d+)?(?:/[^?#]*)?(?:\\?[^#]*)?(?:#.*)?$"
+              },
+              "description": "Where the source states the licence: the first web address in geoBoundaries' record, which for the Federated States of Micronesia follows the word Data: and for Sweden is one of two.",
+              "format": "uri",
+              "name": "licence_url",
+              "type": "string",
+              "x-finetype-label": "technology.internet.url",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The division's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as geoBoundaries simplifies it. The longest is Nunavut's, about 8 million characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a division with no shape.",
+              "name": "geom",
+              "type": "object",
+              "x-finetype-label": "container.object.json",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^[ \\t\\n\\r]*\\{[\\s\\S]*\\}[ \\t\\n\\r]*$"
+              }
+            }
+          ],
+          "primaryKey": [
+            "shape_id"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.geoboundaries.org/",
+        "title": "geoBoundaries: an open database of political administrative boundaries"
+      },
+      {
+        "path": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/files.json",
+        "title": "geoBoundaries release 8.0 file manifest (files.json, snapshot 1c423398) — geoBoundaries"
+      },
+      {
+        "path": "https://doi.org/10.1371/journal.pone.0231866",
+        "title": "Runfola, D. et al. (2020). geoBoundaries: A global database of political administrative boundaries. PLoS ONE 15(4): e0231866"
+      }
+    ],
+    "title": "Administrative divisions at the second level (ADM2), simplified — geoBoundaries",
+    "x-finetype-version": "0.6.69"
+  },
+  "geoboundaries.adm3_simplified": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.geoboundaries.org/",
+        "roles": [
+          "author"
+        ],
+        "title": "geoBoundaries (William & Mary geoLab)"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-16T10:04:12Z",
+    "description": "geoBoundaries' third-level administrative divisions (ADM3), simplified, from geoBoundaries release 8.0: one row per division geoBoundaries draws at that level, 45,831 of them in 57 countries, such as the wards of Kenya, the arrondissements of France and the local units of Nepal, with its country's ISO 3166-1 alpha-3 code, its name, what the country calls divisions at that level, the source, licence and year of its country's boundary, and its outline as GeoJSON text, so a map can fill a choropleth below the first level with no spatial extension and no network. geoBoundaries gathers each country's boundaries from its government or a humanitarian source, and each boundary keeps the licence its source released it under, which each row's licence names. Only countries whose boundary at this level asks for attribution at most are published: 25 countries geoBoundaries draws at this level are left out, because their source's licence is share-alike (ODbL or CC BY-SA) or is a permission given only to geoBoundaries, among them Austria, Canada, China, India and Poland. The key is shape_id, geoBoundaries' own id for the division, which a new release may change. What a level holds differs by country: ADM3 is a ward in Kenya and an arrondissement in France, and division_type says which. The outlines are geoBoundaries' simplified ones, meant for maps rather than measurement; geoBoundaries' borders are its sources', not a statement by Meridian on any dispute. Meridian prepared this table from geoBoundaries' files, and neither geoBoundaries nor any source endorses it. Administrative boundaries from geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866), © geoBoundaries and, for each row whose licence is CC-BY-4.0, the source that row names, licensed under CC BY 4.0. Rows whose licence is CC-BY-3.0: © the source each names, licensed under CC BY 3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is CC-BY-3.0-IGO: © the source each names, licensed under CC BY 3.0 IGO, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is DL-DE-BY-2.0: © the source each names (source, with the dataset at source_url), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is KOGL-BY: created by the source each names (source, at source_url) in the year given by boundary_year and opened under KOGL Type 1 (Source Indication), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is OGL-UK-3.0 contain information from the source each names, licensed under the Open Government Licence v3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is etalab-2.0: from the source each names (source, at source_url), as of the year in boundary_year, under the Licence Ouverte 2.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866). Rows whose licence is swisstopo-OGD: source Federal Office of Topography swisstopo (©swisstopo), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+    "homepage": "https://meridian.online/datasets/geoboundaries/adm3_simplified",
+    "licenses": [
+      {
+        "name": "CC-BY-4.0",
+        "path": "https://creativecommons.org/licenses/by/4.0/",
+        "title": "Creative Commons Attribution 4.0 International",
+        "x-attribution": "Administrative boundaries from geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866), © geoBoundaries and, for each row whose licence is CC-BY-4.0, the source that row names, licensed under CC BY 4.0.",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "CC-BY-3.0",
+        "path": "https://creativecommons.org/licenses/by/3.0/",
+        "title": "Creative Commons Attribution 3.0",
+        "x-attribution": "Rows whose licence is CC-BY-3.0: © the source each names, licensed under CC BY 3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "CC-BY-3.0-IGO",
+        "path": "https://creativecommons.org/licenses/by/3.0/igo/",
+        "title": "Creative Commons Attribution 3.0 IGO",
+        "x-attribution": "Rows whose licence is CC-BY-3.0-IGO: © the source each names, licensed under CC BY 3.0 IGO, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "CC0-1.0",
+        "path": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "title": "Creative Commons Zero v1.0 Universal"
+      },
+      {
+        "name": "DL-DE-BY-2.0",
+        "path": "https://www.govdata.de/dl-de/by-2-0",
+        "title": "Datenlizenz Deutschland – Namensnennung – Version 2.0",
+        "x-attribution": "Rows whose licence is DL-DE-BY-2.0: © the source each names (source, with the dataset at source_url), dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866).",
+        "x-changes": "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."
+      },
+      {
+        "name": "KOGL-BY",
+        "path": "https://www.kogl.or.kr/open/info/license_info/by.do",
+        "title": "Korea Open Government License Type 1 (Source Indication)",
+        "x-attribution": "Rows whose licence is KOGL-BY: created by the source each names (source, at source_url) in the year given by boundary_year and opened under KOGL Type 1 (Source Indication), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+      },
+      {
+        "name": "OGL-UK-3.0",
+        "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "title": "Open Government Licence v3.0",
+        "x-attribution": "Rows whose licence is OGL-UK-3.0 contain information from the source each names, licensed under the Open Government Licence v3.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+      },
+      {
+        "name": "etalab-2.0",
+        "path": "https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf",
+        "title": "Licence Ouverte / Open Licence 2.0 (Etalab)",
+        "x-attribution": "Rows whose licence is etalab-2.0: from the source each names (source, at source_url), as of the year in boundary_year, under the Licence Ouverte 2.0, through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+      },
+      {
+        "name": "other-pd",
+        "path": "https://www.geoboundaries.org/#usage",
+        "title": "Public domain (as geoBoundaries records the source's terms)"
+      },
+      {
+        "name": "swisstopo-OGD",
+        "path": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices",
+        "title": "Federal Office of Topography swisstopo Terms of Use (Free Geodata)",
+        "x-attribution": "Rows whose licence is swisstopo-OGD: source Federal Office of Topography swisstopo (©swisstopo), through geoBoundaries release 8.0 (www.geoboundaries.org; Runfola et al. 2020, PLoS ONE 15(4): e0231866)."
+      }
+    ],
+    "name": "adm3_simplified",
+    "resources": [
+      {
+        "bytes": 47386497,
+        "format": "parquet",
+        "hash": "sha256:ac96b0ec21ae2395cee36dc939c227fca8ded4e73c30bff6922839d318ec0b4f",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "adm3_simplified",
+        "path": "https://openlake.meridian.online/geoboundaries/adm3_simplified.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "pattern": "^[0-9]+B[0-9]+$"
+              },
+              "description": "geoBoundaries' own id for the division, the key: its country file's number, the letter B and a number for the shape (811477B26547766372806). It is unique in this table and never NULL, but a new geoBoundaries release may change it. The primary key rules out NULLs, so no constraint repeats it.",
+              "name": "shape_id",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 3,
+                "minLength": 3,
+                "pattern": "^[A-Z]{3}$",
+                "required": true
+              },
+              "description": "The ISO 3166-1 alpha-3 code of the division's country, as geoBoundaries gives it (AUS, KEN). It joins to the iso_a3 of naturalearth's countries tables where both use ISO's code.",
+              "name": "iso_a3",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern",
+                "required"
+              ],
+              "x-finetype-label": "geography.location.country_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
+              },
+              "description": "The ISO 3166-2 code geoBoundaries gives the division, where it has ISO's shape (TD-BA, SC-01); NULL otherwise, as for nearly every row, since ISO 3166-2 names few divisions below the first level. Below the first level the code is usually the first-level division's that contains it, so it repeats (Chad's 70 departments carry 23 province codes), and geoBoundaries does not guarantee it matches ISO's list.",
+              "name": "iso_3166_2",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "description": "The division's name as the source gives it, in the source's language and spelling, with its accents. NULL for one row the source does not name.",
+              "name": "name",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "What the country calls its divisions at this level, as geoBoundaries records it (Ward, Arrondissement, Local Units). NULL where geoBoundaries records none.",
+              "name": "division_type",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^[A-Z]{3}-ADM3-[0-9]+$"
+              },
+              "description": "geoBoundaries' id for the country's boundary file at this level (KEN-ADM3-90231094), which every division of one country shares; the rows of one boundary_id have one source, licence and year.",
+              "name": "boundary_id",
+              "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "required": true
+              },
+              "description": "The year the country's boundary represents, as geoBoundaries records it.",
+              "name": "boundary_year",
+              "type": "year",
+              "x-curated-constraints": [
+                "required"
+              ],
+              "x-finetype-display": {
+                "number": "d"
+              },
+              "x-finetype-label": "datetime.component.year",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^\\d{4}(\\.0+)?$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "Who made the boundary, as geoBoundaries records it (Open Knowledge Nepal, or Institut national de l'information géographique et forestière (IGN-F) for France), the creator a licence that asks for attribution asks a copy to name. Several are separated by commas.",
+              "name": "source",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(?:(?:https?|ftp|file):)?//(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?::\\d+)?(?:/[^?#]*)?(?:\\?[^#]*)?(?:#.*)?$"
+              },
+              "description": "Where geoBoundaries took the boundary from: the first web address in its record.",
+              "format": "uri",
+              "name": "source_url",
+              "type": "string",
+              "x-finetype-label": "technology.internet.url",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "CC-BY-3.0",
+                  "CC-BY-3.0-IGO",
+                  "CC-BY-4.0",
+                  "CC0-1.0",
+                  "DL-DE-BY-2.0",
+                  "KOGL-BY",
+                  "OGL-UK-3.0",
+                  "etalab-2.0",
+                  "other-pd",
+                  "swisstopo-OGD"
+                ]
+              },
+              "description": "The licence the division is published under, as an identifier of a licenses[] entry of this descriptor, which carries the notice it asks for: CC-BY-4.0, CC-BY-3.0-IGO, other-pd and so on. other-pd is a boundary geoBoundaries records as in the public domain.",
+              "name": "licence",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "The licence's name as geoBoundaries records it for the boundary (Creative Commons Attribution 4.0 International (CC BY 4.0)).",
+              "name": "licence_title",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 0.090999998152256,
+                "distinct": 11,
+                "domain": [
+                  "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication",
+                  "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+                  "Creative Commons Attribution 3.0 License",
+                  "Creative Commons Attribution 4.0 (CC BY 4.0)",
+                  "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+                  "Data license Germany - Attribution - Version 2.0",
+                  "Etalab Open License 2.0",
+                  "Federal Office of Topography swisstopo License",
+                  "Korea Open Government License Type 1 (Source Indication)",
+                  "Open Government Licence v3.0",
+                  "Public Domain"
+                ],
+                "open": true,
+                "rows": 45831
+              },
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "pattern": "^(?:(?:https?|ftp|file):)?//(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?::\\d+)?(?:/[^?#]*)?(?:\\?[^#]*)?(?:#.*)?$"
+              },
+              "description": "Where the source states the licence: the first web address in geoBoundaries' record. NULL for Côte d'Ivoire, whose record names Humdata without an address.",
+              "format": "uri",
+              "name": "licence_url",
+              "type": "string",
+              "x-finetype-label": "technology.internet.url",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The division's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (WGS 84, EPSG:4326), as geoBoundaries simplifies it. The longest is about 2.1 million characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a division with no shape.",
+              "name": "geom",
+              "type": "object",
+              "x-finetype-label": "container.object.json",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^[ \\t\\n\\r]*\\{[\\s\\S]*\\}[ \\t\\n\\r]*$"
+              }
+            }
+          ],
+          "primaryKey": [
+            "shape_id"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.geoboundaries.org/",
+        "title": "geoBoundaries: an open database of political administrative boundaries"
+      },
+      {
+        "path": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/files.json",
+        "title": "geoBoundaries release 8.0 file manifest (files.json, snapshot 1c423398) — geoBoundaries"
+      },
+      {
+        "path": "https://doi.org/10.1371/journal.pone.0231866",
+        "title": "Runfola, D. et al. (2020). geoBoundaries: A global database of political administrative boundaries. PLoS ONE 15(4): e0231866"
+      }
+    ],
+    "title": "Administrative divisions at the third level (ADM3), simplified — geoBoundaries",
+    "x-finetype-version": "0.6.69"
+  },
   "gleif.lei": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
     "contributors": [
@@ -3658,7 +4874,7 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-12-13T09:45:06Z",
+    "created": "2026-12-21T22:52:30Z",
     "description": "The Global Legal Entity Identifier Foundation's public register of legal entities — every entity with its 20-character LEI, legal name, country, jurisdiction and registration status.",
     "homepage": "https://meridian.online/datasets/gleif",
     "keywords": [
@@ -3676,9 +4892,9 @@
     "name": "gleif",
     "resources": [
       {
-        "bytes": 154986997,
+        "bytes": 155478991,
         "format": "parquet",
-        "hash": "sha256:775f98c754eae6c1fc91a8d2a4cb116c4b5625d3cb74db8cf3fd255f5edf5b66",
+        "hash": "sha256:4583f9b5d93779f864b1f644e4331bb631033bf81dba4654e2419b815eadf4ba",
         "mediatype": "application/vnd.apache.parquet",
         "name": "gleif",
         "path": "https://openlake.meridian.online/gleif/lei.parquet",
@@ -3716,7 +4932,7 @@
               "description": "Country of the entity's legal address, as the GLEIF register records it. The register types this element as a two-letter country code (LEI-CDF v3.1's CountryCodeType), and the pattern here is that shape. It checks shape, not assignment: the schema itself notes that a well-formed pair of upper-case letters need not be a valid ISO 3166 entry, and values outside the ISO-assigned list do occur in this column, so treat membership of an ISO reference list as something to verify rather than assume.",
               "name": "country",
               "type": "string",
-              "x-finetype-confidence": 0.998,
+              "x-finetype-confidence": 0.9959,
               "x-finetype-label": "geography.location.country_code"
             },
             {
@@ -3727,7 +4943,7 @@
               "description": "City of the entity's legal address.",
               "name": "city",
               "type": "string",
-              "x-finetype-confidence": 0.652,
+              "x-finetype-confidence": 1.0,
               "x-finetype-label": "geography.location.city"
             },
             {
@@ -3740,7 +4956,7 @@
               "x-curated-constraints": [
                 "pattern"
               ],
-              "x-finetype-confidence": 0.9997,
+              "x-finetype-confidence": 0.6549,
               "x-finetype-label": "geography.location.country_code"
             },
             {
@@ -3757,8 +4973,8 @@
                 "minLength",
                 "pattern"
               ],
-              "x-finetype-confidence": 0.6,
-              "x-finetype-label": "representation.identifier.alphanumeric_id"
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -3769,42 +4985,10 @@
                 ],
                 "required": true
               },
-              "description": "The register's entity status, as text: ACTIVE (legally registered and operating as of the last report), INACTIVE (no longer legally registered or operating), or the four-character string NULL, which the register uses to mean the status is not applicable. These three are LEI-CDF v3.1's EntityStatusEnum. It is not a boolean, and the string NULL is a reported value rather than a missing one — the field is declared required so that an actual SQL null reads as a violation instead of as a synonym for that value.",
-              "falseValues": [
-                "false",
-                "no",
-                "off",
-                "False",
-                "No",
-                "Off",
-                "FALSE",
-                "NO",
-                "OFF",
-                "disabled",
-                "Disabled",
-                "DISABLED",
-                "inactive",
-                "Inactive",
-                "INACTIVE"
-              ],
+              "description": "The register's entity status, as text: ACTIVE (legally registered and operating as of the last report), INACTIVE (no longer legally registered or operating), or the four-character string NULL, which the register uses to mean the status is not applicable. These three are LEI-CDF v3.1's EntityStatusEnum. It is not a boolean, and the string NULL is a reported value rather than a missing one — the field is declared required so that an actual SQL null reads as a violation instead of as a synonym for that value. finetype labels the column representation.boolean.terms and, for that label, would list terms read as true and as false, among them ACTIVE and INACTIVE; `trueValues` and `falseValues` are empty here because no value of this text field is read as a boolean, and NULL has no place in either list.",
+              "falseValues": [],
               "name": "entity_status",
-              "trueValues": [
-                "true",
-                "yes",
-                "on",
-                "True",
-                "Yes",
-                "On",
-                "TRUE",
-                "YES",
-                "ON",
-                "enabled",
-                "Enabled",
-                "ENABLED",
-                "active",
-                "Active",
-                "ACTIVE"
-              ],
+              "trueValues": [],
               "type": "string",
               "x-curated-constraints": [
                 "enum",
@@ -3820,7 +5004,7 @@
                   "NULL"
                 ],
                 "open": true,
-                "rows": 3526561
+                "rows": 3535322
               },
               "x-finetype-label": "representation.boolean.terms"
             },
@@ -3846,7 +5030,7 @@
                   "RETIRED"
                 ],
                 "open": true,
-                "rows": 3526561
+                "rows": 3535322
               },
               "x-finetype-label": "representation.text.word",
               "x-finetype-nominated": true
@@ -3908,7 +5092,7 @@
       }
     ],
     "title": "GLEIF — Legal Entity Identifiers",
-    "x-finetype-version": "0.6.69"
+    "x-finetype-version": "0.6.71"
   },
   "library.edgar_lei": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
@@ -3923,9 +5107,15 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-18T03:58:59Z",
-    "description": "A resolved crosswalk linking SEC EDGAR registrants (CIK / ticker / fund series) to their GLEIF Legal Entity Identifier (LEI) — one row per link between an EDGAR identifier and an LEI, each carrying its provenance tier, method and confidence. Authoritative edges come from official SEC/GLEIF registration (no guessing); the operating-company tail is linked by probabilistic name resolution (Fellegi-Sunter / Splink): exact normalized-name matches are confirmed (98% of them agree with GLEIF's own SEC registrations, measured on the filers those name, whose name matches the crosswalk replaces with the registration), while name-only fuzzy matches are surfaced as candidates rather than auto-confirmed. A point-in-time snapshot, with an as-of date on every row.",
+    "created": "2026-12-22T10:08:24Z",
+    "description": "The resolved link between SEC EDGAR entities (the CIK for companies, the series ID for funds) and their GLEIF Legal Entity Identifier (LEI): one row per link between an EDGAR identifier and an LEI, keyed by a typed identifier (key_type = cik | series), each carrying its provenance tier, method and confidence. Every edge is built from official sources only, the SEC's and GLEIF's, and its tier says how: authoritative where an official registration record links them (SEC Form N-CEN, as reported by the registrant, or GLEIF's registration-authority cross-reference), with no guessing; confirmed for an exact normalized-name match from probabilistic name resolution (Fellegi-Sunter / Splink), 98% of which agree with GLEIF's own SEC registrations, measured on the filers those name, whose name matches the crosswalk replaces with the registration; candidate for a name-only fuzzy match, surfaced rather than asserted; and ambiguous for an exact name that matched more than one entity. A point-in-time snapshot, with an as-of date on every row.",
     "homepage": "https://meridian.online/datasets/edgar_gleif",
+    "keywords": [
+      "companies",
+      "crosswalk",
+      "entity-resolution",
+      "finance"
+    ],
     "licenses": [
       {
         "name": "CC0-1.0",
@@ -3936,9 +5126,9 @@
     "name": "edgar_gleif",
     "resources": [
       {
-        "bytes": 10594575,
+        "bytes": 10639729,
         "format": "parquet",
-        "hash": "sha256:ad533c8710f69fde261091bf0148be090b4be972536a9d876c37d9065b6ff663",
+        "hash": "sha256:27584b5216e7a492f6934a037e1b393b510f5dbeda665bab59b97e9e3aef4618",
         "mediatype": "application/vnd.apache.parquet",
         "name": "edgar_gleif",
         "path": "https://openlake.meridian.online/library/edgar_lei.parquet",
@@ -3962,7 +5152,7 @@
                   "series"
                 ],
                 "open": true,
-                "rows": 210302
+                "rows": 211503
               },
               "x-finetype-label": "representation.text.word"
             },
@@ -3972,18 +5162,17 @@
                 "minLength": 4,
                 "pattern": "^([1-9][0-9]{0,9}|[A-Z]{1,3}[0-9]{7,9})$"
               },
-              "description": "The SEC-side identifier this edge is keyed on, read according to `key_type`: for cik rows an EDGAR Central Index Key in decimal digits with no leading zeros; for series rows an SEC fund identifier — an uppercase letter prefix followed by digits (S…, CEF…). Text, not a number: the two schemes share one column, so the pattern above is their union and no arithmetic type describes it. To join it to `edgar.cik`, render that integer column as text — see `x-joins`.",
+              "description": "The SEC-side identifier this edge is keyed on, read according to `key_type`: for cik rows an EDGAR Central Index Key in decimal digits with no leading zeros; for series rows an SEC fund identifier — an uppercase letter prefix followed by digits (S…, CEF…). Text, not a number: the two schemes share one column, so the pattern above is their union and no arithmetic type describes it. To join it to `edgar.cik`, render that integer column as text — see `x-joins`. finetype labels the column representation.numeric.integer_number, whose display block would group a number's digits in thousands; `x-finetype-display` is empty here because an identifier is shown as written, and the series values are not numbers.",
               "name": "key",
               "type": "string",
-              "x-finetype-confidence": 0.7,
-              "x-finetype-display": {
-                "number": ",d"
-              },
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-confidence": 0.461,
+              "x-finetype-display": {},
               "x-finetype-label": "representation.numeric.integer_number",
-              "x-finetype-pattern-fit": {
-                "canonical": "^-?[0-9]+$",
-                "outcome": "widened"
-              },
               "x-finetype-unsupported-constraints": {
                 "pattern": "^-?[0-9]+$|^[A-Z0-9]{10}$"
               }
@@ -4012,9 +5201,12 @@
               "constraints": {
                 "pattern": "^[A-Z0-9]{4}[A-Z0-9]{14}[0-9]{2}$"
               },
-              "description": "GLEIF Legal Entity Identifier (ISO 17442): a four-character alphanumeric LOU prefix, fourteen alphanumeric entity characters, then two check digits — ISO 7064 MOD 97-10 over the eighteen that precede them. The `pattern` below states the shape and nothing more: no regular expression evaluates a checksum, and `00000000000000000000` satisfies this one. The arithmetic is checked where the edge is built: `models/load.sql` declares it and `models/package.sql` gates the terminal table on it. A value GLEIF publishes is admitted whether or not its check digits satisfy the standard, because the register defines which identifiers exist.",
+              "description": "GLEIF Legal Entity Identifier (ISO 17442): a four-character alphanumeric LOU prefix, fourteen alphanumeric entity characters, then two check digits — ISO 7064 MOD 97-10 over the eighteen that precede them. The `pattern` below states the shape and nothing more: no regular expression evaluates a checksum, and `00000000000000000000` satisfies this one. The arithmetic is checked where the edge is built: `models/load.sql` declares it and `checks/lei_mod97.sql` gates the terminal table on it. A value GLEIF publishes is admitted whether or not its check digits satisfy the standard, because the register defines which identifiers exist.",
               "name": "lei",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-confidence": 1.0,
               "x-finetype-label": "finance.securities.lei"
             },
@@ -4023,11 +5215,15 @@
                 "maxLength": 500,
                 "minLength": 1
               },
-              "description": "The entity's official legal name — GLEIF's own `legal_name` column, carried through the join unchanged (`models/package.sql` selects `g.legal_name`), so it is the same register element `gleif.legal_name` describes and takes the same bounds. LEI-CDF v3.1 types this element NameType, a complexType whose simpleContent extends Tokenized500Type, restricting the text to between 1 and 500 characters — the value space `gleif.legal_name`'s own description names for the same element, not a bound measured off one build. A snapshot narrower than the register at either end would be true of today's rows and false of the element a consumer is validating against.",
+              "description": "The entity's official legal name — GLEIF's own `legal_name` column, carried through the join unchanged (`models/package.sql` selects `g.legal_name`), so it is the same register element `gleif.legal_name` describes and takes the same bounds. For an LEI the `gleif` object does not hold yet (a fund series GLEIF registered at SEC after that object was fetched), the value is the same element taken from GLEIF's SEC registration record of the LEI (RA000665), and `jurisdiction` and `reg_status` come from that record too. LEI-CDF v3.1 types this element NameType, a complexType whose simpleContent extends Tokenized500Type, restricting the text to between 1 and 500 characters — the value space `gleif.legal_name`'s own description names for the same element, not a bound measured off one build. A snapshot narrower than the register at either end would be true of today's rows and false of the element a consumer is validating against. The type on this field is declared, not inferred: `nominations.finetype.json` beside this descriptor nominates `representation.text.entity_name` and says why, so the field carries `x-finetype-nominated` and no confidence. Its bounds are the register's rather than that label's, whose two to two hundred characters would refuse genuine names at both ends. Inferred, the label moves with the sample: one cold run under finetype 0.6.69 typed this column `unknown`.",
               "name": "legal_name",
               "type": "string",
-              "x-finetype-confidence": 0.6478,
-              "x-finetype-label": "representation.text.entity_name"
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "representation.text.entity_name",
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -4038,7 +5234,7 @@
               "description": "GLEIF's authoritative entity category (e.g. GENERAL, FUND, BRANCH); GENERAL when unknown.",
               "name": "category",
               "type": "string",
-              "x-finetype-confidence": 0.8063,
+              "x-finetype-confidence": 0.8966,
               "x-finetype-enum-domain": {
                 "cohesion": 0.5,
                 "distinct": 4,
@@ -4049,7 +5245,7 @@
                   "SOLE_PROPRIETOR"
                 ],
                 "open": true,
-                "rows": 210302
+                "rows": 211503
               },
               "x-finetype-label": "representation.text.word"
             },
@@ -4057,15 +5253,14 @@
               "constraints": {
                 "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
               },
-              "description": "Jurisdiction the entity is constituted under, as GLEIF records it: a country code or a country-plus-subdivision code (country, hyphen, subdivision) where GLEIF holds one — US-DE, AE-SH. It checks shape, not assignment: a well-formed value need not be a valid ISO 3166 entry, and values outside the ISO-assigned lists do occur in this column, so treat membership of an ISO reference list as something to verify rather than assume. The type on this field is declared, not inferred: `nominations.finetype.json` beside this descriptor nominates `geography.location.country_code` and says why, so the field carries `x-finetype-nominated` and no confidence. No label names the union of the two shapes, and every value begins with its country; the pattern here stays widened past that label's two letters to admit the subdivision suffix. Inferred, the label is a draw: finetype returned geography.location.state_code on 260 of 300 independent 100-value samples of this column, geography.location.country_code on 34 and unknown on 6.",
+              "description": "Jurisdiction the entity is constituted under, as GLEIF records it (from the `gleif` object or, for an LEI it does not hold yet, from GLEIF's SEC registration record): a country code or a country-plus-subdivision code (country, hyphen, subdivision) where GLEIF holds one — US-DE, AE-SH. It checks shape, not assignment: a well-formed value need not be a valid ISO 3166 entry, and values outside the ISO-assigned lists do occur in this column, so treat membership of an ISO reference list as something to verify rather than assume. The type on this field is declared, not inferred: `nominations.finetype.json` beside this descriptor nominates `geography.location.country_code` and says why, so the field carries `x-finetype-nominated` and no confidence. No label names the union of the two shapes, and every value begins with its country; the pattern here stays widened past that label's two letters to admit the subdivision suffix. Inferred, the label is a draw: finetype returned geography.location.state_code on 260 of 300 independent 100-value samples of this column, geography.location.country_code on 34 and unknown on 6.",
               "name": "jurisdiction",
               "type": "string",
+              "x-curated-constraints": [
+                "pattern"
+              ],
               "x-finetype-label": "geography.location.country_code",
-              "x-finetype-nominated": true,
-              "x-finetype-pattern-fit": {
-                "canonical": "^[A-Z]{2}$",
-                "outcome": "widened"
-              }
+              "x-finetype-nominated": true
             },
             {
               "constraints": {
@@ -4073,22 +5268,23 @@
                 "minLength": 1,
                 "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\-_]*[a-zA-Z0-9])?$"
               },
-              "description": "GLEIF's registration status for the matched LEI record — ISSUED, LAPSED, RETIRED or another of the register's states. The type on this field is declared, not inferred: `nominations.finetype.json` beside this descriptor nominates `representation.text.word` and says why, so the field carries `x-finetype-nominated` and no confidence. Inferred, the label is a draw: finetype returned it on 262 of 300 independent 100-value samples of this column and geography.location.state_code on 38.",
+              "description": "GLEIF's registration status for the matched LEI record, from the `gleif` object or, for an LEI it does not hold yet, from GLEIF's SEC registration record — ISSUED, LAPSED, RETIRED or another of the register's states. The type on this field is declared, not inferred: `nominations.finetype.json` beside this descriptor nominates `representation.text.word` and says why, so the field carries `x-finetype-nominated` and no confidence. Inferred, the label is a draw: finetype returned it on 262 of 300 independent 100-value samples of this column and geography.location.state_code on 38.",
               "name": "reg_status",
               "type": "string",
               "x-finetype-enum-domain": {
-                "cohesion": 0.8330000042915344,
-                "distinct": 6,
+                "cohesion": 0.7139999866485596,
+                "distinct": 7,
                 "domain": [
                   "ANNULLED",
                   "DUPLICATE",
                   "ISSUED",
                   "LAPSED",
                   "PENDING_ARCHIVAL",
+                  "PENDING_TRANSFER",
                   "RETIRED"
                 ],
                 "open": true,
-                "rows": 210296
+                "rows": 211503
               },
               "x-finetype-label": "representation.text.word",
               "x-finetype-nominated": true
@@ -4102,7 +5298,7 @@
               "description": "How the edge was established. Authoritative: sec-registration (GLEIF RA000665) or sec-ncen (SEC Form N-CEN). Probabilistic: exact_name (identical normalized company name) or jaro_winkler (fuzzy name).",
               "name": "method",
               "type": "string",
-              "x-finetype-confidence": 0.6544,
+              "x-finetype-confidence": 0.6719,
               "x-finetype-enum-domain": {
                 "cohesion": 0.5,
                 "distinct": 4,
@@ -4113,7 +5309,7 @@
                   "sec-registration"
                 ],
                 "open": true,
-                "rows": 210302
+                "rows": 211503
               },
               "x-finetype-label": "representation.text.word"
             },
@@ -4136,7 +5332,7 @@
                   "confirmed"
                 ],
                 "open": true,
-                "rows": 210302
+                "rows": 211503
               },
               "x-finetype-label": "representation.text.word",
               "x-finetype-nominated": true
@@ -4145,13 +5341,13 @@
               "description": "Edge confidence in [0, 1]: 1.0 for authoritative edges; the Fellegi-Sunter posterior match probability under the frozen resolution model for probabilistic edges.",
               "name": "confidence",
               "type": "number",
-              "x-finetype-confidence": 0.9997,
+              "x-finetype-confidence": 0.9998,
               "x-finetype-display": {
                 "number": ","
               },
               "x-finetype-label": "representation.numeric.decimal_number",
               "x-finetype-unsupported-constraints": {
-                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+                "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
               }
             },
             {
@@ -4201,23 +5397,18 @@
       }
     ],
     "title": "EDGAR ↔ GLEIF — company-to-LEI crosswalk",
-    "x-finetype-version": "0.6.67",
+    "x-finetype-version": "0.6.71",
     "x-joins": {
-      "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither of these joins satisfies that against the published bytes — see each `cardinality` and (in the built descriptor) `coverage`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. `coverage` does NOT live in this file: a hand-typed row count decays as soon as an upstream source grows, which is exactly what happened here (four weeks stale on 2026-08-13). `crosswalk_join.py --write` measures it from the build and writes it into the built descriptor instead, which publish stores in the lake.",
+      "$comment": "How to join this crosswalk to the packages it references, and how far each join reaches. These are NOT `schema.foreignKeys`: a Data Package foreign key asserts that every value on the left exists on the right, and neither join can promise that of every build: the `edgar` join is partial by design, and the `gleif` join, though a build normally resolves every edge, can refer to an LEI the GLEIF object does not hold yet (a fund series named from its SEC registration record) or that a later GLEIF republish lacks — see each `cardinality`. Declaring them as foreign keys would advertise a guarantee the data does not keep, so the guarantee is dropped and the reachable part is stated instead. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record alongside the input asset hashes) and guarded by `check_join_edgar` and `check_join_gleif`.",
       "joins": [
         {
-          "cardinality": "partial — 6,530 of 186,467 rows match. Neither side contains the other.",
+          "cardinality": "Not a foreign key: most left rows have no match because `edgar` is a ticker/exchange listing rather than the CIK universe, and `edgar` also holds keys this crosswalk does not carry. Coverage is recorded in the Run record by `measure_joins`.",
           "compareAs": "text",
-          "coverage": {
-            "matched": 6530,
-            "rows": 186467
-          },
           "description": "SEC-side identity: a cik-typed edge to the EDGAR company-ticker table. `edgar` is a ticker/exchange listing, not the CIK universe, so it covers a small part of the registrants this crosswalk keys on; the direction of containment runs neither way. Join by rendering `edgar.cik` (an integer) as text and comparing it to `key` (text) — the rendering is exact, because no published CIK carries a leading zero.",
           "evidence": "For key_type='cik' rows, `key` is the EDGAR Central Index Key as reported to SEC EDGAR. Where both sides hold the same registrant the values agree exactly; the shortfall is coverage, not disagreement — `edgar` is built from the SEC's company-tickers file, so its reach follows that file rather than the registrant population.",
           "fields": [
             "key"
           ],
-          "measuredAgainst": "sha256:c9ad5a7d87de9389e25c3f1bbc44fe08411aa3cc61433cb8f4a05bff4996c5a0",
           "name": "edgar",
           "package": "https://meridian.online/datasets/sec/company_tickers_exchange/datapackage.json",
           "reference": {
@@ -4232,12 +5423,8 @@
           }
         },
         {
-          "cardinality": "partial — 210,296 of 210,302 rows match. `coverage` is written into the built descriptor, not into this file — see `verifiedBy` below.",
+          "cardinality": "Not declared as a foreign key: while edges normally resolve to a row in the GLEIF snapshot, an edge can refer to an LEI the GLEIF snapshot does not hold yet (a fund series named from GLEIF's SEC registration record), and one built against an earlier GLEIF release can refer to an LEI absent from a republished GLEIF snapshot. Coverage is recorded in the Run record by `measure_joins` — see `verifiedBy` below.",
           "compareAs": "exact",
-          "coverage": {
-            "matched": 210296,
-            "rows": 210302
-          },
           "description": "GLEIF-side identity: the LEI each edge resolved to. Join `lei` to `gleif.lei` directly — both sides are text and no rendering is involved.",
           "evidence": {
             "blocking": [
@@ -4254,12 +5441,12 @@
             "method": "Fellegi-Sunter probabilistic record linkage (Splink), frozen model, for the operating-company tail; official SEC/GLEIF registration for authoritative edges",
             "precision": "exact normalized-name matches auto-confirmed; name-only fuzzy matches surfaced as candidate, not confirmed. Measured in November 2026 against GLEIF's own SEC registrations (RA000665), on the filers they name: 98% of exact-name confirmations and 20% of fuzzy candidates are the registered LEI. The crosswalk replaces those filers' name matches with the registration, so the published name-matched rows are other filers; scripts/measure_precision.sql reproduces the figures",
             "status": "per-row (see the tier column)",
+            "summary": "Official (SEC N-CEN or GLEIF's registration-authority cross-reference) where authoritative; otherwise Splink name resolution: exact-name matches confirmed (98% agree with GLEIF's own SEC registrations, on the filers those name), fuzzy matches surfaced as candidate.",
             "tie_break": "the same legal form, then ISSUED > LAPSED > RETIRED, then US jurisdiction, then the lower LEI"
           },
           "fields": [
             "lei"
           ],
-          "measuredAgainst": "sha256:6ad646994c5874854bacec92fb07029280a5f430e223632605b78941225ba74a",
           "name": "gleif",
           "package": "https://meridian.online/datasets/gleif/lei/datapackage.json",
           "reference": {
@@ -4270,7 +5457,7 @@
           }
         }
       ],
-      "verifiedBy": "datasets/edgar_gleif/scripts/crosswalk_join.py — the same script both writes and checks `coverage`. Run with `--write`, right after `describe`, it measures each join above against this build's own Parquet and writes `coverage` into the built descriptor (arcform.yaml step `derive_join_coverage`). Run with no flags, it re-measures against the published objects instead and fails if the published `coverage` disagrees."
+      "verifiedBy": "Protocol steps `measure_joins`, `check_join_edgar` and `check_join_gleif` measure and check each join against the build's own staged Parquet and fetched upstream snapshots on every Run."
     }
   },
   "library.ourairports": {
@@ -7079,9 +8266,14 @@
         "title": "Meridian"
       }
     ],
-    "created": "2026-11-16T23:55:48Z",
+    "created": "2026-12-16T08:45:49Z",
     "description": "The U.S. Securities and Exchange Commission's company-tickers file from its EDGAR system: one row per ticker symbol, with the Central Index Key (CIK), EDGAR conformed company name and exchange it is associated with. A company with several listed securities has several rows — 1RT Acquisition Corp. (CIK 2054272) has ONCH, ONCHU and ONCHW — so CIK alone is not a key. The SEC updates the file to support EDGAR searches and does not guarantee its accuracy or scope: it is a ticker list, not a register of every company with securities registered with the SEC.",
     "homepage": "https://meridian.online/datasets/edgar",
+    "keywords": [
+      "companies",
+      "securities",
+      "US"
+    ],
     "licenses": [
       {
         "name": "other-pd",
@@ -7092,9 +8284,9 @@
     "name": "edgar",
     "resources": [
       {
-        "bytes": 278528,
+        "bytes": 276969,
         "format": "parquet",
-        "hash": "sha256:c9ad5a7d87de9389e25c3f1bbc44fe08411aa3cc61433cb8f4a05bff4996c5a0",
+        "hash": "sha256:0644604216fdcba01a7dc4f10388752ec3260d1ed2d706c1a6ab9d043fe6759e",
         "mediatype": "application/vnd.apache.parquet",
         "name": "edgar",
         "path": "https://openlake.meridian.online/sec/company_tickers_exchange.parquet",
@@ -7141,7 +8333,7 @@
               "description": "Listing venue for the ticker (e.g. NYSE, Nasdaq, CBOE, OTC, TXSE — the Texas Stock Exchange).",
               "name": "exchange",
               "type": "string",
-              "x-finetype-confidence": 1.0,
+              "x-finetype-confidence": 0.9552,
               "x-finetype-enum-domain": {
                 "cohesion": 0.800000011920929,
                 "distinct": 5,
@@ -7153,7 +8345,7 @@
                   "TXSE"
                 ],
                 "open": true,
-                "rows": 10241
+                "rows": 10198
               },
               "x-finetype-label": "representation.text.word"
             },
@@ -7183,7 +8375,7 @@
       }
     ],
     "title": "SEC EDGAR — Company Tickers",
-    "x-finetype-version": "0.6.67"
+    "x-finetype-version": "0.6.69"
   },
   "unece.unlocode": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
