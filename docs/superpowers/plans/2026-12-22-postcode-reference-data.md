@@ -10,7 +10,7 @@ Implements `docs/superpowers/specs/2026-12-22-postcode-reference-data.md`. Read 
 - Fetches send `User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"`.
 - Fixtures are cut down from the real files, keep the source's member names and header, and stay under about 200 KB each. `testdata/README.md` says how each was cut.
 - A new Protocol's table is not in the lake, so `testdata/lake_descriptors.json` is a copy of another Protocol's current one, and each new table gets a placeholder `testdata/published/<schema.table>.datapackage.json` naming its one resource with no `hash` or `created`, as `datasets/geoboundaries/testdata/` does. Every test fixtures both at their `build/` paths, since `arc test` refuses a fetching step with no fixture and a step with only some of its outputs fixtured.
-- `datasets/label-agreement.json` is shared by all four Protocols, so tasks 1 to 4 do not edit it. In tasks 1 to 4, a test that expects success may stop at `check_label_agreement_open_differences` and nowhere else; every refusal test passes, and any other failure is a failure. The task reports the differences the check prints, and task 5 adds the reasons one Protocol at a time.
+- `datasets/label-agreement.json` is shared by all four Protocols, so tasks 1 to 4 do not edit it. A test's own row checks run after every Protocol step, so a test stopped at `check_label_agreement_open_differences` has checked no rows. Where a Protocol needs new reasons, tasks 1 to 4 prove their tests in a scratch tree laid out as the `protocol-tests` job lays it out (the Protocol's folder, `contracts/` and the four policy files), with the proposed reasons added to the scratch copy of `label-agreement.json`: every test passes there. The task reports those reasons, and task 5 commits them one Protocol at a time.
 - The README's step list is generated: `python scripts/check_protocol_readme.py --write`.
 
 ## Tasks
@@ -21,25 +21,25 @@ Tasks 1 to 4 are independent of each other, up to the label-agreement reasons th
 
 Fetch the Gazetteer ZIP and the eleven ACS table files; `load.sql` builds both tables with the spec's refusals; export, describe, validate, stamp and check each table.
 
-Verify: `cd datasets/zcta && arc test` passes every test (seconds to a few minutes, no network), subject to the label-agreement ground rule above.
+Verify: `cd datasets/zcta && arc test` passes every test (seconds to a few minutes, no network), in the repository or, where reasons are needed, in the scratch tree the ground rule describes.
 
 ### 2. `datasets/postcodes_gb`: `ons/postcodes_gb`
 
 Fetch the ONSPD ZIP, extract the national CSV and the country, region and local authority lookup files, and build the table with the three guards against Northern Ireland and Crown Dependency rows.
 
-Verify: `cd datasets/postcodes_gb && arc test` passes, including the pass case's check that no `BT`, `GY`, `JE` or `IM` row is in the output and the two guard refusals, subject to the label-agreement ground rule above.
+Verify: `cd datasets/postcodes_gb && arc test` passes, including the pass case's check that no `BT`, `GY`, `JE` or `IM` row is in the output and the two guard refusals, in the repository or, where reasons are needed, in the scratch tree the ground rule describes.
 
 ### 3. `datasets/imd_england`: `mhclg/imd_england`
 
 Fetch File 7 and build the table, reading columns by position against the expected header.
 
-Verify: `cd datasets/imd_england && arc test` passes, subject to the label-agreement ground rule above.
+Verify: `cd datasets/imd_england && arc test` passes, in the repository or, where reasons are needed, in the scratch tree the ground rule describes.
 
 ### 4. `datasets/poa`: `abs/poa_2021` and `abs/seifa_poa_2021`
 
 Fetch the allocation workbook and the SEIFA workbook (ABS answers 403 to an empty User-Agent), build both tables, and run the cross-checks between them.
 
-Verify: `cd datasets/poa && arc test` passes, subject to the label-agreement ground rule above.
+Verify: `cd datasets/poa && arc test` passes, in the repository or, where reasons are needed, in the scratch tree the ground rule describes.
 
 ### 5. Register each Protocol
 
