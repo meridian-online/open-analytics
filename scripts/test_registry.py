@@ -253,27 +253,26 @@ def protocol_name_problems(registry: dict[str, Any], root: Path) -> list[str]:
 
 
 # How a Protocol names another published dataset: its file or a fixed copy of it on the lake's
-# host, or its table in the attached catalogue.
-PUBLISHED = re.compile(
-    r"openlake\.meridian\.online/([a-z][a-z0-9_]*)/([a-z][a-z0-9_]*)[./]"
-    r"|\bmeridian\.([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\b"
-)
+# host, or its table in the attached catalogue, under `meridian` or the name it is attached as.
+FILE = re.compile(r"openlake\.meridian\.online/([a-z][a-z0-9_]*)/([a-z][a-z0-9_]*)[./]")
+ATTACHED = re.compile(r"openlake\.meridian\.online/catalog/open\.ducklake['\"]\s+AS\s+(\w+)", re.IGNORECASE)
 # How a declared join names the package it reaches.
 JOINED = re.compile(r"meridian\.online/datasets/([a-z][a-z0-9_]*)/([a-z][a-z0-9_]*)/datapackage\.json$")
 
 
 def reads_of(protocol: Path) -> set[str]:
     """Every `<namespace>/<name>` the Protocol in this directory reads or declares a join to."""
-    found: set[str] = set()
+    code: list[str] = []
     for path in protocol.rglob("*"):
         relative = path.relative_to(protocol)
-        if not path.is_file() or {"testdata", "build"} & set(relative.parts) or path.name.startswith("test_") or path.name == "tests.yaml":
-            continue
-        if path.suffix in (".yaml", ".sql", ".py"):
-            code = "\n".join(
-                line for line in path.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith(("#", "--"))
-            )
-            found |= {f"{m[1] or m[3]}/{m[2] or m[4]}" for m in PUBLISHED.finditer(code)}
+        skipped = {"testdata", "build"} & set(relative.parts) or path.name.startswith("test_") or path.name == "tests.yaml"
+        if path.is_file() and path.suffix in (".yaml", ".sql", ".py") and not skipped:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            code.append("\n".join(line for line in lines if not line.lstrip().startswith(("#", "--"))))
+    text = "\n".join(code)
+    aliases = "|".join(sorted({"meridian", *ATTACHED.findall(text)}))
+    table = re.compile(rf"\b(?:{aliases})\.([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\b")
+    found = {f"{m[1]}/{m[2]}" for pattern in (FILE, table) for m in pattern.finditer(text)}
     # `descriptor.overrides.json`, or one `<table>.overrides.json` for each table of several.
     for overrides in sorted(protocol.glob("*.overrides.json")):
         joins = json.loads(overrides.read_text(encoding="utf-8")).get("x-joins", {}).get("joins", [])
@@ -283,10 +282,9 @@ def reads_of(protocol: Path) -> set[str]:
 
 def dependent_problems(registry: dict[str, Any], root: Path) -> list[str]:
     """Each entry whose `dependents` differs from the other Protocols that read or join it."""
+    # Every Protocol two levels down: under `datasets/`, `examples/`, `analyses/` and the like.
     reads = {
-        manifest.relative_to(root).as_posix(): reads_of(manifest.parent)
-        for top in ("datasets", "examples")
-        for manifest in sorted((root / top).glob("*/arcform.yaml"))
+        manifest.relative_to(root).as_posix(): reads_of(manifest.parent) for manifest in sorted(root.glob("*/*/arcform.yaml"))
     }
     found = []
     for entry in registry.get("datasets", []):
@@ -552,6 +550,10 @@ class LifecycleAndDependents(unittest.TestCase):
             "datasets/joins/descriptor.overrides.json": json.dumps(
                 {"x-joins": {"joins": [{"package": "https://meridian.online/datasets/acme/up/datapackage.json"}]}}
             ),
+            # An analysis beside the datasets, attaching the lake under a name of its own.
+            "analyses/study/arcform.yaml": "name: study\n",
+            "analyses/study/models/read.sql": "ATTACH 'ducklake:https://openlake.meridian.online/catalog/open.ducklake' "
+            "AS lake\n  (READ_ONLY);\nSELECT * FROM lake.acme.up;\n",
             # A Protocol of several tables declares each table's joins in that table's overrides.
             "datasets/many/arcform.yaml": "name: many\n",
             "datasets/many/pairs.overrides.json": json.dumps(
@@ -561,7 +563,8 @@ class LifecycleAndDependents(unittest.TestCase):
             "datasets/other/tests.yaml": "sql: SELECT * FROM meridian.acme.up\n",
             "datasets/other/testdata/x.sql": "SELECT * FROM meridian.acme.up;\n",
         }
-        wanted = [f"datasets/{n}/arcform.yaml" for n in ("joins", "many", "reads", "sql")]
+        wanted = ["analyses/study/arcform.yaml"]
+        wanted += [f"datasets/{n}/arcform.yaml" for n in ("joins", "many", "reads", "sql")]
         registry = {"datasets": [entry("up", "up", wanted), entry("other", "other")]}
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

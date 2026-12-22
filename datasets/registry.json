@@ -158,7 +158,7 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/gleif/arcform.yaml",
-      "dependents": ["datasets/edgar_gleif/arcform.yaml"]
+      "dependents": ["analyses/naive_match_trap/arcform.yaml", "datasets/edgar_gleif/arcform.yaml"]
     },
     {
       "uid": "2a3364ec-4166-4f54-ba90-45c04ec8fb7e",
@@ -171,7 +171,7 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/edgar/arcform.yaml",
-      "dependents": ["datasets/edgar_gleif/arcform.yaml"]
+      "dependents": ["analyses/naive_match_trap/arcform.yaml", "datasets/edgar_gleif/arcform.yaml"]
     },
     {
       "uid": "c4e4a53c-1163-4a49-9629-73f444254f06",
@@ -196,7 +196,8 @@
       ],
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
-      "protocol": "datasets/edgar_gleif/arcform.yaml"
+      "protocol": "datasets/edgar_gleif/arcform.yaml",
+      "dependents": ["analyses/naive_match_trap/arcform.yaml"]
     },
     {
       "uid": "54c62eca-deae-45a0-b55a-8aea44226698",
