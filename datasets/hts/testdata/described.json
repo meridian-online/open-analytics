@@ -17,9 +17,16 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-11-15T09:09:37Z",
-  "description": "The Harmonized Tariff Schedule of the United States, issued by the U.S. International Trade Commission: every chapter, heading, subheading, tariff line and statistical line as a row with its parent, with each line's duty rates, units and footnotes as USITC prints them.",
+  "created": "2026-12-13T10:53:06Z",
+  "description": "The Harmonized Tariff Schedule of the United States, issued by the U.S. International Trade Commission (USITC): every chapter, heading, subheading, tariff line and statistical line as a row with its parent, so a ten-digit import code rolls up to its chapter. Each line carries its duty rates, units and footnotes as USITC prints them, and release names USITC's revision of the schedule the row comes from.",
   "homepage": "https://meridian.online/datasets/usitc/hts",
+  "keywords": [
+    "classification",
+    "trade",
+    "tariffs",
+    "reference",
+    "US"
+  ],
   "licenses": [
     {
       "name": "other-pd",
@@ -30,9 +37,9 @@
   "name": "hts",
   "resources": [
     {
-      "bytes": 2096468,
+      "bytes": 2100068,
       "format": "parquet",
-      "hash": "sha256:6d5ca5c7536ea883fc736373d71c5102cbc04ab5d15ff9437ed4d97fc470cd7d",
+      "hash": "sha256:a9003744b26a37171848b2b5a5794b7d2f8a5a8fe8acc204598dcff88e301006",
       "mediatype": "application/vnd.apache.parquet",
       "name": "hts",
       "path": "https://openlake.meridian.online/usitc/hts.parquet",
@@ -47,12 +54,13 @@
             "description": "HTS code, digits only: 2 (chapter), 4 (heading), 6 (subheading), 8 (tariff line) or 10 (statistical line) digits. Join other data on this column.",
             "name": "code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "geography.transportation.hs_code",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^\\d{4}\\.?\\d{2}(\\.?\\d{2}){0,2}$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -61,7 +69,7 @@
             "description": "The code as USITC prints it, with dots (8471.30.01.00). For a chapter, the two digits.",
             "name": "code_display",
             "type": "string",
-            "x-finetype-confidence": 0.9998,
+            "x-finetype-confidence": 0.9999,
             "x-finetype-label": "geography.transportation.hs_code",
             "x-finetype-pattern-fit": {
               "canonical": "^\\d{4}\\.?\\d{2}(\\.?\\d{2}){0,2}$",
@@ -88,7 +96,7 @@
                 "tariff_line"
               ],
               "open": true,
-              "rows": 42036
+              "rows": 42050
             },
             "x-finetype-label": "representation.text.word",
             "x-finetype-nominated": true
@@ -115,7 +123,12 @@
             "description": "The code one level up, always the code's own prefix; NULL for a chapter.",
             "name": "parent_code",
             "type": "string",
-            "x-finetype-confidence": 0.85,
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-confidence": 0.5389,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
           {
@@ -170,7 +183,7 @@
                 "usitc_toc"
               ],
               "open": true,
-              "rows": 42036
+              "rows": 42050
             },
             "x-finetype-label": "representation.text.word"
           },
@@ -189,7 +202,7 @@
             "description": "USITC's indent for the row in its outline, as an integer. Set for rows USITC prints; NULL for chapters, for levels derived from an outline node and for labelled levels.",
             "name": "indent",
             "type": "integer",
-            "x-finetype-confidence": 0.6,
+            "x-finetype-confidence": 0.9985,
             "x-finetype-display": {
               "number": ",d"
             },
@@ -235,7 +248,7 @@
                 "XXII"
               ],
               "open": true,
-              "rows": 42036
+              "rows": 42050
             },
             "x-finetype-label": "representation.text.word",
             "x-finetype-nominated": true
@@ -277,7 +290,7 @@
                 "Works of Art, Collectors' Pieces and Antiques"
               ],
               "open": true,
-              "rows": 42036
+              "rows": 42050
             },
             "x-finetype-label": "representation.text.plain_text"
           },
@@ -285,7 +298,7 @@
             "description": "The unit or units of quantity USITC prints for the line (for example 'kg' or 'No.'), as a list; NULL where none is printed.",
             "name": "units",
             "type": "array",
-            "x-finetype-confidence": 0.9999,
+            "x-finetype-confidence": 1.0,
             "x-finetype-label": "container.object.json_array",
             "x-finetype-pattern-fit": {
               "canonical": "^\\[.*\\]$",
@@ -334,6 +347,11 @@
             "description": "The code of the printed line whose rates this row carries: the row's own code where it prints a rate, otherwise its nearest printed ancestor that prints a general rate. Join on this to find the rate that applies to a ten-digit import code. NULL on chapters, on every row made for a prefix USITC prints only through longer codes, and on a printed line that prints no rate and has no printed ancestor that prints a general rate.",
             "name": "rate_from_code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "geography.transportation.hs_code",
             "x-finetype-nominated": true
           },
@@ -387,7 +405,7 @@
     }
   ],
   "title": "HTS — Harmonized Tariff Schedule of the United States",
-  "x-finetype-version": "0.6.67",
+  "x-finetype-version": "0.6.69",
   "x-meridian-code-list": {
     "levels": [
       "chapter",
@@ -396,5 +414,9 @@
       "tariff_line",
       "statistical_line"
     ]
-  }
+  },
+  "x-meridian-notes": [
+    "The duty rates are USITC's text as it prints it, not numbers: \"26.4%\", \"1¢/kg\" and \"Free (BH,CL,CO,…)\" are kept as written, with their units and programme codes.",
+    "A rate shown here is not always the whole duty: provisions in chapter 99 of the schedule can add duties to a line. A line's footnotes point to some of them, so read chapter 99 before taking a rate as the duty owed."
+  ]
 }
