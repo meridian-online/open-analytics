@@ -14,7 +14,8 @@
     "Census says these files should not be used for geographic analysis including area or perimeter calculation, for geocoding addresses, or for determining precise geographic area relationships. Take areas from census/zcta_2020, whose figures Census computed from its detailed boundaries.",
     "Small islands, holes and detached parts that would not show at 1:500,000 may be missing. For 48 ZCTAs, Census's internal point in census/zcta_2020 falls just outside the outline here, for the same reason.",
     "Coordinates are longitude then latitude in NAD83 (EPSG:4269), as Census publishes them, and are not converted to WGS 84. The two differ by a metre or two, far less than the outlines are generalised by.",
-    "The text is about 139 MB across the table, so select the rows you need before drawing. Reading zcta alone from the Parquet file does not download the outlines."
+    "The text is about 139 MB across the table, so select the rows you need before drawing. Reading zcta alone from the Parquet file does not download the outlines.",
+    "census/zcta_2020 holds the same 33,791 codes and joins one to one on zcta. The codes were compared at the two source files on 2026-12-22; no run checks it."
   ],
   "homepage": "https://meridian.online/datasets/census/zcta_2020_outlines",
   "licenses": [
@@ -78,27 +79,5 @@
     "geom": {
       "description": "The ZCTA's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (NAD83, EPSG:4269), as Census draws it at 1:500,000. The longest is about 187,000 characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a ZCTA with no outline."
     }
-  },
-  "x-joins": {
-    "$comment": "How to join this table to census/zcta_2020. It is declared as a join and not as a `schema.foreignKeys` entry, which would name a resource this one-resource package does not hold and assert a guarantee about the published bytes of another package.",
-    "joins": [
-      {
-        "name": "zcta_2020",
-        "description": "The ZCTA each outline belongs to, with its areas and internal point. Join `zcta` to `zcta_2020.zcta`; both sides are five-digit text.",
-        "fields": [
-          "zcta"
-        ],
-        "package": "https://meridian.online/datasets/census/zcta_2020/datapackage.json",
-        "reference": {
-          "resource": "zcta_2020",
-          "fields": [
-            "zcta"
-          ]
-        },
-        "compareAs": "exact",
-        "cardinality": "One to one: the two hold the same 33,791 codes.",
-        "evidence": "Compared on 2026-12-22 between this file and the 2026 Gazetteer's ZCTA file, which census/zcta_2020 is built from: neither holds a code the other lacks. No step of this Protocol checks it."
-      }
-    ]
   }
 }

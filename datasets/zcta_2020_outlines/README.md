@@ -5,7 +5,7 @@ The outline of each of the Census Bureau's 33,791 ZIP Code Tabulation Areas (ZCT
 | File | Facet | Answers |
 |---|---|---|
 | `arcform.yaml` (+ `models/`) | **Protocol** — how it's made | run `arc run` → produces the Dataset |
-| `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the join, the licence |
+| `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the licence |
 | `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/zcta_2020_outlines`, catalogue pointer |
 
 ## The Protocol

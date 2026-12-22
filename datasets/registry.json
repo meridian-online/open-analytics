@@ -461,8 +461,7 @@
       "aliases": [],
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
-      "protocol": "datasets/zcta/arcform.yaml",
-      "dependents": ["datasets/zcta_2020_outlines/arcform.yaml"]
+      "protocol": "datasets/zcta/arcform.yaml"
     },
     {
       "uid": "563d22a1-75ad-4315-aa02-ed7df9dd0d40",
@@ -492,8 +491,7 @@
       "aliases": [],
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
-      "protocol": "datasets/poa/arcform.yaml",
-      "dependents": ["datasets/poa_2021_outlines/arcform.yaml"]
+      "protocol": "datasets/poa/arcform.yaml"
     },
     {
       "uid": "0b5711b6-045a-48a3-bd22-414040032326",

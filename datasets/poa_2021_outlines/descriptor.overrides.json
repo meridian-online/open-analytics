@@ -14,7 +14,8 @@
     "latitude and longitude are the centre of the area's shape, not of its population or its main town: a large rural Postal Area's point can be far from anyone. The centroid is computed in Australian Albers (EPSG:3577), the equal-area projection ABS measures areas in.",
     "92 of the 2,641 areas have a centroid outside their own outline, because they are crescents, or have holes or several parts. For them point_is_centroid is false and the point is one inside the area.",
     "The outlines are at full detail, about 198 MB of text across the table and 5.5 MB for the longest (7116, in Tasmania's south-west), so select the rows you need, and simplify before drawing many. Reading poa_code, latitude and longitude from the Parquet file does not download the outlines.",
-    "Coordinates are longitude then latitude in GDA2020 (EPSG:7844), as ABS publishes them, and are not converted to WGS 84."
+    "Coordinates are longitude then latitude in GDA2020 (EPSG:7844), as ABS publishes them, and are not converted to WGS 84.",
+    "abs/poa_2021 holds the same 2,641 codes and joins one to one on poa_code. The codes were compared at the two source files on 2026-12-22; no run checks it."
   ],
   "homepage": "https://meridian.online/datasets/abs/poa_2021_outlines",
   "licenses": [
@@ -97,27 +98,5 @@
     "geom": {
       "description": "The Postal Area's outline as GeoJSON text, a Polygon or MultiPolygon geometry object in longitude and latitude (GDA2020, EPSG:7844), as ABS draws it. The longest is about 5.5 million characters. Read it as text, or with the spatial extension's ST_GeomFromGeoJSON. It is never NULL: the run fails on a Postal Area with no outline."
     }
-  },
-  "x-joins": {
-    "$comment": "How to join this table to abs/poa_2021. It is declared as a join and not as a `schema.foreignKeys` entry, which would name a resource this one-resource package does not hold and assert a guarantee about the published bytes of another package.",
-    "joins": [
-      {
-        "name": "poa_2021",
-        "description": "The Postal Area each outline belongs to, with its size and state. Join `poa_code` to `poa_2021.poa_code`; both sides are four-digit text.",
-        "fields": [
-          "poa_code"
-        ],
-        "package": "https://meridian.online/datasets/abs/poa_2021/datapackage.json",
-        "reference": {
-          "resource": "poa_2021",
-          "fields": [
-            "poa_code"
-          ]
-        },
-        "compareAs": "exact",
-        "cardinality": "One to one: the two hold the same 2,641 codes.",
-        "evidence": "Compared on 2026-12-22 between this file and ABS's allocation file, which abs/poa_2021 is built from: neither holds a code the other lacks, and every area's size agrees. No step of this Protocol checks it."
-      }
-    ]
   }
 }

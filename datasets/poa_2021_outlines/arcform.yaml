@@ -5,8 +5,8 @@
 # CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
 # arcform catalog). The fetch is http_fetch and the unzip archive_extract; load.sql reads
 # the shapefile with DuckDB's spatial extension; the COPY is parquet_export;
-# datapackage_describe emits the descriptor; finetype_validate gates the table; and
-# stamp_descriptor writes the published Parquet with its descriptor in the footer.
+# datapackage_describe emits the descriptor; stamp_descriptor writes the published
+# Parquet with its descriptor in the footer; and finetype_validate gates that file.
 # Operator code lives in the arcform repo, not here.
 #
 # A PROTOCOL OF ITS OWN. abs/poa_2021 (../poa) holds the areas' sizes and states, built from

@@ -109,33 +109,12 @@
   ],
   "title": "ZIP Code Tabulation Areas (ZCTAs), 2020: outlines",
   "x-finetype-version": "0.6.71",
-  "x-joins": {
-    "$comment": "How to join this table to census/zcta_2020. It is declared as a join and not as a `schema.foreignKeys` entry, which would name a resource this one-resource package does not hold and assert a guarantee about the published bytes of another package.",
-    "joins": [
-      {
-        "cardinality": "One to one: the two hold the same 33,791 codes.",
-        "compareAs": "exact",
-        "description": "The ZCTA each outline belongs to, with its areas and internal point. Join `zcta` to `zcta_2020.zcta`; both sides are five-digit text.",
-        "evidence": "Compared on 2026-12-22 between this file and the 2026 Gazetteer's ZCTA file, which census/zcta_2020 is built from: neither holds a code the other lacks. No step of this Protocol checks it.",
-        "fields": [
-          "zcta"
-        ],
-        "name": "zcta_2020",
-        "package": "https://meridian.online/datasets/census/zcta_2020/datapackage.json",
-        "reference": {
-          "fields": [
-            "zcta"
-          ],
-          "resource": "zcta_2020"
-        }
-      }
-    ]
-  },
   "x-meridian-notes": [
     "zcta is text, so a leading zero is kept: 00601 is in Puerto Rico and 02138 in Massachusetts. A postcode column read as a number has lost those zeros; pad it back to five digits before joining, and cut a ZIP+4 (02138-1234) to its first five.",
     "Census says these files should not be used for geographic analysis including area or perimeter calculation, for geocoding addresses, or for determining precise geographic area relationships. Take areas from census/zcta_2020, whose figures Census computed from its detailed boundaries.",
     "Small islands, holes and detached parts that would not show at 1:500,000 may be missing. For 48 ZCTAs, Census's internal point in census/zcta_2020 falls just outside the outline here, for the same reason.",
     "Coordinates are longitude then latitude in NAD83 (EPSG:4269), as Census publishes them, and are not converted to WGS 84. The two differ by a metre or two, far less than the outlines are generalised by.",
-    "The text is about 139 MB across the table, so select the rows you need before drawing. Reading zcta alone from the Parquet file does not download the outlines."
+    "The text is about 139 MB across the table, so select the rows you need before drawing. Reading zcta alone from the Parquet file does not download the outlines.",
+    "census/zcta_2020 holds the same 33,791 codes and joins one to one on zcta. The codes were compared at the two source files on 2026-12-22; no run checks it."
   ]
 }
