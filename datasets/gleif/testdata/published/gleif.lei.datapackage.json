@@ -17,7 +17,7 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-12-13T09:45:06Z",
+  "created": "2026-12-21T22:52:30Z",
   "description": "The Global Legal Entity Identifier Foundation's public register of legal entities — every entity with its 20-character LEI, legal name, country, jurisdiction and registration status.",
   "homepage": "https://meridian.online/datasets/gleif",
   "keywords": [
@@ -35,9 +35,9 @@
   "name": "gleif",
   "resources": [
     {
-      "bytes": 154986997,
+      "bytes": 155478991,
       "format": "parquet",
-      "hash": "sha256:775f98c754eae6c1fc91a8d2a4cb116c4b5625d3cb74db8cf3fd255f5edf5b66",
+      "hash": "sha256:4583f9b5d93779f864b1f644e4331bb631033bf81dba4654e2419b815eadf4ba",
       "mediatype": "application/vnd.apache.parquet",
       "name": "gleif",
       "path": "https://openlake.meridian.online/gleif/lei.parquet",
@@ -75,7 +75,7 @@
             "description": "Country of the entity's legal address, as the GLEIF register records it. The register types this element as a two-letter country code (LEI-CDF v3.1's CountryCodeType), and the pattern here is that shape. It checks shape, not assignment: the schema itself notes that a well-formed pair of upper-case letters need not be a valid ISO 3166 entry, and values outside the ISO-assigned list do occur in this column, so treat membership of an ISO reference list as something to verify rather than assume.",
             "name": "country",
             "type": "string",
-            "x-finetype-confidence": 0.998,
+            "x-finetype-confidence": 0.9959,
             "x-finetype-label": "geography.location.country_code"
           },
           {
@@ -86,7 +86,7 @@
             "description": "City of the entity's legal address.",
             "name": "city",
             "type": "string",
-            "x-finetype-confidence": 0.652,
+            "x-finetype-confidence": 1.0,
             "x-finetype-label": "geography.location.city"
           },
           {
@@ -99,7 +99,7 @@
             "x-curated-constraints": [
               "pattern"
             ],
-            "x-finetype-confidence": 0.9997,
+            "x-finetype-confidence": 0.6549,
             "x-finetype-label": "geography.location.country_code"
           },
           {
@@ -116,8 +116,8 @@
               "minLength",
               "pattern"
             ],
-            "x-finetype-confidence": 0.6,
-            "x-finetype-label": "representation.identifier.alphanumeric_id"
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -128,42 +128,10 @@
               ],
               "required": true
             },
-            "description": "The register's entity status, as text: ACTIVE (legally registered and operating as of the last report), INACTIVE (no longer legally registered or operating), or the four-character string NULL, which the register uses to mean the status is not applicable. These three are LEI-CDF v3.1's EntityStatusEnum. It is not a boolean, and the string NULL is a reported value rather than a missing one — the field is declared required so that an actual SQL null reads as a violation instead of as a synonym for that value.",
-            "falseValues": [
-              "false",
-              "no",
-              "off",
-              "False",
-              "No",
-              "Off",
-              "FALSE",
-              "NO",
-              "OFF",
-              "disabled",
-              "Disabled",
-              "DISABLED",
-              "inactive",
-              "Inactive",
-              "INACTIVE"
-            ],
+            "description": "The register's entity status, as text: ACTIVE (legally registered and operating as of the last report), INACTIVE (no longer legally registered or operating), or the four-character string NULL, which the register uses to mean the status is not applicable. These three are LEI-CDF v3.1's EntityStatusEnum. It is not a boolean, and the string NULL is a reported value rather than a missing one — the field is declared required so that an actual SQL null reads as a violation instead of as a synonym for that value. finetype labels the column representation.boolean.terms and, for that label, would list terms read as true and as false, among them ACTIVE and INACTIVE; `trueValues` and `falseValues` are empty here because no value of this text field is read as a boolean, and NULL has no place in either list.",
+            "falseValues": [],
             "name": "entity_status",
-            "trueValues": [
-              "true",
-              "yes",
-              "on",
-              "True",
-              "Yes",
-              "On",
-              "TRUE",
-              "YES",
-              "ON",
-              "enabled",
-              "Enabled",
-              "ENABLED",
-              "active",
-              "Active",
-              "ACTIVE"
-            ],
+            "trueValues": [],
             "type": "string",
             "x-curated-constraints": [
               "enum",
@@ -179,7 +147,7 @@
                 "NULL"
               ],
               "open": true,
-              "rows": 3526561
+              "rows": 3535322
             },
             "x-finetype-label": "representation.boolean.terms"
           },
@@ -205,7 +173,7 @@
                 "RETIRED"
               ],
               "open": true,
-              "rows": 3526561
+              "rows": 3535322
             },
             "x-finetype-label": "representation.text.word",
             "x-finetype-nominated": true
@@ -267,5 +235,5 @@
     }
   ],
   "title": "GLEIF — Legal Entity Identifiers",
-  "x-finetype-version": "0.6.69"
+  "x-finetype-version": "0.6.71"
 }

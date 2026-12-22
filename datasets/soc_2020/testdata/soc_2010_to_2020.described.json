@@ -17,7 +17,7 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-11-14T10:32:47Z",
+  "created": "2026-12-13T10:57:12Z",
   "description": "The Office for National Statistics' own relationship between the 2010 and 2020 editions of the UK Standard Occupational Classification at the unit group level, for bridging data coded to SOC 2010, such as the Labour Force Survey before 2021: one row per pairing of a 2010 unit group with a 2020 unit group its cases were coded to, 714 pairings from the unit group sheet of ONS's relationship tables of July 2021. ONS built the tables from jobs coded to both editions, in the Labour Force Survey and the 2011 Census, and gives each pairing four shares, for men and for women in each source, with the four case counts of its 2010 group, so counts coded to 2010 can be apportioned to 2020 groups. ONS's \"Total sample\" rows, one for each of 369 2010 groups, become the four base columns rather than rows. Every 2020 code is a unit group in ons/soc_2020, which the run checks; the 2010 edition is not hosted, so the 2010 codes are checked by their shape only. Meridian prepared the table from ONS's relationship tables workbook. Source: Office for National Statistics licensed under the Open Government Licence v3.0.",
   "homepage": "https://meridian.online/datasets/ons/soc_2010_to_2020",
   "licenses": [
@@ -32,9 +32,9 @@
   "name": "soc_2010_to_2020",
   "resources": [
     {
-      "bytes": 46022,
+      "bytes": 46520,
       "format": "parquet",
-      "hash": "sha256:cc0f2581987d5f4117769dbabafc9a85de56ab2d5248f9e760e895893a1491a3",
+      "hash": "sha256:f7a5a4da807d7880ad208ef47b2979bee62d293b00a149dfd67c8f86c8488a20",
       "mediatype": "application/vnd.apache.parquet",
       "name": "soc_2010_to_2020",
       "path": "https://openlake.meridian.online/ons/soc_2010_to_2020.parquet",
@@ -49,6 +49,11 @@
             "description": "A unit group code of SOC 2010, four digits, as ONS prints it in the relationship tables (1115).",
             "name": "from_code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 0.85,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -72,6 +77,11 @@
             "description": "A unit group code of SOC 2020, four digits, a code in ons/soc_2020.",
             "name": "to_code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 0.85,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -95,6 +105,9 @@
             "description": "The edition from_code belongs to: always 2010.",
             "name": "from_edition",
             "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
             "x-finetype-enum-domain": {
               "cohesion": 1.0,
               "distinct": 1,
@@ -116,6 +129,9 @@
             "description": "The edition to_code belongs to: always 2020.",
             "name": "to_edition",
             "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
             "x-finetype-enum-domain": {
               "cohesion": 1.0,
               "distinct": 1,
@@ -137,12 +153,13 @@
             "description": "The relationship tables' own release, the month and year at the end of the URL of the workbook fetched (…july2021.xlsx), as 2021-07.",
             "name": "release",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "description": "The number of men's cases in the Labour Force Survey (January 2014 to September 2016) coded to the 2010 group, from its \"Total sample\" row in ONS's sheet; the same on each of the group's pairings.",
@@ -206,7 +223,7 @@
             },
             "x-finetype-label": "representation.numeric.decimal_number",
             "x-finetype-unsupported-constraints": {
-              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
             }
           },
           {
@@ -219,7 +236,7 @@
             },
             "x-finetype-label": "representation.numeric.decimal_number",
             "x-finetype-unsupported-constraints": {
-              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
             }
           },
           {
@@ -232,7 +249,7 @@
             },
             "x-finetype-label": "representation.numeric.decimal_number",
             "x-finetype-unsupported-constraints": {
-              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
             }
           },
           {
@@ -245,7 +262,7 @@
             },
             "x-finetype-label": "representation.numeric.decimal_number",
             "x-finetype-unsupported-constraints": {
-              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$"
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
             }
           }
         ],
@@ -271,7 +288,7 @@
     }
   ],
   "title": "SOC 2010 to SOC 2020 relationship (UK)",
-  "x-finetype-version": "0.6.67",
+  "x-finetype-version": "0.6.69",
   "x-meridian-crosswalk": {
     "from": "2010",
     "to": "2020",

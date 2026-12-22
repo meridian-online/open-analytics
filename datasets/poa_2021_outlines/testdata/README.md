@@ -10,7 +10,7 @@ Shapefile zips cut from ABS's `POA_2021_AUST_GDA2020_SHP.zip`, with its member n
 - `outlines_no_outline.zip`: 3000 has no shape.
 - `outlines_special_place.zip`: 9494 has a shape.
 - `outlines_no_places.zip`: the special purpose codes only.
-- `published/abs.poa_2021_outlines.datapackage.json`: stands in for the lake's copy of the descriptor, which the stamp step carries `created` from. A placeholder naming its one resource, with no `hash` or `created`, so the stamp keeps the `created` that `describe` wrote.
+- `published/abs.poa_2021_outlines.datapackage.json`: the lake's copy of the descriptor, as `scripts/emit_descriptor.py abs.poa_2021_outlines` emitted it after the first publish on 2026-12-22, which the stamp step carries `created` from. Its `hash` is the full table's, which no fixture build matches, so the stamp keeps the `created` that `describe` wrote.
 - `lake_descriptors.json`: stands in for the bundle of every table the lake holds, which the label check before publish compares this build against. It is the same bundle as `../../ourairports/testdata/lake_descriptors.json`.
 - `lake_descriptors_none.json`: a lake holding no other table, for the tests that let `describe` run on the fixture's few rows.
 - `described.json`: `describe`'s output from the full build of 2026-12-22, for the test that holds the full table's descriptor to every check before publish.

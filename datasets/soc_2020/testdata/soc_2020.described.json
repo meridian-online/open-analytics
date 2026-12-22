@@ -17,9 +17,16 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-11-14T10:32:47Z",
+  "created": "2026-12-13T10:57:12Z",
   "description": "The UK Standard Occupational Classification 2020, the classification of occupations the Office for National Statistics maintains and the Labour Force Survey and Census 2021 code to: one row per major group, sub-major group, minor group and unit group, each under the group above it, with ONS's description of each group and, for each unit group, its typical entry routes, tasks and related job titles. Every row also carries the code of each group above it, so a unit group rolls up to its major group with one GROUP BY. Codes are ONS's plain digits, stored as text (1111), the form the Labour Force Survey carries. Meridian prepared the table from ONS's SOC 2020 Volume 1 workbook. Source: Office for National Statistics licensed under the Open Government Licence v3.0. ons/soc_2020_titles codes the job titles of ONS's coding index to these unit groups, and ons/soc_2010_to_2020 relates the 2010 edition's unit groups to them.",
   "homepage": "https://meridian.online/datasets/ons/soc_2020",
+  "keywords": [
+    "classification",
+    "occupations",
+    "labour",
+    "reference",
+    "UK"
+  ],
   "licenses": [
     {
       "name": "OGL-UK-3.0",
@@ -32,9 +39,9 @@
   "name": "soc_2020",
   "resources": [
     {
-      "bytes": 205316,
+      "bytes": 206715,
       "format": "parquet",
-      "hash": "sha256:e3ffe61d985733df5816783208c90f8fdecbb61f7d89cc23b675fb0cd63ee762",
+      "hash": "sha256:a5ae68ba53de029da7120efa5944e4b056f576679b833322555de68291d899db",
       "mediatype": "application/vnd.apache.parquet",
       "name": "soc_2020",
       "path": "https://openlake.meridian.online/ons/soc_2020.parquet",
@@ -49,6 +56,11 @@
             "description": "The SOC 2020 code as ONS prints it, plain digits stored as text, one digit for each level: a major group 1, a sub-major group 11, a minor group 111, a unit group 1111. This is the form the Labour Force Survey and Census 2021 carry. Each code is its parent's code with one more digit.",
             "name": "code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 0.9906,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -61,6 +73,11 @@
             "description": "The code as ONS prints it, the same as code: ONS's plain digits are also the form other data carries.",
             "name": "code_display",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 0.9857,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -76,6 +93,9 @@
             "description": "Hierarchy level, as ONS names it: major (a major group, one digit), sub_major (a sub-major group, two digits), minor (a minor group, three digits) or unit (a unit group, four digits, the level the Labour Force Survey and ONS's coding index code to).",
             "name": "level",
             "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
             "x-finetype-confidence": 0.6,
             "x-finetype-enum-domain": {
               "cohesion": 0.75,
@@ -113,6 +133,11 @@
             "description": "The code one level up, which is the row's code with its last digit dropped: a unit group's minor group (1111 under 111), a minor group's sub-major group, a sub-major group's major group. NULL for a major group.",
             "name": "parent_code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 0.998,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -147,12 +172,13 @@
             "description": "The edition and the date ONS issued the Volume 1 workbook, as <year>/<date>: 2020/2026-08-27, read from the date in the URL of the workbook fetched (…excel20260827.xlsx). ONS issues a revised workbook under a new URL, so the date moves when it does.",
             "name": "release",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -163,6 +189,9 @@
             "description": "Whose text description is: always ons, ONS's own title.",
             "name": "text_source",
             "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
             "x-finetype-confidence": 1.0,
             "x-finetype-enum-domain": {
               "cohesion": 1.0,
@@ -237,6 +266,11 @@
             "description": "The code of the major group the row falls under (one digit), so data coded to any level rolls up to its major group in one GROUP BY. NULL on a major group's own row.",
             "name": "major_code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.numeric_code",
             "x-finetype-nominated": true
           },
@@ -249,6 +283,11 @@
             "description": "The code of the sub-major group the row falls under (two digits). NULL on major and sub-major group rows.",
             "name": "sub_major_code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 0.976,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -261,6 +300,11 @@
             "description": "The code of the minor group a unit group falls under (three digits). NULL on every row above the unit group level.",
             "name": "minor_code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 0.85,
             "x-finetype-label": "representation.identifier.numeric_code"
           }
@@ -286,7 +330,7 @@
     }
   ],
   "title": "SOC 2020 — Standard Occupational Classification (UK)",
-  "x-finetype-version": "0.6.67",
+  "x-finetype-version": "0.6.69",
   "x-meridian-code-list": {
     "levels": [
       "major",
@@ -294,5 +338,9 @@
       "minor",
       "unit"
     ]
-  }
+  },
+  "x-meridian-notes": [
+    "Codes are ONS's plain digits, stored as text (1111), the form the Labour Force Survey carries. Each code is its parent's code with one more digit: a unit group 1111 sits under the minor group 111, the sub-major group 11 and the major group 1.",
+    "ONS's coding index of job titles and its SOC 2010 to SOC 2020 relationship tables are published beside this list as ons.soc_2020_titles and ons.soc_2010_to_2020."
+  ]
 }

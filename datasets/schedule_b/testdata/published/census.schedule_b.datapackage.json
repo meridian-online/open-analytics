@@ -24,9 +24,16 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-11-15T11:46:40Z",
+  "created": "2026-12-13T10:54:28Z",
   "description": "Schedule B, the U.S. Census Bureau's classification of exported goods: every ten-digit commodity Census publishes, with a row for each chapter, heading and subheading its codes imply and a parent for every row. Each commodity carries Census's units of quantity, SITC, end-use, agricultural, NAICS and high-technology codes. Chapter titles and commodity text are Census's; heading and subheading text is the U.S. International Trade Commission's, from the HTS revision named in hts_release. The data is credited to the U.S. Census Bureau; Census's bulk file carries no endorsement notice.",
   "homepage": "https://meridian.online/datasets/census/schedule_b",
+  "keywords": [
+    "classification",
+    "trade",
+    "exports",
+    "reference",
+    "US"
+  ],
   "licenses": [
     {
       "name": "other-pd",
@@ -37,9 +44,9 @@
   "name": "schedule_b",
   "resources": [
     {
-      "bytes": 1317433,
+      "bytes": 1317289,
       "format": "parquet",
-      "hash": "sha256:706579d1186f9480c6be9689eb936fbc5eb890a4e8c4e0ab73083a4af43cae8d",
+      "hash": "sha256:bf005add940c6f47763ff8bae8f8857b83ae5d73aaaa65c6e44508370581eba8",
       "mediatype": "application/vnd.apache.parquet",
       "name": "schedule_b",
       "path": "https://openlake.meridian.online/census/schedule_b.parquet",
@@ -54,12 +61,13 @@
             "description": "Schedule B code, digits only: 2 (chapter), 4 (heading), 6 (subheading) or 10 (commodity) digits. Join other data on this column.",
             "name": "code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "geography.transportation.hs_code",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^\\d{4}\\.?\\d{2}(\\.?\\d{2}){0,2}$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -121,6 +129,11 @@
             "description": "The code one level up, always the code's own prefix; NULL for a chapter.",
             "name": "parent_code",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 0.9929,
             "x-finetype-label": "representation.identifier.numeric_code"
           },
@@ -215,12 +228,13 @@
             "description": "Census's abbreviation for the commodity's first unit of quantity (for example KG or NO), as printed. NULL where Census prints none, and on chapter, heading and subheading rows.",
             "name": "unit_1",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -231,12 +245,13 @@
             "description": "Census's abbreviation for the commodity's second unit of quantity, as printed. NULL where Census prints none, and on chapter, heading and subheading rows.",
             "name": "unit_2",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -247,13 +262,13 @@
             "description": "The commodity's Standard International Trade Classification, Revision 4, code, as Census prints it, five characters. A few codes end in X (792XX); Census's layout does not define X, and its reading as digits left unspecified is inferred from the codes' shape. NULL on chapter, heading and subheading rows.",
             "name": "sitc",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.alphanumeric_id",
-            "x-finetype-locale": "EN_US",
-            "x-finetype-nominated": true,
-            "x-finetype-pattern-fit": {
-              "canonical": "^[A-Za-z][A-Za-z0-9 /_.#-]*[0-9][A-Za-z0-9 /_.#-]*$|^[0-9][A-Za-z0-9 /_.#-]*[A-Za-z][A-Za-z0-9 /_.#-]*$",
-              "outcome": "widened"
-            }
+            "x-finetype-nominated": true
           },
           {
             "constraints": {
@@ -264,6 +279,11 @@
             "description": "Census's end-use classification code for the commodity, five digits, as printed. NULL on chapter, heading and subheading rows.",
             "name": "end_use",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.numeric_code",
             "x-finetype-nominated": true
           },
@@ -324,15 +344,16 @@
               "minLength": 6,
               "pattern": "^[0-9]{4}[0-9X]{2}$"
             },
-            "description": "The NAICS industry Census assigns to the commodity, six characters, as printed. Joins to census/naics_2022's code; the descriptor's x-joins states how many commodity lines match. Some codes are not 2022 NAICS codes: some end in X (33641X, 1121XX), which Census's layout does not define and which reads, from the codes' shape, as digits left unspecified; and 910000, 930000 and 990000 are Census's own. NULL on chapter, heading and subheading rows.",
+            "description": "The NAICS industry Census assigns to the commodity, six characters, as printed. Joins to census/naics_2022's code; the Protocol's `measure_naics_join` step records how many commodity lines match on each run. Some codes are not 2022 NAICS codes: some end in X (33641X, 1121XX), which Census's layout does not define and which reads, from the codes' shape, as digits left unspecified; and 910000, 930000 and 990000 are Census's own. NULL on chapter, heading and subheading rows.",
             "name": "naics",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-confidence": 1.0,
-            "x-finetype-label": "identity.industry.naics",
-            "x-finetype-pattern-fit": {
-              "canonical": "^(11|2[1-3]|3[1-3]|4[1-2]|4[4-5]|4[8-9]|5[1-6]|6[1-2]|7[1-2]|8[1-2]|9[1-2])[0-9]{0,4}$|^(31-33|44-45|48-49)$",
-              "outcome": "widened"
-            }
+            "x-finetype-label": "identity.industry.naics"
           },
           {
             "constraints": {
@@ -343,6 +364,11 @@
             "description": "Census's high-technology classification for the commodity, two digits, '00' to '10', as printed. Census's layout calls the field 'HiTech classification' and does not define its values; '00', on most lines, is read from the data as a line outside the classification and the others as the group it falls in. NULL on chapter, heading and subheading rows.",
             "name": "hitech",
             "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
             "x-finetype-label": "representation.identifier.numeric_code",
             "x-finetype-nominated": true
           },
@@ -461,25 +487,20 @@
     }
   ],
   "title": "Schedule B — U.S. Export Classification Codes",
-  "x-finetype-version": "0.6.67",
+  "x-finetype-version": "0.6.69",
   "x-joins": {
-    "$comment": "How to join Schedule B's NAICS codes to census/naics_2022, and how far the join reaches. It is NOT a `schema.foreignKeys` entry: a foreign key asserts that every value on the left exists on the right, and some of Census's NAICS codes on Schedule B lines are not codes of the 2022 edition. `coverage` does not live in this file: `crosswalk_join.py --write` measures it from the build and writes it into the generated `datapackage.json`.",
+    "$comment": "How to join Schedule B's NAICS codes to census/naics_2022, and how far the join reaches. It is NOT a `schema.foreignKeys` entry: a foreign key asserts that every value on the left exists on the right, and some of Census's NAICS codes on Schedule B lines are not codes of the 2022 edition. Coverage is measured in every Run by the Protocol's `measure_naics_join` step (recorded in the run record alongside the input asset hashes) and guarded by `check_naics_join`.",
     "joins": [
       {
-        "cardinality": "partial — 9,464 of 9,779 rows match. The unmatched lines carry a code that is not a 2022 NAICS code: an industry code ending in X (33641X, 1121XX), which Census's layout does not define and which reads, from the codes' shape, as digits left unspecified, or one of the codes 910000, 930000 and 990000, which Census gives to lines such as waste and scrap, used goods and chapter 98's special provisions.",
+        "cardinality": "Not a foreign key: unmatched commodity lines carry a code that is not a 2022 NAICS code (an industry code ending in X such as 33641X or 1121XX, which Census's layout does not define and which reads as digits left unspecified, or 910000, 930000 and 990000, which Census gives to lines such as waste and scrap, used goods and chapter 98's special provisions). Coverage is recorded in the Run record by `measure_naics_join`.",
         "compareAs": "exact",
-        "coverage": {
-          "matched": 9464,
-          "rows": 9779
-        },
         "description": "The NAICS industry Census assigns to each ten-digit commodity. Join `naics` to `naics.code` on commodity rows; both sides are text. Chapter, heading and subheading rows carry no NAICS code.",
         "evidence": "Census's Schedule B export file (econcord.txt) prints a six-character NAICS code on every ten-digit line, at characters 266 to 271 of the layout Census publishes with it (exp-stru.txt, `NAICS classification`). Where the code is a 2022 national industry, it names that industry in census/naics_2022.",
         "fields": [
           "naics"
         ],
-        "measuredAgainst": "sha256:8c091c158138215269dd607e72872fa221431636ab82c101c39eff7eb537d4d5",
         "name": "naics",
-        "package": "https://github.com/meridian-online/open-analytics/blob/main/datasets/naics/datapackage.json",
+        "package": "https://meridian.online/datasets/census/naics_2022/datapackage.json",
         "reference": {
           "fields": [
             "code"
@@ -492,7 +513,7 @@
         }
       }
     ],
-    "verifiedBy": "datasets/edgar_gleif/scripts/crosswalk_join.py — the same script both writes and checks `coverage`. Run with `--write`, right after `describe`, it measures the join above against this build's own Parquet and writes `coverage` into datapackage.json (arcform.yaml step `derive_join_coverage`). Run with no flags, it re-measures against the published objects instead and fails if the committed `coverage` disagrees."
+    "verifiedBy": "Protocol steps `measure_naics_join` and `check_naics_join` measure and check the NAICS join against the build's staged Parquet and fetched `census/naics_2022` snapshot on every Run."
   },
   "x-meridian-code-list": {
     "levels": [
@@ -501,5 +522,8 @@
       "subheading",
       "commodity"
     ]
-  }
+  },
+  "x-meridian-notes": [
+    "Source: U.S. Census Bureau, Schedule B. Heading and subheading text: U.S. International Trade Commission, Harmonized Tariff Schedule."
+  ]
 }

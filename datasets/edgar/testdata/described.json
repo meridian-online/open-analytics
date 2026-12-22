@@ -17,9 +17,14 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-11-16T23:55:48Z",
+  "created": "2026-12-16T08:45:49Z",
   "description": "The U.S. Securities and Exchange Commission's company-tickers file from its EDGAR system: one row per ticker symbol, with the Central Index Key (CIK), EDGAR conformed company name and exchange it is associated with. A company with several listed securities has several rows — 1RT Acquisition Corp. (CIK 2054272) has ONCH, ONCHU and ONCHW — so CIK alone is not a key. The SEC updates the file to support EDGAR searches and does not guarantee its accuracy or scope: it is a ticker list, not a register of every company with securities registered with the SEC.",
   "homepage": "https://meridian.online/datasets/edgar",
+  "keywords": [
+    "companies",
+    "securities",
+    "US"
+  ],
   "licenses": [
     {
       "name": "other-pd",
@@ -30,9 +35,9 @@
   "name": "edgar",
   "resources": [
     {
-      "bytes": 278528,
+      "bytes": 276969,
       "format": "parquet",
-      "hash": "sha256:c9ad5a7d87de9389e25c3f1bbc44fe08411aa3cc61433cb8f4a05bff4996c5a0",
+      "hash": "sha256:0644604216fdcba01a7dc4f10388752ec3260d1ed2d706c1a6ab9d043fe6759e",
       "mediatype": "application/vnd.apache.parquet",
       "name": "edgar",
       "path": "https://openlake.meridian.online/sec/company_tickers_exchange.parquet",
@@ -79,7 +84,7 @@
             "description": "Listing venue for the ticker (e.g. NYSE, Nasdaq, CBOE, OTC, TXSE — the Texas Stock Exchange).",
             "name": "exchange",
             "type": "string",
-            "x-finetype-confidence": 1.0,
+            "x-finetype-confidence": 0.9552,
             "x-finetype-enum-domain": {
               "cohesion": 0.800000011920929,
               "distinct": 5,
@@ -91,7 +96,7 @@
                 "TXSE"
               ],
               "open": true,
-              "rows": 10241
+              "rows": 10198
             },
             "x-finetype-label": "representation.text.word"
           },
@@ -121,5 +126,5 @@
     }
   ],
   "title": "SEC EDGAR — Company Tickers",
-  "x-finetype-version": "0.6.67"
+  "x-finetype-version": "0.6.69"
 }
