@@ -37,3 +37,5 @@ The lake fixtures:
 | `published/census.zcta_2020.datapackage.json`, `published/census.acs_zcta.datapackage.json` | `emit_descriptors`' and `emit_acs_zcta`'s `out`, each table's finished descriptor as the lake holds it, which its stamp step carries `created` from | A placeholder naming the table's one resource with no `hash` or `created`: `parquet_export` needs a descriptor with a resource there, and one without either carries nothing, so each stamp keeps the `created` that `describe` wrote |
 
 No test fixtures a `describe` or a stamp step. Every column of both tables carries a nominated finetype label, so `describe` gives the fixture's few rows the labels it gives the full tables, and each test runs both steps for real.
+
+`zcta_2020.described.json` and `acs_zcta.described.json` are the descriptors a full build wrote for the two tables (`build/<table>.datapackage.json`). No test here reads them: `scripts/test_check_label_agreement.py` lays them out beside the lake's descriptors, so the shipped label-agreement reasons are held to these tables before their first publish. Copy them again from a full run after a change to an overrides or nominations file.

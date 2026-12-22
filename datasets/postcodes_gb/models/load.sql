@@ -197,10 +197,10 @@ WITH kept AS (
 ),
 shaped AS (
   SELECT
-    CASE WHEN NOT regexp_full_match(pcds, '([A-Z]{1,2}[0-9][0-9A-Z]?|GIR|NPT) [0-9][A-Z]{2}')
+    CASE WHEN pcds IS NULL OR NOT regexp_full_match(pcds, '([A-Z]{1,2}[0-9][0-9A-Z]?|GIR|NPT) [0-9][A-Z]{2}')
            THEN error('postcode of an unexpected shape: ' || pcds)
          ELSE pcds END AS postcode,
-    CASE WHEN NOT regexp_full_match(dointr, '[0-9]{4}(0[1-9]|1[0-2])')
+    CASE WHEN dointr IS NULL OR NOT regexp_full_match(dointr, '[0-9]{4}(0[1-9]|1[0-2])')
            THEN error('date of introduction is not YYYYMM on ' || pcds || ': ' || coalesce(dointr, 'blank'))
          ELSE substr(dointr, 1, 4) || '-' || substr(dointr, 5, 2) END AS date_introduced,
     CASE WHEN doterm IS NULL THEN NULL

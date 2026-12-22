@@ -111,7 +111,7 @@
     - SELECT postcode FROM postcodes_gb_out WHERE live IS DISTINCT FROM (date_terminated IS NULL)
     - >-
       SELECT postcode FROM postcodes_gb_out
-      WHERE NOT regexp_full_match(date_introduced, '[0-9]{4}-(0[1-9]|1[0-2])')
+      WHERE date_introduced IS NULL OR NOT regexp_full_match(date_introduced, '[0-9]{4}-(0[1-9]|1[0-2])')
          OR NOT regexp_full_match(date_terminated, '[0-9]{4}-(0[1-9]|1[0-2])')
     # A postcode with no position (grid quality 9) has NULL in all four position columns
     # and in every area column; ONS's 99.999999 and 0.000000 are not carried.
@@ -328,6 +328,14 @@
     extract_postcodes: UPDATE fixture SET dointr = '198013' WHERE pcds = 'SW1A 1AA'
   expect:
     fails_with: "date of introduction is not YYYYMM on SW1A 1AA: 198013"
+
+- name: a blank date of introduction is refused
+  risk: a postcode with no date of introduction publishes with a NULL one and no error
+  fixtures: *broken_national
+  break:
+    extract_postcodes: UPDATE fixture SET dointr = NULL WHERE pcds = 'SW1A 1AA'
+  expect:
+    fails_with: "date of introduction is not YYYYMM on SW1A 1AA: blank"
 
 - name: an unknown user type is refused
   risk: ONS adds a user type and its postcodes publish as small or large users by default
