@@ -267,17 +267,17 @@ def reads_of(protocol: Path) -> set[str]:
     found: set[str] = set()
     for path in protocol.rglob("*"):
         relative = path.relative_to(protocol)
-        if not path.is_file() or {"testdata", "build"} & set(relative.parts) or path.name.startswith("test_"):
+        if not path.is_file() or {"testdata", "build"} & set(relative.parts) or path.name.startswith("test_") or path.name == "tests.yaml":
             continue
         if path.suffix in (".yaml", ".sql", ".py"):
             code = "\n".join(
                 line for line in path.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith(("#", "--"))
             )
             found |= {f"{m[1] or m[3]}/{m[2] or m[4]}" for m in PUBLISHED.finditer(code)}
-    overrides = protocol / "descriptor.overrides.json"
-    if overrides.is_file():
+    # `descriptor.overrides.json`, or one `<table>.overrides.json` for each table of several.
+    for overrides in sorted(protocol.glob("*.overrides.json")):
         joins = json.loads(overrides.read_text(encoding="utf-8")).get("x-joins", {}).get("joins", [])
-        found |= {f"{m[1]}/{m[2]}" for join in joins if (m := JOINED.search(join.get("package", "")))}
+        found |= {f"{m[1]}/{m[2]}" for join in joins if (m := JOINED.search(join.get("package") or ""))}
     return found
 
 
@@ -552,10 +552,16 @@ class LifecycleAndDependents(unittest.TestCase):
             "datasets/joins/descriptor.overrides.json": json.dumps(
                 {"x-joins": {"joins": [{"package": "https://meridian.online/datasets/acme/up/datapackage.json"}]}}
             ),
-            # A stand-in for the lake in test data reads nothing.
+            # A Protocol of several tables declares each table's joins in that table's overrides.
+            "datasets/many/arcform.yaml": "name: many\n",
+            "datasets/many/pairs.overrides.json": json.dumps(
+                {"x-joins": {"joins": [{"package": "https://meridian.online/datasets/acme/up/datapackage.json"}]}}
+            ),
+            # A Protocol's test cases and a stand-in for the lake in test data read nothing.
+            "datasets/other/tests.yaml": "sql: SELECT * FROM meridian.acme.up\n",
             "datasets/other/testdata/x.sql": "SELECT * FROM meridian.acme.up;\n",
         }
-        wanted = [f"datasets/{n}/arcform.yaml" for n in ("joins", "reads", "sql")]
+        wanted = [f"datasets/{n}/arcform.yaml" for n in ("joins", "many", "reads", "sql")]
         registry = {"datasets": [entry("up", "up", wanted), entry("other", "other")]}
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
