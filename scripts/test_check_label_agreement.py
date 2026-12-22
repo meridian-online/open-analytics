@@ -990,7 +990,8 @@ def lake_tree(root: Path) -> Path:
 
     A table that is registered and merged but not published yet is in no bundle, and the
     shipped reasons may already pin it, since they merge before its publish. Its
-    Protocol's `arc test` fixtures its `describe` output as `testdata/<name>.described.json`,
+    Protocol's `arc test` fixtures its `describe` output as `testdata/<name>.described.json`
+    (`testdata/described.json` in a single-table Protocol),
     the descriptor a full build wrote, so that is laid out in its place.
     """
     bundle = json.loads(LAKE_BUNDLE.read_text(encoding="utf-8"))
@@ -999,9 +1000,13 @@ def lake_tree(root: Path) -> Path:
         protocol = entry.get("protocol")
         if not protocol or f"{entry['schema']}.{entry['name']}" in bundle:
             continue
-        described = REPO / Path(protocol).parent / "testdata" / f"{entry['name']}.described.json"
-        if described.exists():
-            descriptors.append(json.loads(described.read_text(encoding="utf-8")))
+        testdata = REPO / Path(protocol).parent / "testdata"
+        # A multi-table Protocol names each fixture for its table; a single-table one
+        # keeps the one `described.json`.
+        for described in (testdata / f"{entry['name']}.described.json", testdata / "described.json"):
+            if described.exists():
+                descriptors.append(json.loads(described.read_text(encoding="utf-8")))
+                break
     for descriptor in descriptors:
         slug = descriptor["resources"][0]["name"]
         (root / slug).mkdir(parents=True, exist_ok=True)

@@ -500,6 +500,7 @@ jobs:
           - { name: gleif, dir: datasets/gleif }
           - { name: hcpcs, dir: datasets/hcpcs }
           - { name: hts, dir: datasets/hts }
+          - { name: imd_england, dir: datasets/imd_england }
           - { name: naics, dir: datasets/naics }
           - { name: naics_2017_to_2022, dir: datasets/naics_2017_to_2022, shares: datasets/naics/code_list }
           - { name: naics_2022_titles, dir: datasets/naics_2022_titles, shares: datasets/naics/code_list }
@@ -507,11 +508,14 @@ jobs:
           - { name: naturalearth, dir: datasets/naturalearth }
           - { name: ndc, dir: datasets/ndc }
           - { name: ourairports, dir: datasets/ourairports }
+          - { name: poa, dir: datasets/poa }
+          - { name: postcodes_gb, dir: datasets/postcodes_gb }
           - { name: schedule_b, dir: datasets/schedule_b, shares: datasets/hts/outline }
           - { name: schedule_b_2021_to_2022, dir: datasets/schedule_b_2021_to_2022 }
           - { name: soc_2018, dir: datasets/soc_2018 }
           - { name: soc_2020, dir: datasets/soc_2020 }
           - { name: unlocode, dir: datasets/unlocode }
+          - { name: zcta, dir: datasets/zcta }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

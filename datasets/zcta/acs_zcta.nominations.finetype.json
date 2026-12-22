@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "resources": {
+    "acs_zcta": {
+      "zcta": {
+        "label": "geography.address.postal_code",
+        "why": "The five-digit ZCTA code, such as 02138: the key a postcode column joins on, with a US postal code's shape. Nominated so the label does not move with the sample, and so it agrees with census/zcta_2020's zcta."
+      },
+      "population": {
+        "label": "representation.numeric.integer_number",
+        "why": "An estimated count of people. Nominated so the label does not move with the sample."
+      },
+      "population_moe": {
+        "label": "representation.numeric.integer_number",
+        "why": "The margin of error of a count, a whole number. Nominated so the label does not move with the sample."
+      },
+      "median_age": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The median age in years to one decimal place. Inferred it is already a decimal number; nominated so a sample of whole-number ages does not read it as an integer."
+      },
+      "median_age_moe": {
+        "label": "representation.numeric.decimal_number",
+        "why": "The margin of error of median_age, to one decimal place, labelled with it."
+      },
+      "households": {
+        "label": "representation.numeric.integer_number",
+        "why": "An estimated count of households. Nominated so the label does not move with the sample."
+      },
+      "households_moe": {
+        "label": "representation.numeric.integer_number",
+        "why": "The margin of error of a count, a whole number. Nominated so the label does not move with the sample."
+      },
+      "median_household_income": {
+        "label": "representation.numeric.integer_number",
+        "why": "A whole number of dollars. Inferred it is already an integer, at a confidence of 0.6, since five- and six-digit dollar figures look like codes. Nominated so the label does not move with the sample."
+      },
+      "median_household_income_moe": {
+        "label": "representation.numeric.integer_number",
+        "why": "A whole number of dollars. Inferred it is already an integer, at a confidence of 0.6. Nominated so the label does not move with the sample."
+      },
+      "per_capita_income": {
+        "label": "representation.numeric.integer_number",
+        "why": "A whole number of dollars. Inferred it is already an integer, at a confidence of 0.6, since most values are five digits, a postal code's shape. Nominated so the label does not move with the sample."
+      },
+      "per_capita_income_moe": {
+        "label": "representation.numeric.integer_number",
+        "why": "A whole number of dollars. Inferred it is already an integer, at a confidence of 0.6. Nominated so the label does not move with the sample."
+      },
+      "poverty_universe": {
+        "label": "representation.numeric.integer_number",
+        "why": "An estimated count of people. Inferred it is already an integer, at a confidence of 0.7. Nominated so the label does not move with the sample."
+      },
+      "below_poverty": {
+        "label": "representation.numeric.integer_number",
+        "why": "A sum of two estimated counts of people. Nominated so the label does not move with the sample."
+      },
+      "housing_units": {
+        "label": "representation.numeric.integer_number",
+        "why": "An estimated count of housing units. Nominated so the label does not move with the sample."
+      },
+      "housing_units_moe": {
+        "label": "representation.numeric.integer_number",
+        "why": "The margin of error of a count, a whole number. Nominated so the label does not move with the sample."
+      },
+      "occupied_housing_units": {
+        "label": "representation.numeric.integer_number",
+        "why": "An estimated count of housing units. Nominated so the label does not move with the sample."
+      },
+      "owner_occupied": {
+        "label": "representation.numeric.integer_number",
+        "why": "An estimated count of housing units. Nominated so the label does not move with the sample."
+      },
+      "renter_occupied": {
+        "label": "representation.numeric.integer_number",
+        "why": "An estimated count of housing units. Nominated so the label does not move with the sample."
+      },
+      "median_home_value": {
+        "label": "representation.numeric.integer_number",
+        "why": "A whole number of dollars, most of them rounded to the hundred. Inferred it is already an integer, at a confidence of 0.33. Nominated so the label does not move with the sample."
+      },
+      "median_home_value_moe": {
+        "label": "representation.numeric.integer_number",
+        "why": "A whole number of dollars. Inferred it is already an integer, at a confidence of 0.6. Nominated so the label does not move with the sample."
+      },
+      "median_gross_rent": {
+        "label": "representation.numeric.integer_number",
+        "why": "A whole number of dollars a month. Inferred, finetype cannot label it (unknown), since three- and four-digit figures look like years and codes, and the descriptor would type the integer column as text. Nominated so the label does not move with the sample."
+      },
+      "median_gross_rent_moe": {
+        "label": "representation.numeric.integer_number",
+        "why": "A whole number of dollars a month. Nominated so the label does not move with the sample."
+      },
+      "population_25_plus": {
+        "label": "representation.numeric.integer_number",
+        "why": "An estimated count of people. Nominated so the label does not move with the sample."
+      },
+      "bachelors_or_higher": {
+        "label": "representation.numeric.integer_number",
+        "why": "A sum of four estimated counts of people. Nominated so the label does not move with the sample."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The five years of the ACS release, 2020-2024: an identifier for the snapshot, stored as text as every release is. Inferred, finetype cannot label it (unknown)."
+      }
+    }
+  }
+}

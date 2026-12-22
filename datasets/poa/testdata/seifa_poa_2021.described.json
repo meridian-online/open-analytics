@@ -1,0 +1,1027 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.abs.gov.au/",
+      "roles": [
+        "author"
+      ],
+      "title": "Australian Bureau of Statistics"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-12-22T08:07:07Z",
+  "description": "The Australian Bureau of Statistics' Socio-Economic Indexes for Areas (SEIFA) 2021 for Postal Areas: one row per Postal Area, 2,641 in all, with its usual resident population and, for each of ABS's four indexes, its score, its rank, decile and percentile within Australia and within its state, the range of scores among the small areas it is built from, and the share of its population those scores leave out. The four indexes summarise 2021 Census answers about income, education, employment, occupation and housing: the Index of Relative Socio-economic Disadvantage (irsd), the Index of Relative Socio-economic Advantage and Disadvantage (irsad), the Index of Economic Resources (ier) and the Index of Education and Occupation (ieo). On every index a low score, rank, decile or percentile is the disadvantaged end: decile 1 is the most disadvantaged tenth of Postal Areas. A Postal Area is the ABS's approximation of a postcode, so a postcode column joins to poa_code; it is not an Australia Post postcode, and postcodes with no street delivery have none. ABS gave 14 Postal Areas no score in any index and three a score in ieo only, because too few people live there or too many Census answers were missing; they are rows here with their population and NULL where ABS gave no figure. An index describes the area, not each person in it. Based on Australian Bureau of Statistics data: Socio-Economic Indexes for Areas (SEIFA), Australia, 2021, Postal Area indexes, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0. Meridian prepared this table from ABS's workbook; ABS does not endorse it.",
+  "homepage": "https://meridian.online/datasets/abs/seifa_poa_2021",
+  "keywords": [
+    "demographics",
+    "socio-economic",
+    "deprivation",
+    "postal code",
+    "AU"
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "title": "CC BY 4.0",
+      "x-attribution": "Based on Australian Bureau of Statistics data: Socio-Economic Indexes for Areas (SEIFA), Australia, 2021, Postal Area indexes, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.",
+      "x-changes": "Meridian joined ABS's four index tables (Tables 2 to 5 of the workbook) into one row per Postal Area with a set of columns for each index; added the areas ABS left out of an index (Table 6) as rows with their population and no score; left out the two special purpose codes (9494 and 9797); turned ABS's NA into NULL and its Y flags into true and false; renamed the columns; added a release column; and sorted the rows by code. No figure was recalculated."
+    }
+  ],
+  "name": "seifa_poa_2021",
+  "resources": [
+    {
+      "bytes": 337477,
+      "format": "parquet",
+      "hash": "sha256:b06425643153031ac6e128f507f33ca220ede0f928213aeab0ae1fbd52a89f3b",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "seifa_poa_2021",
+      "path": "https://openlake.meridian.online/abs/seifa_poa_2021.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 4,
+              "minLength": 4,
+              "pattern": "^[0-9]{4}$"
+            },
+            "description": "The Postal Area's code, the key: four digits, the postcode the area approximates (2000, 0800). Text, so a leading zero is kept. The same 2,641 codes as abs/poa_2021, which it joins to.",
+            "name": "poa_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "geography.address.postal_code",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "maximum": 99999.0
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "The Postal Area's usual resident population at the 2021 Census: people counted where they usually live, as reported on Census night. Given for every area, the 14 with no index score included; one area (6182) has 0.",
+            "name": "usual_resident_population",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "enum": [
+                "NSW",
+                "VIC",
+                "QLD",
+                "SA",
+                "WA",
+                "TAS",
+                "NT",
+                "ACT",
+                "OT",
+                "Cross Border"
+              ]
+            },
+            "description": "The state or territory ABS ranks the Postal Area in, as ABS abbreviates it (NSW, VIC, QLD, SA, WA, TAS, NT, ACT, or OT for the Other Territories), or Cross Border for the 15 areas that cross a state or territory boundary. NULL for the 14 areas with no score in any index, which ABS lists without a state; abs/poa_2021 gives a state for every area.",
+            "name": "state",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 0.8999999761581421,
+              "distinct": 10,
+              "domain": [
+                "ACT",
+                "Cross Border",
+                "NSW",
+                "NT",
+                "OT",
+                "QLD",
+                "SA",
+                "TAS",
+                "VIC",
+                "WA"
+              ],
+              "open": true,
+              "rows": 2627
+            },
+            "x-finetype-label": "geography.location.state_code",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "True where ABS flags that the Postal Area crosses a state or territory boundary (15 areas, the ones whose state is Cross Border), false otherwise. NULL for the 14 areas with no score in any index, which ABS lists without the flag.",
+            "falseValues": [
+              "false",
+              "no",
+              "off",
+              "False",
+              "No",
+              "Off",
+              "FALSE",
+              "NO",
+              "OFF",
+              "disabled",
+              "Disabled",
+              "DISABLED",
+              "inactive",
+              "Inactive",
+              "INACTIVE"
+            ],
+            "name": "crosses_state_border",
+            "trueValues": [
+              "true",
+              "yes",
+              "on",
+              "True",
+              "Yes",
+              "On",
+              "TRUE",
+              "YES",
+              "ON",
+              "enabled",
+              "Enabled",
+              "ENABLED",
+              "active",
+              "Active",
+              "ACTIVE"
+            ],
+            "type": "boolean",
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 2,
+              "domain": [
+                "false",
+                "true"
+              ],
+              "open": true,
+              "rows": 2627
+            },
+            "x-finetype-label": "representation.boolean.terms",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "True where ABS flags that the figures should be used with caution because the Postal Area is not well represented by the Statistical Areas Level 1 (SA1s) its score is built from, so the score takes in people and dwellings outside the area (167 areas, mostly small ones). False otherwise. NULL for the 14 areas with no score in any index.",
+            "falseValues": [
+              "false",
+              "no",
+              "off",
+              "False",
+              "No",
+              "Off",
+              "FALSE",
+              "NO",
+              "OFF",
+              "disabled",
+              "Disabled",
+              "DISABLED",
+              "inactive",
+              "Inactive",
+              "INACTIVE"
+            ],
+            "name": "caution",
+            "trueValues": [
+              "true",
+              "yes",
+              "on",
+              "True",
+              "Yes",
+              "On",
+              "TRUE",
+              "YES",
+              "ON",
+              "enabled",
+              "Enabled",
+              "ENABLED",
+              "active",
+              "Active",
+              "ACTIVE"
+            ],
+            "type": "boolean",
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 2,
+              "domain": [
+                "false",
+                "true"
+              ],
+              "open": true,
+              "rows": 2627
+            },
+            "x-finetype-label": "representation.boolean.terms",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "The Postal Area's score on the Index of Relative Socio-economic Disadvantage (IRSD), standardised by ABS so that the average across Australia's SA1s is 1,000 with a standard deviation of 100. A low score means more disadvantage; a high score means less disadvantage, not advantage, since the index counts only measures of disadvantage. Use scores to order or group areas; ABS says they should be used only in distributive analysis, so a score twice another's does not mean twice the advantage. NULL where ABS gave the area no IRSD score.",
+            "name": "irsd_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "The area's IRSD rank among the Postal Areas ABS scored on this index, 1 for the lowest score (the most disadvantaged). Two areas may show the same score with different ranks, since ABS ranks before rounding. NULL where there is no score.",
+            "name": "irsd_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The area's IRSD decile within Australia, 1 to 10: the scored Postal Areas ordered by score and cut into ten groups of equal numbers of areas, not people. Decile 1 holds the lowest scores (the most disadvantaged) and decile 10 the highest (the least disadvantaged). NULL where there is no score.",
+            "name": "irsd_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 100,
+              "minimum": 1
+            },
+            "description": "The area's IRSD percentile within Australia, 1 to 100: the scored Postal Areas ordered by score and cut into one hundred groups of equal numbers of areas, not people. Percentile 1 holds the lowest scores. NULL where there is no score.",
+            "name": "irsd_percentile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "The area's IRSD rank among the scored Postal Areas of its own state or territory, 1 for the lowest score. It compares areas within one state only. NULL where there is no score, for the 15 cross-border areas, and for the three Other Territories areas (2899, 6798, 6799), which ABS ranks in no state.",
+            "name": "irsd_state_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The area's IRSD decile within its own state or territory, 1 to 10, 1 holding that state's lowest scores. It compares areas within one state only: decile 1 in one state is not the same level as decile 1 in another. NULL where state_rank is.",
+            "name": "irsd_state_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 100,
+              "minimum": 1
+            },
+            "description": "The area's IRSD percentile within its own state or territory, 1 to 100, 1 holding that state's lowest scores. It compares areas within one state only. NULL where state_rank is.",
+            "name": "irsd_state_percentile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "description": "The lowest IRSD score among the SA1s that make up the Postal Area, which with the maximum shows how mixed the area is. Equal to the maximum where only one SA1 in the area has a score. NULL where there is no score.",
+            "name": "irsd_min_sa1_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "description": "The highest IRSD score among the SA1s that make up the Postal Area. NULL where there is no score.",
+            "name": "irsd_max_sa1_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1,
+              "minimum": 0
+            },
+            "description": "The share of the area's usual residents living in an SA1 that ABS gave no IRSD score, as a fraction from 0 to 1 (0.25 is a quarter of residents), though ABS heads the column with a per cent sign. Where it is high the score may not represent the whole population. NULL where there is no score.",
+            "name": "irsd_population_share_unscored",
+            "type": "number",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "description": "The Postal Area's score on the Index of Relative Socio-economic Advantage and Disadvantage (IRSAD), standardised by ABS so that the average across Australia's SA1s is 1,000 with a standard deviation of 100. A low score means more disadvantage and less advantage; a high score means more advantage and less disadvantage. Use scores to order or group areas; ABS says they should be used only in distributive analysis, so a score twice another's does not mean twice the advantage. NULL where ABS gave the area no IRSAD score.",
+            "name": "irsad_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "The area's IRSAD rank among the Postal Areas ABS scored on this index, 1 for the lowest score (the most disadvantaged). Two areas may show the same score with different ranks, since ABS ranks before rounding. NULL where there is no score.",
+            "name": "irsad_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The area's IRSAD decile within Australia, 1 to 10: the scored Postal Areas ordered by score and cut into ten groups of equal numbers of areas, not people. Decile 1 holds the lowest scores (the most disadvantaged) and decile 10 the highest (the most advantaged). NULL where there is no score.",
+            "name": "irsad_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 100,
+              "minimum": 1
+            },
+            "description": "The area's IRSAD percentile within Australia, 1 to 100: the scored Postal Areas ordered by score and cut into one hundred groups of equal numbers of areas, not people. Percentile 1 holds the lowest scores. NULL where there is no score.",
+            "name": "irsad_percentile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "The area's IRSAD rank among the scored Postal Areas of its own state or territory, 1 for the lowest score. It compares areas within one state only. NULL where there is no score, for the 15 cross-border areas, and for the three Other Territories areas (2899, 6798, 6799), which ABS ranks in no state.",
+            "name": "irsad_state_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The area's IRSAD decile within its own state or territory, 1 to 10, 1 holding that state's lowest scores. It compares areas within one state only: decile 1 in one state is not the same level as decile 1 in another. NULL where state_rank is.",
+            "name": "irsad_state_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 100,
+              "minimum": 1
+            },
+            "description": "The area's IRSAD percentile within its own state or territory, 1 to 100, 1 holding that state's lowest scores. It compares areas within one state only. NULL where state_rank is.",
+            "name": "irsad_state_percentile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "description": "The lowest IRSAD score among the SA1s that make up the Postal Area, which with the maximum shows how mixed the area is. Equal to the maximum where only one SA1 in the area has a score. NULL where there is no score.",
+            "name": "irsad_min_sa1_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "description": "The highest IRSAD score among the SA1s that make up the Postal Area. NULL where there is no score.",
+            "name": "irsad_max_sa1_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1,
+              "minimum": 0
+            },
+            "description": "The share of the area's usual residents living in an SA1 that ABS gave no IRSAD score, as a fraction from 0 to 1 (0.25 is a quarter of residents), though ABS heads the column with a per cent sign. Where it is high the score may not represent the whole population. NULL where there is no score.",
+            "name": "irsad_population_share_unscored",
+            "type": "number",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "description": "The Postal Area's score on the Index of Economic Resources (IER), standardised by ABS so that the average across Australia's SA1s is 1,000 with a standard deviation of 100. A low score means less access to economic resources (income, housing and wealth); a high score means more. Use scores to order or group areas; ABS says they should be used only in distributive analysis, so a score twice another's does not mean twice the advantage. NULL where ABS gave the area no IER score.",
+            "name": "ier_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "The area's IER rank among the Postal Areas ABS scored on this index, 1 for the lowest score (the least access to economic resources). Two areas may show the same score with different ranks, since ABS ranks before rounding. NULL where there is no score.",
+            "name": "ier_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The area's IER decile within Australia, 1 to 10: the scored Postal Areas ordered by score and cut into ten groups of equal numbers of areas, not people. Decile 1 holds the lowest scores (the least access to economic resources) and decile 10 the highest (the most access). NULL where there is no score.",
+            "name": "ier_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 100,
+              "minimum": 1
+            },
+            "description": "The area's IER percentile within Australia, 1 to 100: the scored Postal Areas ordered by score and cut into one hundred groups of equal numbers of areas, not people. Percentile 1 holds the lowest scores. NULL where there is no score.",
+            "name": "ier_percentile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "The area's IER rank among the scored Postal Areas of its own state or territory, 1 for the lowest score. It compares areas within one state only. NULL where there is no score, for the 15 cross-border areas, and for the three Other Territories areas (2899, 6798, 6799), which ABS ranks in no state.",
+            "name": "ier_state_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The area's IER decile within its own state or territory, 1 to 10, 1 holding that state's lowest scores. It compares areas within one state only: decile 1 in one state is not the same level as decile 1 in another. NULL where state_rank is.",
+            "name": "ier_state_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 100,
+              "minimum": 1
+            },
+            "description": "The area's IER percentile within its own state or territory, 1 to 100, 1 holding that state's lowest scores. It compares areas within one state only. NULL where state_rank is.",
+            "name": "ier_state_percentile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "description": "The lowest IER score among the SA1s that make up the Postal Area, which with the maximum shows how mixed the area is. Equal to the maximum where only one SA1 in the area has a score. NULL where there is no score.",
+            "name": "ier_min_sa1_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "description": "The highest IER score among the SA1s that make up the Postal Area. NULL where there is no score.",
+            "name": "ier_max_sa1_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1,
+              "minimum": 0
+            },
+            "description": "The share of the area's usual residents living in an SA1 that ABS gave no IER score, as a fraction from 0 to 1 (0.25 is a quarter of residents), though ABS heads the column with a per cent sign. Where it is high the score may not represent the whole population. NULL where there is no score.",
+            "name": "ier_population_share_unscored",
+            "type": "number",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "description": "The Postal Area's score on the Index of Education and Occupation (IEO), standardised by ABS so that the average across Australia's SA1s is 1,000 with a standard deviation of 100. A low score means lower levels of education and less skilled occupations; a high score means higher. Use scores to order or group areas; ABS says they should be used only in distributive analysis, so a score twice another's does not mean twice the advantage. NULL where ABS gave the area no IEO score.",
+            "name": "ieo_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "The area's IEO rank among the Postal Areas ABS scored on this index, 1 for the lowest score (the lowest education and occupation levels). Two areas may show the same score with different ranks, since ABS ranks before rounding. NULL where there is no score.",
+            "name": "ieo_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The area's IEO decile within Australia, 1 to 10: the scored Postal Areas ordered by score and cut into ten groups of equal numbers of areas, not people. Decile 1 holds the lowest scores (the lowest education and occupation levels) and decile 10 the highest (the highest). NULL where there is no score.",
+            "name": "ieo_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 100,
+              "minimum": 1
+            },
+            "description": "The area's IEO percentile within Australia, 1 to 100: the scored Postal Areas ordered by score and cut into one hundred groups of equal numbers of areas, not people. Percentile 1 holds the lowest scores. NULL where there is no score.",
+            "name": "ieo_percentile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "The area's IEO rank among the scored Postal Areas of its own state or territory, 1 for the lowest score. It compares areas within one state only. NULL where there is no score, for the 15 cross-border areas, and for the three Other Territories areas (2899, 6798, 6799), which ABS ranks in no state.",
+            "name": "ieo_state_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The area's IEO decile within its own state or territory, 1 to 10, 1 holding that state's lowest scores. It compares areas within one state only: decile 1 in one state is not the same level as decile 1 in another. NULL where state_rank is.",
+            "name": "ieo_state_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 100,
+              "minimum": 1
+            },
+            "description": "The area's IEO percentile within its own state or territory, 1 to 100, 1 holding that state's lowest scores. It compares areas within one state only. NULL where state_rank is.",
+            "name": "ieo_state_percentile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "description": "The lowest IEO score among the SA1s that make up the Postal Area, which with the maximum shows how mixed the area is. Equal to the maximum where only one SA1 in the area has a score. NULL where there is no score.",
+            "name": "ieo_min_sa1_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "description": "The highest IEO score among the SA1s that make up the Postal Area. NULL where there is no score.",
+            "name": "ieo_max_sa1_score",
+            "type": "number",
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1,
+              "minimum": 0
+            },
+            "description": "The share of the area's usual residents living in an SA1 that ABS gave no IEO score, as a fraction from 0 to 1 (0.25 is a quarter of residents), though ABS heads the column with a per cent sign. Where it is high the score may not represent the whole population. NULL where there is no score.",
+            "name": "ieo_population_share_unscored",
+            "type": "number",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "enum": [
+                "SEIFA 2021"
+              ]
+            },
+            "description": "The SEIFA release: always SEIFA 2021, built from the 2021 Census and published by ABS on 27 April 2023.",
+            "name": "release",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          }
+        ],
+        "primaryKey": [
+          "poa_code"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "https://www.abs.gov.au/statistics/people/people-and-communities/socio-economic-indexes-areas-seifa-australia/2021",
+      "title": "Socio-Economic Indexes for Areas (SEIFA), Australia, 2021, Australian Bureau of Statistics"
+    },
+    {
+      "path": "https://www.abs.gov.au/statistics/people/people-and-communities/socio-economic-indexes-areas-seifa-australia/2021/Postal%20Area%2C%20Indexes%2C%20SEIFA%202021.xlsx",
+      "title": "Postal Area, Indexes, SEIFA 2021 (workbook), Australian Bureau of Statistics"
+    }
+  ],
+  "title": "SEIFA 2021 by Australian Postal Area: socio-economic indexes",
+  "x-finetype-version": "0.6.71",
+  "x-joins": {
+    "$comment": "How to join this table to abs/poa_2021, and how far the join reaches. It is declared as a join and not as a `schema.foreignKeys` entry, which would name a resource this one-resource package does not hold and assert a guarantee about the published bytes of another package; the Protocol checks it instead, in every Run, against the table built in the same Run.",
+    "joins": [
+      {
+        "cardinality": "One to one: every row has exactly one match, and every Postal Area of abs/poa_2021 has a row here. The Protocol's `check_seifa_codes_match_poa` step fails the run if the two tables' codes differ.",
+        "compareAs": "exact",
+        "description": "The Postal Area each row describes. Join `poa_code` to `poa_2021.poa_code`; both sides are four-digit text.",
+        "evidence": "ABS built SEIFA 2021 on the 2021 Postal Areas of ASGS Edition 3, and its workbook lists every one of them: 2,627 with at least one index score and 14 more among the excluded areas.",
+        "fields": [
+          "poa_code"
+        ],
+        "name": "poa_2021",
+        "package": "https://meridian.online/datasets/abs/poa_2021/datapackage.json",
+        "reference": {
+          "fields": [
+            "poa_code"
+          ],
+          "resource": "poa_2021"
+        }
+      }
+    ],
+    "verifiedBy": "Protocol steps `check_seifa_codes_match_poa`, `check_seifa_state_matches_poa` and `check_seifa_border_matches_poa` hold the two tables' codes, states and cross-border flags to each other in the Run that builds both."
+  },
+  "x-meridian-notes": [
+    "Low is disadvantaged on every index: rank 1, decile 1 and percentile 1 hold the lowest scores. For irsd a high score means a lack of disadvantage, not advantage; irsad is the index to use for both ends.",
+    "Deciles and percentiles are groups of equal numbers of Postal Areas, not people, so decile 1 does not hold a tenth of the population. The columns with state_ in their name rank an area against the other areas of its own state or territory only, and cannot be compared across states.",
+    "poa_code is text, so a leading zero is kept (0800). A postcode column read as a number has lost the zeros of the Northern Territory's postcodes; pad it back to four digits before joining.",
+    "17 areas have NULLs where ABS gave no score: 14 in every index, and 2624, 5160 and 6106 in irsd, irsad and ier. The 14 also have NULL state, crosses_state_border and caution, since ABS lists them with a population only. Count scored areas with irsd_score IS NOT NULL, not with a row count.",
+    "The 15 Postal Areas that cross a state or territory boundary have state Cross Border and no within-state rank, decile or percentile. Nor do the three Other Territories areas (2899 Norfolk Island, 6798 Christmas Island, 6799 Cocos (Keeling) Islands).",
+    "caution is ABS's flag that an area does not line up with the SA1s its score is built from, so the score takes in people who live outside it; each population_share_unscored column says how much of the area's population had no SA1 score for that index. Treat a flagged or thinly covered area's figures as rough.",
+    "The areas are the 2021 Postal Areas of abs/poa_2021, which gives each one's size and the states it lies in and joins on poa_code. SEIFA is released once per Census, so this table does not change until ABS publishes SEIFA 2026."
+  ]
+}

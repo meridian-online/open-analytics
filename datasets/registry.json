@@ -14,7 +14,9 @@
     "crosswalk": "Held for the compatibility view at the old name `crosswalk.edgar_gleif`.",
     "naturalearth": "Datasets issued by Natural Earth, the public-domain map dataset of the North American Cartographic Information Society.",
     "unece": "Datasets issued by the United Nations Economic Commission for Europe.",
-    "geoboundaries": "Datasets issued by geoBoundaries, the open database of political administrative boundaries kept by William & Mary's geoLab."
+    "geoboundaries": "Datasets issued by geoBoundaries, the open database of political administrative boundaries kept by William & Mary's geoLab.",
+    "mhclg": "Datasets issued by the Ministry of Housing, Communities and Local Government.",
+    "abs": "Datasets issued by the Australian Bureau of Statistics."
   },
   "namespaces": {
     "gleif": {
@@ -93,6 +95,16 @@
       "kind": "held",
       "issuer": "geoBoundaries (William & Mary geoLab)",
       "claimed": false
+    },
+    "mhclg": {
+      "kind": "held",
+      "issuer": "Ministry of Housing, Communities and Local Government",
+      "claimed": false
+    },
+    "abs": {
+      "kind": "held",
+      "issuer": "Australian Bureau of Statistics",
+      "claimed": false
     }
   },
   "reserved": [
@@ -112,6 +124,8 @@
     "naturalearth",
     "unece",
     "geoboundaries",
+    "mhclg",
+    "abs",
     "main",
     "source",
     "crosswalk",
@@ -438,6 +452,66 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/geoboundaries/arcform.yaml"
+    },
+    {
+      "uid": "a0aaa964-f84f-491b-9e70-0bba92fdded3",
+      "schema": "census",
+      "name": "zcta_2020",
+      "title": "ZIP Code Tabulation Areas (ZCTAs), 2020: areas and internal points, U.S. Census Bureau",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/zcta/arcform.yaml"
+    },
+    {
+      "uid": "563d22a1-75ad-4315-aa02-ed7df9dd0d40",
+      "schema": "census",
+      "name": "acs_zcta",
+      "title": "American Community Survey by ZCTA, 2020 to 2024: population, income, housing and education, U.S. Census Bureau",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/zcta/arcform.yaml"
+    },
+    {
+      "uid": "c75bc203-a07e-4f6e-bf5a-4f4ebc8c8247",
+      "schema": "mhclg",
+      "name": "imd_england",
+      "title": "English Indices of Deprivation 2025, by LSOA, MHCLG",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/imd_england/arcform.yaml"
+    },
+    {
+      "uid": "f161c24a-df41-4a3c-813f-031225cf535e",
+      "schema": "abs",
+      "name": "poa_2021",
+      "title": "Australian Postal Areas (POA), 2021: areas and states, ABS",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/poa/arcform.yaml"
+    },
+    {
+      "uid": "0b5711b6-045a-48a3-bd22-414040032326",
+      "schema": "abs",
+      "name": "seifa_poa_2021",
+      "title": "SEIFA 2021 by Australian Postal Area: socio-economic indexes, ABS",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/poa/arcform.yaml"
+    },
+    {
+      "uid": "4af5e7db-74d9-45e8-b71b-540a08a1ac4c",
+      "schema": "ons",
+      "name": "postcodes_gb",
+      "title": "Postcodes of England, Scotland and Wales (ONS Postcode Directory), ONS",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/postcodes_gb/arcform.yaml"
     }
   ]
 }

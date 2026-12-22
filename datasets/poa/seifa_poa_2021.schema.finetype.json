@@ -1,0 +1,269 @@
+{
+  "$comment": "Self-derived finetype drift contract for abs/seifa_poa_2021, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the `pattern` on poa_code; patterns holding the population and every rank to whole numbers, every decile to 1 to 10, every percentile to 1 to 100, and every score and share to a number with no sign; the closed `enum` on state, the two flags and release; and `minLength`/`maxLength` envelopes. NOT ENFORCED, by design: NULLs (invisible to finetype_validate, and present by design where ABS gave an area no score) and object-level `required` (documentation only). Derived from build/stage/seifa_poa_2021.parquet on SEIFA 2021: a pass-through on today's rows, a fail-closed tripwire for future drift (an NA left as text, a decile of 0, a state ABS does not use).",
+  "$id": "finetype://seifa_poa_2021.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "abs/seifa_poa_2021",
+  "type": "object",
+  "properties": {
+    "poa_code": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 4,
+      "pattern": "^[0-9]{4}$"
+    },
+    "usual_resident_population": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 7,
+      "pattern": "^[0-9]+$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "NSW",
+        "VIC",
+        "QLD",
+        "SA",
+        "WA",
+        "TAS",
+        "NT",
+        "ACT",
+        "OT",
+        "Cross Border"
+      ]
+    },
+    "crosses_state_border": {
+      "type": "string",
+      "enum": [
+        "true",
+        "false"
+      ]
+    },
+    "caution": {
+      "type": "string",
+      "enum": [
+        "true",
+        "false"
+      ]
+    },
+    "irsd_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "irsd_rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "irsd_decile": {
+      "type": "string",
+      "pattern": "^([1-9]|10)$"
+    },
+    "irsd_percentile": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]?|100)$"
+    },
+    "irsd_state_rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "irsd_state_decile": {
+      "type": "string",
+      "pattern": "^([1-9]|10)$"
+    },
+    "irsd_state_percentile": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]?|100)$"
+    },
+    "irsd_min_sa1_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "irsd_max_sa1_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "irsd_population_share_unscored": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "irsad_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "irsad_rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "irsad_decile": {
+      "type": "string",
+      "pattern": "^([1-9]|10)$"
+    },
+    "irsad_percentile": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]?|100)$"
+    },
+    "irsad_state_rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "irsad_state_decile": {
+      "type": "string",
+      "pattern": "^([1-9]|10)$"
+    },
+    "irsad_state_percentile": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]?|100)$"
+    },
+    "irsad_min_sa1_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "irsad_max_sa1_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "irsad_population_share_unscored": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "ier_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "ier_rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "ier_decile": {
+      "type": "string",
+      "pattern": "^([1-9]|10)$"
+    },
+    "ier_percentile": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]?|100)$"
+    },
+    "ier_state_rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "ier_state_decile": {
+      "type": "string",
+      "pattern": "^([1-9]|10)$"
+    },
+    "ier_state_percentile": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]?|100)$"
+    },
+    "ier_min_sa1_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "ier_max_sa1_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "ier_population_share_unscored": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "ieo_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "ieo_rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "ieo_decile": {
+      "type": "string",
+      "pattern": "^([1-9]|10)$"
+    },
+    "ieo_percentile": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]?|100)$"
+    },
+    "ieo_state_rank": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "ieo_state_decile": {
+      "type": "string",
+      "pattern": "^([1-9]|10)$"
+    },
+    "ieo_state_percentile": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]?|100)$"
+    },
+    "ieo_min_sa1_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "ieo_max_sa1_score": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "ieo_population_share_unscored": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "pattern": "^[0-9]+(\\.[0-9]+)?(e[+-]?[0-9]+)?$"
+    },
+    "release": {
+      "type": "string",
+      "enum": [
+        "SEIFA 2021"
+      ]
+    }
+  },
+  "required": [
+    "poa_code",
+    "usual_resident_population",
+    "release"
+  ]
+}

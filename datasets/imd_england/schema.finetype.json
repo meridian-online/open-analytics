@@ -1,0 +1,512 @@
+{
+  "$comment": "Self-derived finetype drift contract for mhclg/imd_england, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords, and every number is held as the text DuckDB prints. ENFORCED: the shapes descriptor.overrides.json publishes on lsoa_code and local_authority_code; length envelopes on the two names; every score a plain decimal number, and the four rates (income, employment, idaci, idaopi) from 0 to 1; every rank a whole number of one to five digits with no leading zero; every decile one of 1 to 10; every population a whole number; and release as the one edition, 2025, so a new edition fails the run for a person to describe. NOT ENFORCED, by design: the upper bound of a rank, 33,755 (models/load.sql refuses a rank outside 1 to 33,755 before the Parquet is written); NULLs (invisible to finetype_validate; load.sql refuses an empty field); object-level `required` (documentation only). Derived from build/stage/imd_england.parquet: a pass-through on today's 33,755 rows, a fail-closed tripwire for future drift.",
+  "$id": "finetype://imd_england.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "mhclg/imd_england",
+  "type": "object",
+  "required": [
+    "lsoa_code",
+    "lsoa_name",
+    "local_authority_code",
+    "local_authority",
+    "imd_score",
+    "imd_rank",
+    "imd_decile",
+    "income_score",
+    "income_rank",
+    "income_decile",
+    "employment_score",
+    "employment_rank",
+    "employment_decile",
+    "education_score",
+    "education_rank",
+    "education_decile",
+    "health_score",
+    "health_rank",
+    "health_decile",
+    "crime_score",
+    "crime_rank",
+    "crime_decile",
+    "housing_barriers_score",
+    "housing_barriers_rank",
+    "housing_barriers_decile",
+    "living_environment_score",
+    "living_environment_rank",
+    "living_environment_decile",
+    "idaci_score",
+    "idaci_rank",
+    "idaci_decile",
+    "idaopi_score",
+    "idaopi_rank",
+    "idaopi_decile",
+    "children_young_people_score",
+    "children_young_people_rank",
+    "children_young_people_decile",
+    "adult_skills_score",
+    "adult_skills_rank",
+    "adult_skills_decile",
+    "geographical_barriers_score",
+    "geographical_barriers_rank",
+    "geographical_barriers_decile",
+    "wider_barriers_score",
+    "wider_barriers_rank",
+    "wider_barriers_decile",
+    "indoors_score",
+    "indoors_rank",
+    "indoors_decile",
+    "outdoors_score",
+    "outdoors_rank",
+    "outdoors_decile",
+    "population_total",
+    "population_children_0_15",
+    "population_older_60_plus",
+    "population_working_age_18_66",
+    "release"
+  ],
+  "properties": {
+    "lsoa_code": {
+      "type": "string",
+      "pattern": "^E01[0-9]{6}$",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "lsoa_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "local_authority_code": {
+      "type": "string",
+      "pattern": "^E0[6-9][0-9]{6}$",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "local_authority": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "imd_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "imd_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "imd_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "income_score": {
+      "type": "string",
+      "pattern": "^(0(\\.[0-9]+)?|1(\\.0+)?)$"
+    },
+    "income_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "income_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "employment_score": {
+      "type": "string",
+      "pattern": "^(0(\\.[0-9]+)?|1(\\.0+)?)$"
+    },
+    "employment_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "employment_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "education_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "education_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "education_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "health_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "health_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "health_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "crime_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "crime_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "crime_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "housing_barriers_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "housing_barriers_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "housing_barriers_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "living_environment_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "living_environment_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "living_environment_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "idaci_score": {
+      "type": "string",
+      "pattern": "^(0(\\.[0-9]+)?|1(\\.0+)?)$"
+    },
+    "idaci_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "idaci_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "idaopi_score": {
+      "type": "string",
+      "pattern": "^(0(\\.[0-9]+)?|1(\\.0+)?)$"
+    },
+    "idaopi_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "idaopi_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "children_young_people_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "children_young_people_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "children_young_people_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "adult_skills_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "adult_skills_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "adult_skills_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "geographical_barriers_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "geographical_barriers_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "geographical_barriers_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "wider_barriers_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "wider_barriers_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "wider_barriers_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "indoors_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "indoors_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "indoors_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "outdoors_score": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "outdoors_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,4}$",
+      "minLength": 1,
+      "maxLength": 5
+    },
+    "outdoors_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "population_total": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "population_children_0_15": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "population_older_60_plus": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "population_working_age_18_66": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "release": {
+      "type": "string",
+      "enum": [
+        "2025"
+      ]
+    }
+  }
+}

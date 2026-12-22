@@ -1,0 +1,158 @@
+{
+  "$comment": "Self-derived finetype drift contract for ons/postcodes_gb, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the closed `enum` domains on user_type, grid_quality (as text), country_code, country, region and rural_urban_2021, so a new country, region, grade or class fails the run for a person to describe; and `minLength`/`maxLength` on the three postcode columns, the two dates, every nine-character area code, local_authority and release. NO `pattern`, by design: the validator compiles a pattern again for every value it reads, about 0.3 ms a value, so each pattern column would add about a quarter of an hour of processor time on this table's 2,655,278 rows (a contract with thirteen patterns was stopped unfinished after 78 minutes of processor time). The shapes are held twice elsewhere on every run: models/load.sql refuses a postcode or date of another shape, and datapackage_describe@1 holds every pattern in descriptor.overrides.json to the exported Parquet. NOT ENFORCED, by design: live, easting, northing, latitude and longitude (a numeric or boolean `type` BACKFIRES to 100% reject once melted to VARCHAR; models/load.sql holds their ranges); NULLs (invisible to finetype_validate); object-level `required` (documentation only). Derived from build/stage/postcodes_gb.parquet: a pass-through on today's 2,655,278 rows, a fail-closed tripwire for future drift.",
+  "$id": "finetype://postcodes_gb.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ons/postcodes_gb",
+  "type": "object",
+  "required": [
+    "postcode",
+    "postcode_compact",
+    "outcode",
+    "live",
+    "date_introduced",
+    "user_type",
+    "grid_quality",
+    "country_code",
+    "country",
+    "release"
+  ],
+  "properties": {
+    "postcode": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 8
+    },
+    "postcode_compact": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 7
+    },
+    "outcode": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 4
+    },
+    "date_introduced": {
+      "type": "string",
+      "minLength": 7,
+      "maxLength": 7
+    },
+    "date_terminated": {
+      "type": "string",
+      "minLength": 7,
+      "maxLength": 7
+    },
+    "user_type": {
+      "type": "string",
+      "enum": [
+        "small",
+        "large"
+      ]
+    },
+    "grid_quality": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "8",
+        "9"
+      ]
+    },
+    "country_code": {
+      "type": "string",
+      "enum": [
+        "E92000001",
+        "S92000003",
+        "W92000004"
+      ]
+    },
+    "country": {
+      "type": "string",
+      "enum": [
+        "England",
+        "Scotland",
+        "Wales"
+      ]
+    },
+    "region_code": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "region": {
+      "type": "string",
+      "enum": [
+        "North East",
+        "North West",
+        "Yorkshire and The Humber",
+        "East Midlands",
+        "West Midlands",
+        "East of England",
+        "London",
+        "South East",
+        "South West"
+      ]
+    },
+    "local_authority_code": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "local_authority": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "ward_code": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "constituency_code": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "oa21_code": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "lsoa21_code": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "msoa21_code": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "rural_urban_2021": {
+      "type": "string",
+      "enum": [
+        "UN1",
+        "UF1",
+        "RLN1",
+        "RLF1",
+        "RSN1",
+        "RSF1",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "release": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 14
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "resources": {
+    "poa_2021": {
+      "poa_code": {
+        "label": "geography.address.postal_code",
+        "why": "The four-digit Postal Area code, such as 2000 or 0800: the key a postcode column joins on, with an Australian postcode's shape. Inferred, four digits can read as a year or a number; nominated so the label does not move with the sample, and so it agrees with abs/seifa_poa_2021's poa_code."
+      },
+      "area_sq_km": {
+        "label": "representation.numeric.decimal_number",
+        "why": "An area in square kilometres to four decimal places. Inferred it is already a decimal number; nominated so the label does not move with the sample."
+      },
+      "mesh_blocks": {
+        "label": "representation.numeric.integer_number",
+        "why": "A count of Mesh Blocks. Inferred it is already an integer; nominated so the label does not move with the sample."
+      },
+      "state": {
+        "label": "geography.location.state_code",
+        "why": "ABS's abbreviation for a state or territory (NSW, VIC, ACT, OT). Inferred, finetype labels it a region, which is the label of a region's name; it is a state code, though not a two-letter one."
+      },
+      "states": {
+        "label": "geography.location.state_code",
+        "why": "One or more of ABS's state abbreviations separated by commas (NSW,ACT), one for all but 15 rows. Inferred it is already a state code; nominated so the label does not move with the sample. No label names a list of codes, and the overrides declare the shape."
+      },
+      "crosses_state_border": {
+        "label": "representation.boolean.terms",
+        "why": "True or false. Inferred it is already a boolean; nominated so the label does not move with the sample."
+      },
+      "uri": {
+        "label": "technology.internet.url",
+        "why": "ABS's linked-data address for the Postal Area, an http URL. Inferred it is already a URL; nominated so the label does not move with the sample."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The ASGS edition, ASGS Edition 3 (2021), stored as text as every table's release is here. Inferred it is unknown; the value names an edition, not a point in time."
+      }
+    }
+  }
+}

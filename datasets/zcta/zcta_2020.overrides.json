@@ -1,0 +1,123 @@
+{
+  "name": "zcta_2020",
+  "title": "ZIP Code Tabulation Areas (ZCTAs), 2020: areas and internal points",
+  "description": "The Census Bureau's 2020 ZIP Code Tabulation Areas: one row per ZCTA, 33,791 in all, with its land and water area and the latitude and longitude of Census's internal point, from the 2026 Gazetteer's ZCTA file. A ZCTA is the Census Bureau's approximation of the area a USPS ZIP Code delivers to, built from census blocks; it is not a ZIP Code. Census builds each from the census blocks where a ZIP Code is the most common one among addresses, so a ZCTA's five digits are usually the ZIP Code most of its addresses carry, and a postcode column joins to zcta on those five digits. Not every ZIP Code has a ZCTA: a ZIP Code for post office boxes only, for one large-volume customer, or for an area with few addresses has none, and a ZIP Code the USPS has added or changed since 2020 is not reflected. The table uses no USPS data, and ZIP Code is a trademark of the United States Postal Service. It covers the 50 states, the District of Columbia, Puerto Rico and the Island Areas. Source: U.S. Census Bureau, 2026 Gazetteer Files, a US Government work in the public domain; Meridian prepared this table from Census's file, and Census does not endorse it.",
+  "keywords": [
+    "geography",
+    "postal code",
+    "reference",
+    "US"
+  ],
+  "x-meridian-notes": [
+    "zcta is text, so a leading zero is kept: 00601 is in Puerto Rico and 02138 in Massachusetts. A postcode column read as a number has lost those zeros; pad it back to five digits before joining, and cut a ZIP+4 (02138-1234) to its first five.",
+    "A postcode with no row here is not necessarily wrong. ZIP Codes for post office boxes, single organisations and sparsely settled areas have no ZCTA, and the areas are those Census drew for the 2020 Census, so a ZIP Code the USPS created later has none either.",
+    "latitude and longitude are Census's internal point, a point inside the ZCTA at or near its centre, not the centre of its population. The areas are Census's own figures in square metres and in square miles; neither is computed here.",
+    "census/acs_zcta holds population, income, housing and education figures for the same ZCTAs and joins on zcta. The table has no outlines."
+  ],
+  "homepage": "https://meridian.online/datasets/census/zcta_2020",
+  "licenses": [
+    {
+      "name": "other-pd",
+      "title": "Public domain (U.S. Census Bureau)",
+      "path": "https://www.census.gov/about/policies/open-gov/open-data.html"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Gazetteer files, U.S. Census Bureau",
+      "path": "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html"
+    },
+    {
+      "title": "2026 Gazetteer ZCTA file, U.S. Census Bureau",
+      "path": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip"
+    }
+  ],
+  "contributors": [
+    {
+      "path": "https://www.census.gov/",
+      "roles": [
+        "author"
+      ],
+      "title": "U.S. Census Bureau"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "resource": {
+    "name": "zcta_2020",
+    "path": "https://openlake.meridian.online/census/zcta_2020.parquet"
+  },
+  "primaryKey": [
+    "zcta"
+  ],
+  "fields": {
+    "zcta": {
+      "description": "The ZCTA's five-digit code (Census's GEOID), such as 02138. Join a postcode column on this; it is text, so a leading zero is kept. It is usually the ZIP Code most addresses in the area carry, but it is Census's code for an area, not a USPS ZIP Code.",
+      "constraints": {
+        "minLength": 5,
+        "maxLength": 5,
+        "pattern": "^[0-9]{5}$"
+      }
+    },
+    "geoid": {
+      "description": "Census's full identifier for the ZCTA (GEOIDFQ): 860Z200US and the code, such as 860Z200US02138. 860 is Census's summary level for ZCTAs and Z2 marks the 2020 areas. Census's own data files, the ACS among them, carry it as GEO_ID.",
+      "constraints": {
+        "minLength": 14,
+        "maxLength": 14,
+        "pattern": "^860Z200US[0-9]{5}$"
+      }
+    },
+    "land_area_sq_m": {
+      "description": "Land area in square metres (Census's ALAND), a whole number. Never NULL; the smallest is 3,551 square metres.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    "water_area_sq_m": {
+      "description": "Water area in square metres (Census's AWATER), a whole number. 0 where the ZCTA holds no water.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    "land_area_sq_mi": {
+      "description": "Land area in square miles (Census's ALAND_SQMI), to three decimal places as Census gives it.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    "water_area_sq_mi": {
+      "description": "Water area in square miles (Census's AWATER_SQMI), to three decimal places as Census gives it.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    "latitude": {
+      "description": "Latitude of Census's internal point for the ZCTA (INTPTLAT), in decimal degrees, north positive. The internal point lies inside the area, at or near its centre.",
+      "constraints": {
+        "minimum": -90.0,
+        "maximum": 90.0
+      }
+    },
+    "longitude": {
+      "description": "Longitude of Census's internal point for the ZCTA (INTPTLONG), in decimal degrees, east positive, so every state's is negative and Guam's and the Northern Mariana Islands' are positive.",
+      "constraints": {
+        "minimum": -180.0,
+        "maximum": 180.0
+      }
+    },
+    "release": {
+      "description": "The Gazetteer vintage the rows came from, such as '2026 Gazetteer', read from the file's name. One value for every row. The ZCTAs themselves are the 2020 areas in every vintage.",
+      "constraints": {
+        "minLength": 14,
+        "maxLength": 14,
+        "pattern": "^[0-9]{4} Gazetteer$"
+      }
+    }
+  }
+}

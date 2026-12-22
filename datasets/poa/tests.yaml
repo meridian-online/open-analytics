@@ -1,0 +1,385 @@
+# The poa_2021 Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# Fixtures, in testdata/ (see testdata/README.md): cut-down copies of ABS's two
+# workbooks. The allocation file keeps 160 Mesh Blocks of 28 Postal Areas and of the
+# three special purpose codes; the SEIFA workbook keeps the same 28 Postal Areas in
+# every table that lists them, with ABS's banner rows, spacer columns and copyright
+# lines.
+#
+# A break on the allocation fixture, a one-sheet workbook, sees the sheet as a table
+# `fixture` with a `row` column (the sheet row, 1 for the header) and one text column
+# per sheet letter. arc cannot rewrite a workbook of more than one sheet, so each
+# refusal that needs a changed SEIFA workbook has a second fixture with the change made.
+#
+# The lake: every test gives emit_descriptors' and emit_seifa_poa_2021's files fixtures,
+# so no test reads the network: testdata/published/, a placeholder for each of these two
+# tables, which the lake does not hold yet, and a bundle of the lake's descriptors.
+# finetype infers a descriptor from the rows it reads, so the tests that build the
+# tables run each describe and stamp step for real on the fixture's rows against
+# testdata/lake_descriptors_none.json, a lake holding no other table to disagree with;
+# the last test gives each describe step testdata/<table>.described.json, the descriptor
+# it wrote in a full build, and holds that to testdata/lake_descriptors.json, the whole
+# lake. Each stamp, `validate_*`, `validate_descriptor_*`, `check_licence_*` and
+# `check_label_agreement_*` runs for real on every pass case.
+
+- name: the fixture builds both tables
+  risk: Postal Areas publish with a special purpose code as a row, a state read wrongly from the Mesh Block codes, a lost leading zero, or SEIFA figures in the wrong columns
+  fixtures: &fixtures
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_poa_2021.xlsx
+  checks:
+    # Exact column orders.
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'poa_2021_out'
+      HAVING cols IS DISTINCT FROM list_value(
+        'poa_code', 'area_sq_km', 'mesh_blocks', 'state', 'states', 'crosses_state_border', 'uri', 'release')
+    - >-
+      SELECT list(column_name ORDER BY ordinal_position) AS cols FROM information_schema.columns
+      WHERE table_name = 'seifa_poa_2021_out'
+      HAVING cols[1:5] IS DISTINCT FROM list_value(
+        'poa_code', 'usual_resident_population', 'state', 'crosses_state_border', 'caution')
+        OR cols[6:15] IS DISTINCT FROM list_value(
+        'irsd_score', 'irsd_rank', 'irsd_decile', 'irsd_percentile', 'irsd_state_rank', 'irsd_state_decile',
+        'irsd_state_percentile', 'irsd_min_sa1_score', 'irsd_max_sa1_score', 'irsd_population_share_unscored')
+        OR cols[16] <> 'irsad_score' OR cols[26] <> 'ier_score' OR cols[36] <> 'ieo_score'
+        OR cols[45] <> 'ieo_population_share_unscored' OR cols[46] <> 'release' OR len(cols) <> 46
+    # Every Mesh Block is staged, the special purpose codes' too, and they are flagged.
+    - SELECT * FROM (SELECT count(*) AS n FROM abs_mesh_blocks) WHERE n <> 160
+    - >-
+      SELECT * FROM (SELECT count(*) FILTER (WHERE special) AS n, count(DISTINCT poa_code) FILTER (WHERE special) AS codes
+                     FROM abs_mesh_blocks) WHERE n <> 19 OR codes <> 3
+    # One row per Postal Area, and no special purpose code among them.
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT poa_code) AS codes FROM poa_2021_out) WHERE n <> 28 OR codes <> 28
+    - SELECT poa_code FROM poa_2021_out WHERE poa_code IN ('9494', '9797', 'ZZZZ') OR NOT regexp_full_match(poa_code, '[0-9]{4}')
+    - SELECT poa_code FROM seifa_poa_2021_out WHERE poa_code IN ('9494', '9797', 'ZZZZ')
+    # A leading zero is kept, in both tables.
+    - SELECT 1 WHERE (SELECT count(*) FROM poa_2021_out WHERE poa_code IN ('0800', '0810', '0822', '0872')) <> 4
+    - SELECT 1 WHERE (SELECT count(*) FROM seifa_poa_2021_out WHERE poa_code IN ('0800', '0810', '0822', '0872')) <> 4
+    # Areas are the Mesh Blocks' summed, to four places; counts are the Mesh Blocks'.
+    - >-
+      SELECT * FROM (VALUES ('2000', 0.7763, 4), ('2308', 1.7907, 1), ('0872', 640867.1778, 14), ('2540', 776.8079, 10))
+        v(code, area, n)
+      WHERE NOT EXISTS (SELECT 1 FROM poa_2021_out p
+                        WHERE p.poa_code = v.code AND p.area_sq_km = v.area AND p.mesh_blocks = v.n)
+    # The state is the first digit of the Mesh Block codes: one area in each state and
+    # territory, the Other Territories included.
+    - >-
+      SELECT * FROM (VALUES ('2000', 'NSW'), ('3000', 'VIC'), ('4000', 'QLD'), ('5000', 'SA'), ('6000', 'WA'),
+                            ('7000', 'TAS'), ('0800', 'NT'), ('2600', 'ACT'), ('2899', 'OT'), ('6798', 'OT'), ('6799', 'OT'))
+        v(code, st)
+      WHERE NOT EXISTS (SELECT 1 FROM poa_2021_out p
+                        WHERE p.poa_code = v.code AND p.state = v.st AND p.states = v.st AND NOT p.crosses_state_border)
+    # A cross-border area lists every state it lies in, the one with most Mesh Blocks
+    # first, and takes that one as its state. 2611 and 4377 have more Mesh Blocks in the
+    # ACT and Queensland and more land in New South Wales, so the count decides, not the
+    # area. 0872 has four Mesh Blocks each in WA and SA, a tie the larger area breaks.
+    - >-
+      SELECT * FROM (VALUES ('0872', 'NT', 'NT,WA,SA'), ('2540', 'NSW', 'NSW,OT'), ('2611', 'ACT', 'ACT,NSW'),
+                            ('3644', 'VIC', 'VIC,NSW'), ('4377', 'QLD', 'QLD,NSW'), ('4825', 'QLD', 'QLD,NT'))
+        v(code, st, sts)
+      WHERE NOT EXISTS (SELECT 1 FROM poa_2021_out p
+                        WHERE p.poa_code = v.code AND p.state = v.st AND p.states = v.sts AND p.crosses_state_border)
+    - SELECT * FROM (SELECT count(*) AS n FROM poa_2021_out WHERE crosses_state_border) WHERE n <> 6
+    - >-
+      SELECT * FROM (VALUES ('2611', 'ACT', 6, 'NSW', 4), ('4377', 'QLD', 6, 'NSW', 4)) v(code, most, n_most, other, n_other)
+      WHERE (SELECT count(*) FROM abs_mesh_blocks m WHERE m.poa_code = v.code AND m.state = v.most) <> v.n_most
+         OR (SELECT count(*) FROM abs_mesh_blocks m WHERE m.poa_code = v.code AND m.state = v.other) <> v.n_other
+         OR (SELECT sum(area_sq_km) FROM abs_mesh_blocks m WHERE m.poa_code = v.code AND m.state = v.most)
+            >= (SELECT sum(area_sq_km) FROM abs_mesh_blocks m WHERE m.poa_code = v.code AND m.state = v.other)
+    - SELECT poa_code FROM poa_2021_out WHERE state IS DISTINCT FROM split_part(states, ',', 1)
+    # The identifier is the Postal Area's, not a Mesh Block's, and the release is one value.
+    - SELECT poa_code FROM poa_2021_out WHERE uri IS DISTINCT FROM 'http://linked.data.gov.au/dataset/asgsed3/POA/' || poa_code
+    - SELECT poa_code FROM poa_2021_out WHERE release IS DISTINCT FROM 'ASGS Edition 3 (2021)'
+    - SELECT poa_code FROM seifa_poa_2021_out WHERE release IS DISTINCT FROM 'SEIFA 2021'
+    # SEIFA has the same Postal Areas, each once.
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT poa_code) AS codes FROM seifa_poa_2021_out) WHERE n <> 28 OR codes <> 28
+    - SELECT poa_code FROM poa_2021_out EXCEPT SELECT poa_code FROM seifa_poa_2021_out
+    # An ordinary area carries each index's figures in that index's columns.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM seifa_poa_2021_out
+        WHERE poa_code = '0800' AND usual_resident_population = 7149 AND state = 'NT'
+          AND NOT crosses_state_border AND NOT caution
+          AND round(irsd_score, 4) = 1064.3498 AND irsd_rank = 2202 AND irsd_decile = 9 AND irsd_percentile = 84
+          AND irsd_state_rank = 30 AND irsd_state_decile = 9 AND irsd_state_percentile = 89
+          AND round(irsd_min_sa1_score, 4) = 944.5007 AND round(irsd_max_sa1_score, 4) = 1116.6909
+          AND round(irsd_population_share_unscored, 10) = 0.0004196391
+          AND round(irsad_score, 4) = 1084.2614 AND irsad_decile = 9
+          AND round(ier_score, 4) = 921.3953 AND ier_decile = 1
+          AND round(ieo_score, 4) = 1089.6477 AND ieo_rank = 2290 AND ieo_state_rank = 32)
+    # The share of population without an SA1 score is each index's own.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM seifa_poa_2021_out
+        WHERE poa_code = '0822' AND round(irsd_population_share_unscored, 10) = 0.0154977018
+          AND round(ieo_population_share_unscored, 10) = 0.0141084414)
+    # An area with no score in any index is a row with its population and nothing else.
+    - >-
+      SELECT * FROM (VALUES ('2308', 1358), ('3062', 6), ('6182', 0), ('7139', 8)) v(code, pop)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM seifa_poa_2021_out s
+        WHERE s.poa_code = v.code AND s.usual_resident_population = v.pop
+          AND s.state IS NULL AND s.crosses_state_border IS NULL AND s.caution IS NULL
+          AND s.irsd_score IS NULL AND s.irsad_score IS NULL AND s.ier_score IS NULL AND s.ieo_score IS NULL
+          AND s.ieo_rank IS NULL AND s.ieo_population_share_unscored IS NULL)
+    # An area scored in IEO only keeps that index, its state and its flags.
+    - >-
+      SELECT * FROM (VALUES ('2624', 162, 'NSW', 1624), ('5160', 23, 'SA', 225), ('6106', 16, 'WA', 584)) v(code, pop, st, ieo_rank)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM seifa_poa_2021_out s
+        WHERE s.poa_code = v.code AND s.usual_resident_population = v.pop AND s.state = v.st
+          AND s.crosses_state_border IS false AND s.caution IS false
+          AND s.irsd_score IS NULL AND s.irsad_rank IS NULL AND s.ier_decile IS NULL
+          AND s.ieo_score IS NOT NULL AND s.ieo_rank = v.ieo_rank)
+    - SELECT * FROM (SELECT count(irsd_score) AS irsd, count(irsad_score) AS irsad, count(ier_score) AS ier, count(ieo_score) AS ieo FROM seifa_poa_2021_out) WHERE irsd <> 21 OR irsad <> 21 OR ier <> 21 OR ieo <> 24
+    # A cross-border area has the state Cross Border, the flag, and ABS's NA as NULL in
+    # the within-state columns, with its national figures kept.
+    - >-
+      SELECT * FROM (VALUES ('0872'), ('2540'), ('2611'), ('3644'), ('4377'), ('4825')) v(code)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM seifa_poa_2021_out s
+        WHERE s.poa_code = v.code AND s.state = 'Cross Border' AND s.crosses_state_border
+          AND s.irsd_rank IS NOT NULL AND s.irsd_state_rank IS NULL AND s.irsd_state_decile IS NULL
+          AND s.irsd_state_percentile IS NULL AND s.ieo_state_rank IS NULL)
+    - SELECT poa_code FROM seifa_poa_2021_out WHERE crosses_state_border AND poa_code NOT IN ('0872', '2540', '2611', '3644', '4377', '4825')
+    # The Other Territories are ranked in no state either, and are not cross-border.
+    - >-
+      SELECT * FROM (VALUES ('2899'), ('6798'), ('6799')) v(code)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM seifa_poa_2021_out s
+        WHERE s.poa_code = v.code AND s.state = 'OT' AND s.crosses_state_border IS false
+          AND s.irsd_decile IS NOT NULL AND s.irsd_state_rank IS NULL AND s.irsd_state_decile IS NULL
+          AND s.irsd_state_percentile IS NULL)
+    # No text NA reaches a column: every other scored area has its within-state figures.
+    - >-
+      SELECT poa_code FROM seifa_poa_2021_out
+      WHERE irsd_score IS NOT NULL AND state NOT IN ('Cross Border', 'OT')
+        AND (irsd_state_rank IS NULL OR irsd_state_decile IS NULL OR irsd_state_percentile IS NULL)
+    # ABS's caution flag, on the two areas that carry it.
+    - SELECT 1 WHERE (SELECT list(poa_code ORDER BY poa_code) FROM seifa_poa_2021_out WHERE caution) IS DISTINCT FROM ['2356', '2379']
+    # Where both tables give a state for an area in one state, they agree.
+    - >-
+      SELECT p.poa_code FROM poa_2021_out p JOIN seifa_poa_2021_out s USING (poa_code)
+      WHERE NOT p.crosses_state_border AND s.state IS NOT NULL AND s.state <> p.state
+
+- name: a dash in the within-state columns reads as NULL
+  risk: ABS prints a dash where it now prints NA and the load refuses the workbook, or keeps the dash
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_dashes.xlsx
+  checks:
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM seifa_poa_2021_out
+        WHERE poa_code = '2899' AND irsd_rank = 1367 AND irsd_state_rank IS NULL
+          AND irsd_state_decile IS NULL AND irsd_state_percentile IS NULL)
+    - SELECT * FROM (SELECT count(*) AS n FROM seifa_poa_2021_out) WHERE n <> 28
+
+- name: a changed allocation header is refused
+  risk: ABS reworks the allocation file's columns and areas load as codes or codes as names
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      UPDATE fixture SET B = 'POA_CODE' WHERE row = 1
+  expect:
+    fails_with: "Postal Area allocation file header has changed"
+
+- name: a Postal Area code that is not four digits is refused
+  risk: a code that lost its leading zero, or a new special purpose code, publishes as a Postal Area
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      UPDATE fixture SET B = '800', C = '800' WHERE B = '0800'
+  expect:
+    fails_with: "Postal Area code is neither four digits nor ZZZZ: 800"
+
+- name: a Mesh Block listed twice is refused
+  risk: a doubled row counts a Mesh Block's area twice in its Postal Area
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      INSERT INTO fixture (row, A, B, C, D, E, F, G) VALUES (500, '10742090000', '2000', '2000', 'AUS', 'Australia', '0.1438', 'http://linked.data.gov.au/dataset/asgsed3/MB/10742090000')
+  expect:
+    fails_with: "Postal Area allocation file lists a Mesh Block twice: 10742090000"
+
+- name: a Postal Area's Mesh Block with no area is refused
+  risk: a blank area cell is summed as nothing and the Postal Area publishes smaller than it is, or with no area
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      UPDATE fixture SET F = NULL WHERE A = '10550750000'
+  expect:
+    fails_with: "Postal Area 2308 has a Mesh Block with no area: 10550750000"
+
+- name: a Mesh Block code that names no state is refused
+  risk: a Mesh Block code of another shape gives its Postal Area a NULL or wrong state
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      UPDATE fixture SET A = '00550750000', G = 'http://linked.data.gov.au/dataset/asgsed3/MB/00550750000' WHERE A = '10550750000'
+  expect:
+    fails_with: "so it names no state or territory: 00550750000 in Postal Area 2308"
+
+- name: an identifier of another shape is refused
+  risk: ABS moves the identifier column or changes its pattern and the Postal Area identifiers written from it are wrong
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      UPDATE fixture SET G = 'http://linked.data.gov.au/dataset/asgsed3/POA/2308' WHERE A = '10550750000'
+  expect:
+    fails_with: "Mesh Block 10550750000 has an identifier that is not ABS's linked-data address for it"
+
+- name: a Postal Area that SEIFA lacks is refused
+  risk: the two workbooks are of different editions, and abs/seifa_poa_2021 no longer covers every row of abs/poa_2021
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      INSERT INTO fixture (row, A, B, C, D, E, F, G) VALUES (500, '10000000001', '2001', '2001', 'AUS', 'Australia', '1.5', 'http://linked.data.gov.au/dataset/asgsed3/MB/10000000001')
+  expect:
+    fails_with: "check 'check_seifa_codes_match_poa' failed"
+
+- name: a state that disagrees with SEIFA's is refused
+  risk: the first digit of a Mesh Block code stops meaning what the load reads it as, and every state is wrong
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      UPDATE fixture SET A = '2' || substr(A, 2), G = 'http://linked.data.gov.au/dataset/asgsed3/MB/2' || substr(A, 2) WHERE B = '2000'
+  expect:
+    fails_with: "check 'check_seifa_state_matches_poa' failed"
+
+- name: a cross-border area SEIFA does not flag is refused
+  risk: the two tables disagree on which Postal Areas cross a state border
+  fixtures: *fixtures
+  break:
+    fetch_allocation: >-
+      UPDATE fixture SET A = '2' || substr(A, 2), G = 'http://linked.data.gov.au/dataset/asgsed3/MB/2' || substr(A, 2) WHERE A = '10742090000'
+  expect:
+    fails_with: "check 'check_seifa_border_matches_poa' failed"
+
+- name: a moved SEIFA column heading is refused
+  risk: ABS reorders or renames a SEIFA column and deciles load as percentiles
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_header_moved.xlsx
+  expect:
+    fails_with: "SEIFA workbook heading has moved in Table 3, row 6"
+
+- name: a SEIFA table without its closing copyright line is refused
+  risk: a workbook cut short, or one whose layout changed below the data, loads as complete
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_no_footer.xlsx
+  expect:
+    fails_with: "SEIFA Table 4 should end in one copyright line and has 0"
+
+- name: a SEIFA row that is not a Postal Area is refused
+  risk: a code stored as a number loses its leading zero and its row is dropped unseen
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_short_code.xlsx
+  expect:
+    fails_with: "SEIFA Table 2 has a row below its headings that is neither a four-digit Postal Area code nor the copyright line: 800"
+
+- name: a Postal Area listed twice in a SEIFA table is refused
+  risk: a repeated row doubles a Postal Area in the published table or picks one of two scores
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_repeated_code.xlsx
+  expect:
+    fails_with: "SEIFA Table 5 lists Postal Area 2000 twice"
+
+- name: SEIFA tables that disagree about an area are refused
+  risk: the tables give one area two populations and the published row keeps either
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_population_differs.xlsx
+  expect:
+    fails_with: "SEIFA tables disagree about Postal Area 2000: usual resident population differs between Table 2, Table 3, Table 4, Table 5"
+
+- name: a decile outside 1 to 10 is refused
+  risk: a shifted column publishes ranks or percentiles as deciles
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_bad_decile.xlsx
+  expect:
+    fails_with: "SEIFA Table 2, Postal Area 3000: decile is not 1 to 10: 11"
+
+- name: a score that is not a number is refused
+  risk: a text marker in a score cell publishes as NULL, as if ABS gave no score
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_bad_score.xlsx
+  expect:
+    fails_with: "SEIFA Table 4, Postal Area 3000: score is not a number: np"
+
+- name: a state ABS does not use is refused
+  risk: a respelt state publishes and joins to nothing
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_unknown_state.xlsx
+  expect:
+    fails_with: "SEIFA Table 2, Postal Area 2000: state is not one ABS uses: N.S.W."
+
+- name: an excluded area that has a score is refused
+  risk: Table 6 and the index tables disagree, and an area's NULLs or scores are wrong
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_excluded_but_scored.xlsx
+  expect:
+    fails_with: "SEIFA Table 6 says area 2000 has no IRSD score, but Table 2 gives it one"
+
+- name: an unscored area that Table 6 does not list is refused
+  risk: a row missing from one index table publishes as an area ABS chose not to score
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_unlisted_gap.xlsx
+  expect:
+    fails_with: "Postal Area 4000 has no IRSD score in SEIFA Table 2, and Table 6 does not list it as left out of that index"
+
+- name: a build carrying the full build's descriptors passes the check before publish
+  risk: a build whose descriptors are complete is refused by its own stamp, Frictionless, licence or label-agreement steps, and nothing can publish
+  fixtures:
+    describe_poa_2021: testdata/poa_2021.described.json
+    describe_seifa_poa_2021: testdata/seifa_poa_2021.described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/abs.poa_2021.datapackage.json: testdata/published/abs.poa_2021.datapackage.json
+    build/published/abs.seifa_poa_2021.datapackage.json: testdata/published/abs.seifa_poa_2021.datapackage.json
+    fetch_allocation: testdata/POA_2021_AUST.xlsx
+    fetch_seifa: testdata/seifa_poa_2021.xlsx

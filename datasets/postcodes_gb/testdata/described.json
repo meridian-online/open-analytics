@@ -1,0 +1,568 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.ons.gov.uk",
+      "roles": [
+        "author"
+      ],
+      "title": "Office for National Statistics"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-12-22T08:27:06Z",
+  "description": "Every postcode of England, Scotland and Wales in the Office for National Statistics' ONS Postcode Directory, November 2026: one row per postcode, 2,655,278 in all, of which 1,749,386 are live and 905,892 terminated. Each row gives the postcode with and without its space, its outward code, when it was introduced and terminated, whether it is a large user's, its position (British National Grid easting and northing, latitude and longitude, and ONS's grade for how exact the position is), and the areas the position falls in: country, region (England only), local authority district, electoral ward, Westminster constituency, the 2021 Census Output Area, Lower layer and Middle layer Super Output Areas (Scotland's 2022 Output Area, Data Zone and Intermediate Zone), and the 2021 rural-urban class. Join a postcode column to postcode, or to postcode_compact when the other data has no space. Northern Ireland's postcodes (those starting BT) are not in the table, because ONS's licence leaves them out of the open grant; the Channel Islands' and the Isle of Man's (GY, JE and IM) are not in it either. Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Licensed under the Open Government Licence v3.0. Meridian prepared this table from ONS's files; ONS, Ordnance Survey and Royal Mail do not endorse it.",
+  "homepage": "https://meridian.online/datasets/ons/postcodes_gb",
+  "keywords": [
+    "geography",
+    "postcode",
+    "reference",
+    "UK"
+  ],
+  "licenses": [
+    {
+      "name": "OGL-UK-3.0",
+      "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "title": "Open Government Licence v3.0",
+      "x-attribution": "Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Licensed under the Open Government Licence v3.0.",
+      "x-changes": "Meridian left out every row for Northern Ireland (postcodes starting BT), the Channel Islands (GY, JE) and the Isle of Man (IM); carried 18 of ONS's 55 columns, leaving out the Output Area Classification and deprivation indicators, the seven- and eight-character forms of the postcode, the county, county electoral division and parish, the health, education, police, enterprise, travel-to-work, built-up area, national park, workplace zone and ITL geographies, the standard statistical and European electoral regions, and the 2001 and 2011 ward, census and rural-urban geographies; renamed the columns; wrote the two dates as YYYY-MM and the user type as a word; set ONS's pseudo codes and its values for a missing position to NULL; added the postcode without its space, the outward code, a live flag and a release column; added the names of the country, region and local authority district from ONS's lookups, in English only; and sorted the rows by postcode."
+    }
+  ],
+  "name": "postcodes_gb",
+  "resources": [
+    {
+      "bytes": 55410810,
+      "format": "parquet",
+      "hash": "sha256:528e66689e4d94f6610eea560152ea7ea8b57f55c03fe3956de9a24f0c40459a",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "postcodes_gb",
+      "path": "https://openlake.meridian.online/ons/postcodes_gb.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 8,
+              "minLength": 6,
+              "pattern": "^([A-Z]{1,2}[0-9][0-9A-Z]?|GIR|NPT) [0-9][A-Z]{2}$"
+            },
+            "description": "The postcode in upper case with one space before its last three characters (SW1A 1AA, M1 1AA), which is ONS's pcds form and the way a postcode is usually written. The key: one row per postcode. Two shapes fall outside the usual letters-then-digits outward code: GIR 0AA, the old Girobank postcode, and the terminated NPT postcodes of Newport.",
+            "name": "postcode",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "geography.address.postal_code",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "maximum": 99999.0
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 7,
+              "minLength": 5,
+              "pattern": "^([A-Z]{1,2}[0-9][0-9A-Z]?|GIR|NPT)[0-9][A-Z]{2}$"
+            },
+            "description": "The postcode with no space (SW1A1AA), for joining data that stores it that way. Also unique.",
+            "name": "postcode_compact",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "geography.address.postal_code",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "maximum": 99999.0
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 4,
+              "minLength": 2,
+              "pattern": "^([A-Z]{1,2}[0-9][0-9A-Z]?|GIR|NPT)$"
+            },
+            "description": "The outward code, the part of the postcode before the space (SW1A, M1): the postcode district. Group by it for district-level work.",
+            "name": "outcode",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "true when the postcode is in use in this release (ONS gives no termination date), false when it has been terminated. 1,749,386 rows are live.",
+            "falseValues": [
+              "false",
+              "no",
+              "off",
+              "False",
+              "No",
+              "Off",
+              "FALSE",
+              "NO",
+              "OFF",
+              "disabled",
+              "Disabled",
+              "DISABLED",
+              "inactive",
+              "Inactive",
+              "INACTIVE"
+            ],
+            "name": "live",
+            "trueValues": [
+              "true",
+              "yes",
+              "on",
+              "True",
+              "Yes",
+              "On",
+              "TRUE",
+              "YES",
+              "ON",
+              "enabled",
+              "Enabled",
+              "ENABLED",
+              "active",
+              "Active",
+              "ACTIVE"
+            ],
+            "type": "boolean",
+            "x-finetype-confidence": 0.9441,
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 2,
+              "domain": [
+                "false",
+                "true"
+              ],
+              "open": true,
+              "rows": 2655278
+            },
+            "x-finetype-label": "representation.boolean.terms"
+          },
+          {
+            "description": "The month the postcode was introduced, as YYYY-MM (ONS's dointr). For a postcode that was terminated and brought back, the most recent introduction. The earliest is 1973-08, and 1,332,444 rows, half the table, carry 1980-01.",
+            "name": "date_introduced",
+            "type": "yearmonth",
+            "x-finetype-confidence": 0.981,
+            "x-finetype-display": {
+              "time": "%Y-%m"
+            },
+            "x-finetype-label": "datetime.date.year_month",
+            "x-finetype-unsupported-constraints": {
+              "maxLength": 7,
+              "minLength": 7,
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          },
+          {
+            "description": "The month the postcode was terminated, as YYYY-MM (ONS's doterm); NULL for a live postcode.",
+            "name": "date_terminated",
+            "type": "yearmonth",
+            "x-finetype-confidence": 0.9894,
+            "x-finetype-display": {
+              "time": "%Y-%m"
+            },
+            "x-finetype-label": "datetime.date.year_month",
+            "x-finetype-unsupported-constraints": {
+              "maxLength": 7,
+              "minLength": 7,
+              "pattern": "^\\d{4}-\\d{2}$"
+            }
+          },
+          {
+            "constraints": {
+              "enum": [
+                "small",
+                "large"
+              ]
+            },
+            "description": "'small' for an ordinary postcode shared by a group of addresses, 'large' for one Royal Mail gives to a single organisation that receives a lot of mail, or to a PO Box (ONS's usrtypind, 0 and 1).",
+            "name": "user_type",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 2,
+              "domain": [
+                "large",
+                "small"
+              ],
+              "open": true,
+              "rows": 2655278
+            },
+            "x-finetype-label": "representation.text.word",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "British National Grid easting of the postcode's position, in metres (ONS's east1m). Between 54,899 and 655,448 in this release. NULL when the postcode has no position.",
+            "name": "easting",
+            "type": "integer",
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "description": "British National Grid northing of the postcode's position, in metres (ONS's north1m, which is zero-padded text there and a whole number here). Between 8,132 and 1,213,658 in this release. NULL when the postcode has no position.",
+            "name": "northing",
+            "type": "integer",
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "enum": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                8,
+                9
+              ]
+            },
+            "description": "ONS's grade for how exact the position is (gridind): 1 within the building of the matched address nearest the postcode's mean position; 2 the same, placed by eye on a map (Scotland only); 3 approximate to within 50 metres; 4 the mean of the postcode's matched addresses, not snapped to a building; 5 imputed by ONS from nearby postcodes; 6 the mean of the postcode sector (mainly PO Boxes); 8 a terminated postcode placed at ONS's last known grid reference for it; 9 no position, in which case easting, northing, latitude and longitude are NULL. ONS uses no 7.",
+            "name": "grid_quality",
+            "type": "integer",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 90.0,
+              "minimum": -90.0
+            },
+            "description": "Latitude of the postcode's position in decimal degrees (WGS 84), which ONS computes from the easting and northing. Between 49.89 and 60.80 in this release. NULL when the postcode has no position.",
+            "name": "latitude",
+            "type": "number",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": "~f"
+            },
+            "x-finetype-label": "geography.coordinate.latitude",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?([0-8]?\\d(\\.\\d+)?|90(\\.0+)?)$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 180.0,
+              "minimum": -180.0
+            },
+            "description": "Longitude of the postcode's position in decimal degrees (WGS 84), negative west of Greenwich. Between -7.65 and 1.76 in this release. NULL when the postcode has no position.",
+            "name": "longitude",
+            "type": "number",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": "~f"
+            },
+            "x-finetype-label": "geography.coordinate.longitude",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "E92000001",
+                "S92000003",
+                "W92000004"
+              ]
+            },
+            "description": "ONS's GSS code for the country: E92000001 England, S92000003 Scotland, W92000004 Wales. On every row.",
+            "name": "country_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "England",
+                "Scotland",
+                "Wales"
+              ],
+              "maxLength": 100,
+              "minLength": 2
+            },
+            "description": "The country's name: England, Scotland or Wales. On every row.",
+            "name": "country",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum",
+              "maxLength",
+              "minLength"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 3,
+              "domain": [
+                "England",
+                "Scotland",
+                "Wales"
+              ],
+              "open": true,
+              "rows": 2655278
+            },
+            "x-finetype-label": "geography.location.country",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^E12[0-9]{6}$"
+            },
+            "description": "ONS's GSS code for the English region (E12000001 to E12000009; the former Government Office Regions). NULL for Scotland and Wales, which have no regions, and for a postcode with no position.",
+            "name": "region_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "North East",
+                "North West",
+                "Yorkshire and The Humber",
+                "East Midlands",
+                "West Midlands",
+                "East of England",
+                "London",
+                "South East",
+                "South West"
+              ]
+            },
+            "description": "The English region's name, from ONS's lookup: North East, North West, Yorkshire and The Humber, East Midlands, West Midlands, East of England, London, South East or South West. NULL wherever region_code is.",
+            "name": "region",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 0.6669999957084656,
+              "distinct": 9,
+              "domain": [
+                "East Midlands",
+                "East of England",
+                "London",
+                "North East",
+                "North West",
+                "South East",
+                "South West",
+                "West Midlands",
+                "Yorkshire and The Humber"
+              ],
+              "open": true,
+              "rows": 2274657
+            },
+            "x-finetype-label": "geography.location.region",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^(E06|E07|E08|E09|S12|W06)[0-9]{6}$"
+            },
+            "description": "ONS's GSS code for the local authority district the position falls in, on 2026 boundaries (lad26cd): E06 a unitary authority, E07 a non-metropolitan district, E08 a metropolitan district, E09 a London borough, S12 a Scottish council area, W06 a Welsh unitary authority. NULL for a postcode with no position.",
+            "name": "local_authority_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 100,
+              "minLength": 2
+            },
+            "description": "The local authority district's name in English, from ONS's lookup (Westminster, City of Edinburgh, Cardiff). NULL wherever local_authority_code is.",
+            "name": "local_authority",
+            "type": "string",
+            "x-finetype-label": "geography.location.region",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^(E05|S13|W05)[0-9]{6}$"
+            },
+            "description": "ONS's GSS code for the electoral ward the position falls in, on 2026 boundaries (wd26cd): E05 in England, S13 in Scotland, W05 in Wales. NULL for a postcode with no position.",
+            "name": "ward_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^(E14|S14|W07)[0-9]{6}$"
+            },
+            "description": "ONS's GSS code for the Westminster parliamentary constituency the position falls in, on the boundaries first used at the 2024 general election (pcon24cd): E14 in England, S14 in Scotland, W07 in Wales. NULL for a postcode with no position.",
+            "name": "constituency_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^(E00|S00|W00)[0-9]{6}$"
+            },
+            "description": "The census Output Area the position falls in (oa21cd): a 2021 Census Output Area in England (E00) and Wales (W00), and a 2022 Census Output Area in Scotland (S00). The smallest census area. NULL for a postcode with no position.",
+            "name": "oa21_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^(E01|S01|W01)[0-9]{6}$"
+            },
+            "description": "The 2021 Census Lower layer Super Output Area in England (E01) and Wales (W01), and the 2022 Data Zone in Scotland (S01) (lsoa21cd). For England's rows it joins mhclg.imd_england on lsoa_code. NULL for a postcode with no position.",
+            "name": "lsoa21_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^(E02|S02|W02)[0-9]{6}$"
+            },
+            "description": "The 2021 Census Middle layer Super Output Area in England (E02) and Wales (W02), and the 2022 Intermediate Zone in Scotland (S02) (msoa21cd). NULL for a postcode with no position.",
+            "name": "msoa21_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "UN1",
+                "UF1",
+                "RLN1",
+                "RLF1",
+                "RSN1",
+                "RSF1",
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6"
+              ]
+            },
+            "description": "The rural-urban class of the postcode's Output Area (ruc21ind), which uses a different classification in each country group. England and Wales, the 2021 Rural Urban Classification: UN1 urban, nearer to a major town or city; UF1 urban, further from one; RLN1 larger rural, nearer; RLF1 larger rural, further; RSN1 smaller rural, nearer; RSF1 smaller rural, further. Scotland, the Scottish Government's six-fold Urban Rural Classification: 1 large urban area, 2 other urban area, 3 accessible small town, 4 remote small town, 5 accessible rural, 6 remote rural. Read it with country_code, and do not compare the two classifications directly. NULL for a postcode with no position.",
+            "name": "rural_urban_2021",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^(January|February|March|April|May|June|July|August|September|October|November|December) [0-9]{4}$"
+            },
+            "description": "The release of the ONS Postcode Directory the table was built from, as a month and year (November 2026), read from the name of ONS's file. One value for every row. ONS issues the directory quarterly.",
+            "name": "release",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          }
+        ],
+        "primaryKey": [
+          "postcode"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "https://geoportal.statistics.gov.uk/datasets/c30935856807445cb57da840abf54b29/about",
+      "title": "ONS Postcode Directory (November 2026), Office for National Statistics, Open Geography Portal"
+    },
+    {
+      "path": "https://www.arcgis.com/sharing/rest/content/items/c30935856807445cb57da840abf54b29/data",
+      "title": "ONS Postcode Directory (November 2026), ZIP file"
+    },
+    {
+      "path": "https://www.ons.gov.uk/methodology/geography/licences",
+      "title": "Licences, Office for National Statistics"
+    }
+  ],
+  "title": "Postcodes of England, Scotland and Wales (ONS Postcode Directory)",
+  "x-finetype-version": "0.6.71",
+  "x-meridian-notes": [
+    "Join on postcode when the other data writes a postcode with one space (SW1A 1AA), and on postcode_compact when it writes none (SW1A1AA). Upper-case the other column and trim it first. outcode is the part before the space, for work by postcode district.",
+    "Terminated postcodes are kept, since older extracts carry them: live is false and date_terminated gives the month. Royal Mail can reuse a terminated postcode, and ONS then keeps one row with its latest dates. Filter on live for current postcodes.",
+    "8,217 postcodes have no position: grid_quality is 9, the four position columns are NULL, and so is every area column but country_code and country. Nearly all of them (8,041) are large users' postcodes, and most (7,328) are terminated.",
+    "A large user's postcode (user_type = 'large') often sits at a Royal Mail sorting office or at the centre of its postcode sector, not at the addressee's premises, so check grid_quality before using a position for distance or mapping work. A terminated postcode keeps a position (for 225,688 of them ONS's last known one, grid_quality 8) and is placed in today's areas, not the areas of its day.",
+    "The area codes are ONS's nine-character GSS codes. local_authority_code and ward_code follow the boundaries in force in 2026, constituency_code the 2024 Westminster constituencies, and the three census columns the 2021 Census areas in England and Wales and the 2022 Census areas in Scotland. region_code and region are filled for England only.",
+    "lsoa21_code joins mhclg.imd_england on lsoa_code for England's rows, which gives each English postcode its deprivation ranks. Scotland's and Wales's rows have no match there.",
+    "Northern Ireland's postcodes are left out as whole rows. ONS's licence excludes Northern Ireland data, which it defines as postcodes starting BT, from the Open Government Licence, and a commercial user needs a licence from Land and Property Services. The Channel Islands' and the Isle of Man's postcodes are left out too: ONS states nothing about their terms, and its file gives them no position or area."
+  ]
+}
