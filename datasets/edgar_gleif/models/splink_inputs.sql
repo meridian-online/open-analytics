@@ -7,11 +7,18 @@
 -- the same entity differently. On the corpus of November 2026 they raised confirmed edges
 -- for filers with a ticker from 5,077 to 5,701 (README.md has the breakdown). In order:
 --   - Fold accents (Awalé -> AWALE) and NFKD's compatibility forms (ＩＨＩ -> IHI, IQ² ->
---     IQ2). A word wholly in another script is dropped, as GLEIF appends a translation
---     (AMTD Digital Inc. 尚乘數字科技集團). A word mixing scripts leaves the name with no
---     key: the Latin letters left after dropping the rest are not the name, so BP PLC
---     would match BPエナジージャパン株式会社. 株式会社, the Japanese legal form, is dropped
---     first, so KDDI株式会社 is KDDI and 株式会社ＩＨＩ is IHI.
+--     IQ2). 株式会社, the Japanese legal form, is dropped, so KDDI株式会社 is KDDI and
+--     株式会社ＩＨＩ is IHI.
+--   - A name still holding a word in another script has no key, since the Latin letters
+--     left without it are not the name: ESG INC. would match a Korean fund with ESG in its
+--     name, and BP PLC would match BPエナジージャパン株式会社. Three kinds of name keep one,
+--     because what is left is the whole name (latin_words):
+--       - a Latin name ending in its legal form, then its Chinese translation (AMTD
+--         Digital Inc. 尚乘數字科技集團). In GLEIF, Greek or Cyrillic words there are not a
+--         translation: THREE HUNDRED CORPORATION ΕΜΠΟΡΙΚΗ Ε.Ε. is a Greek partnership.
+--       - a Latin name with a Korean legal form as its own word (주식회사 E1).
+--       - a Korean company's name, then its Latin spelling in brackets (에쓰-오일 (S-OIL)
+--         (주)). Without the legal form it is a fund, and the brackets hold its class.
 --   - Drop EDGAR's trailing state or listing tag (/DE/, /MD, /ADR, /NEW).
 --   - & and + are AND; punctuation becomes a space.
 --   - A leading or trailing THE is dropped: GLEIF writes THE BOEING COMPANY, EDGAR BOEING
@@ -31,12 +38,13 @@
 -- entities sharing a name key with it, so WD 40 CO takes WD-40 Company over WD-40 COMPANY
 -- LIMITED.
 --
--- These rules were measured with a Python implementation. These macros give the same
+-- These rules were measured with a Python implementation. These macros gave the same
 -- keys as it on every name in the EDGAR and GLEIF inputs, except the 60,323 holding a
 -- Latin letter NFKD does not fold (Ø, Ł, Æ, ß and the rest): Python left those words
--- mixing scripts and the name with no key, and the macros spell them as ASCII. The
--- macros stay in the database, so tests.yaml holds each rule to its cases by calling
--- name_key directly.
+-- mixing scripts and the name with no key, and the macros spell them as ASCII. The rule
+-- on words in another script is later than that comparison: it takes the key from GLEIF
+-- names Python gave one. The macros stay in the database, so tests.yaml holds each rule to
+-- its cases by calling name_key directly.
 
 -- The compatibility forms of NFKD that occur in company names, folded as NFKD folds them:
 -- full-width ASCII (ＩＨＩ), superscript and subscript digits (IQ², H₂O), º and ª, the
@@ -58,42 +66,60 @@ CREATE OR REPLACE MACRO name_fold(name) AS (
       '!"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~01234567890123456789oa'))
 );
 
+-- Whether a word holds a letter outside ASCII, once name_fold and strip_accents have run.
+CREATE OR REPLACE MACRO other_script(w) AS (
+  regexp_matches(regexp_replace(w, '[[:ascii:]]', '', 'g'), '\p{L}')
+);
+
+-- The words of a name that its key is made from: all of them when none is in another
+-- script, the Latin ones when the rest are a translation or a legal form, else none.
+CREATE OR REPLACE MACRO latin_words(words) AS (
+  list_transform([list_filter(words, lambda w: w NOT IN ('주식회사', '(주)'))], lambda kept:
+    list_transform([{
+      'latin': list_filter(kept, lambda w: NOT other_script(w)),
+      'text': array_to_string(kept, ' ')
+    }], lambda n:
+      CASE
+        WHEN len(n.latin) = len(kept) THEN kept
+        -- A Latin name, its legal form, then nothing but Chinese.
+        WHEN regexp_matches(n.text, '^[[:ascii:]]*[A-Za-z0-9][[:ascii:]]*[ ,](?i:CORPORATION|CORP|INCORPORATED|INC|COMPANY|CO|LIMITED|LTD|PLC|LLC|LP)[.]? [^A-Za-z0-9]+$')
+             AND NOT regexp_matches(regexp_replace(n.text, '[[:ascii:]\p{Han}]', '', 'g'), '\p{L}')
+          THEN n.latin
+        -- A Korean company's name, then its Latin spelling in brackets.
+        WHEN len(kept) < len(words) AND regexp_full_match(n.text, '[^A-Za-z0-9 ]+ \([[:ascii:]]*[A-Za-z][[:ascii:]]*\)')
+          THEN n.latin
+        ELSE []
+      END)[1])[1]
+);
+
 CREATE OR REPLACE MACRO name_tokens(name) AS (
   list_transform([
-    -- Words: compatibility forms and accents folded, 株式会社 dropped.
-    list_filter(regexp_split_to_array(replace(strip_accents(name_fold(name)),
-        '株式会社', ' '), '[\s\p{Z}]+'), lambda w: w <> '')
+    -- Words: compatibility forms and accents folded, 株式会社 dropped, and none at all when
+    -- words in another script are part of the name.
+    latin_words(list_filter(regexp_split_to_array(replace(strip_accents(name_fold(name)),
+        '株式会社', ' '), '[\s\p{Z}]+'), lambda w: w <> ''))
   ], lambda words:
-    CASE
-      -- A word holding a letter outside ASCII and an ASCII letter or digit: no key.
-      WHEN list_bool_or(list_transform(words, lambda w:
-             regexp_matches(regexp_replace(w, '[[:ascii:]]', '', 'g'), '\p{L}')
-             AND regexp_matches(w, '[A-Za-z0-9]'))) THEN []
-      ELSE list_transform([
-        -- Words wholly in another script dropped; EDGAR's tag dropped; & and + are AND;
-        -- punctuation to spaces; then the tokens.
-        list_filter(string_split(regexp_replace(
-            replace(replace(upper(regexp_replace(array_to_string(
-                list_filter(words, lambda w: NOT regexp_matches(regexp_replace(w, '[[:ascii:]]', '', 'g'), '\p{L}')),
-                ' '), '\s*/[A-Za-z]{2,3}/?\s*$', '')), '&', ' AND '), '+', ' AND '),
-            '[^A-Z0-9 ]', ' ', 'g'), ' '), lambda t: t <> '')
-      ], lambda t0: list_transform([
-        -- A leading, then a trailing, THE dropped.
-        list_transform([CASE WHEN t0[1] = 'THE' THEN list_slice(t0, 2, len(t0)) ELSE t0 END],
-          lambda t1: CASE WHEN t1[-1] = 'THE' THEN list_slice(t1, 1, len(t1) - 1) ELSE t1 END)[1]
-      ], lambda t: list_transform([
-        -- A run of single letters joined unless it opens the name.
-        list_filter(string_split(array_to_string(list_transform(range(1, len(t) + 1), lambda i:
-            CASE WHEN i > 1
-                      AND regexp_full_match(t[i], '[A-Z]') AND regexp_full_match(t[i - 1], '[A-Z]')
-                      AND list_bool_or(list_transform(list_slice(t, 1, i), lambda x: NOT regexp_full_match(x, '[A-Z]')))
-                 THEN '' ELSE ' ' END || t[i]), ''), ' '), lambda x: x <> '')
-      ], lambda j:
-        -- COMPANY after AND is CO.
-        list_transform(range(1, len(j) + 1), lambda i:
-          CASE WHEN j[i] = 'COMPANY' AND i > 1 AND j[i - 1] = 'AND' THEN 'CO' ELSE j[i] END)
-      )[1])[1])[1]
-    END
+    list_transform([
+      -- EDGAR's tag dropped; & and + are AND; punctuation to spaces; then the tokens.
+      list_filter(string_split(regexp_replace(
+          replace(replace(upper(regexp_replace(array_to_string(words, ' '), '\s*/[A-Za-z]{2,3}/?\s*$', '')), '&', ' AND '), '+', ' AND '),
+          '[^A-Z0-9 ]', ' ', 'g'), ' '), lambda t: t <> '')
+    ], lambda t0: list_transform([
+      -- A leading, then a trailing, THE dropped.
+      list_transform([CASE WHEN t0[1] = 'THE' THEN list_slice(t0, 2, len(t0)) ELSE t0 END],
+        lambda t1: CASE WHEN t1[-1] = 'THE' THEN list_slice(t1, 1, len(t1) - 1) ELSE t1 END)[1]
+    ], lambda t: list_transform([
+      -- A run of single letters joined unless it opens the name.
+      list_filter(string_split(array_to_string(list_transform(range(1, len(t) + 1), lambda i:
+          CASE WHEN i > 1
+                    AND regexp_full_match(t[i], '[A-Z]') AND regexp_full_match(t[i - 1], '[A-Z]')
+                    AND list_bool_or(list_transform(list_slice(t, 1, i), lambda x: NOT regexp_full_match(x, '[A-Z]')))
+               THEN '' ELSE ' ' END || t[i]), ''), ' '), lambda x: x <> '')
+    ], lambda j:
+      -- COMPANY after AND is CO.
+      list_transform(range(1, len(j) + 1), lambda i:
+        CASE WHEN j[i] = 'COMPANY' AND i > 1 AND j[i - 1] = 'AND' THEN 'CO' ELSE j[i] END)
+    )[1])[1])[1]
   )[1]
 );
 
