@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "resources": {
+    "imd_england": {
+      "lsoa_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's code for a 2021 Lower layer Super Output Area, E01 and six digits (E01000001). finetype has no type for ONS geography codes, so the key files under the general identifier. Nominated so the key's label does not move with the sample."
+      },
+      "local_authority_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's code for a local authority district, E06 to E09 and six digits (E09000001): the same kind of code as lsoa_code, labelled with it. Inferred, finetype reads the letter, two digits and six digits as an Australian bank's BSB number."
+      },
+      "lsoa_name": {
+        "label": "geography.location.region",
+        "why": "The name of a small statistical area, such as 'City of London 001A': the name of an area of a country, labelled as the names of administrative divisions are in the other tables. Inferred, finetype reads the name and number as a street name."
+      },
+      "local_authority": {
+        "label": "geography.location.region",
+        "why": "The name of a local authority district, such as 'Tendring' or 'Kingston upon Hull, City of': an administrative division of a country, labelled as other tables label theirs. Inferred, finetype reads the names as cities, which most districts are not."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The edition of the indices, 2025: an identifier for the snapshot, stored as text as every release is. Inferred, finetype labels it a year and the descriptor would type the column as one."
+      },
+      "imd_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755: a whole number that orders areas, not an identifier. Inferred, finetype labels most rank columns a row counter (representation.identifier.increment) and the rest a whole number, moving with the sample, so every rank is nominated as the whole number it is."
+      },
+      "income_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "employment_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "education_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "health_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "crime_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "housing_barriers_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "living_environment_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "idaci_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "idaopi_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "children_young_people_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "adult_skills_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "geographical_barriers_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "wider_barriers_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "indoors_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      },
+      "outdoors_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 33,755, nominated with imd_rank."
+      }
+    }
+  }
+}

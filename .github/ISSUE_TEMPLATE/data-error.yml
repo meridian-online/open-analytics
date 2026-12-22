@@ -43,6 +43,7 @@ body:
         - geoboundaries/adm3_simplified
         - census/zcta_2020
         - census/acs_zcta
+        - mhclg/imd_england
         - other / not sure
     validations:
       required: true

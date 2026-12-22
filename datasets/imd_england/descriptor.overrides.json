@@ -1,0 +1,416 @@
+{
+  "name": "imd_england",
+  "title": "English Indices of Deprivation 2025, by LSOA",
+  "description": "The English Indices of Deprivation 2025, the official measure of relative deprivation for small areas in England, from the Ministry of Housing, Communities and Local Government (MHCLG): one row per 2021 Lower layer Super Output Area (LSOA), 33,755 in all, with the score, rank and decile of the Index of Multiple Deprivation, of its seven domains, of the two supplementary indices for children and older people, and of the six sub-domains, and the mid-2022 population figures MHCLG publishes for weighting. Rank 1 and decile 1 are the most deprived. The indices are relative: they order England's small areas against each other in this edition, they do not measure how deprived an area is or identify deprived people, and they are not comparable with the indices of Scotland, Wales or Northern Ireland or, rank for rank, with earlier English editions. lsoa_code matches lsoa21_code in ons/postcodes_gb, so a postcode in England can be given the deprivation of the area it falls in. LSOAs are the 2021 areas and local authority districts are on 2024 boundaries. Meridian prepared this table from File 7 of MHCLG's release; MHCLG does not endorse it. Source: Ministry of Housing, Communities and Local Government, English Indices of Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.",
+  "keywords": [
+    "deprivation",
+    "geography",
+    "statistics",
+    "reference",
+    "UK"
+  ],
+  "x-meridian-notes": [
+    "Rank 1 and decile 1 are the most deprived, on every index. A rank runs from 1 to 33,755, the number of 2021 LSOAs in England, and a decile from 1 (the most deprived 10% of LSOAs) to 10 (the least deprived 10%). For most uses imd_rank or imd_decile is the column to take.",
+    "The indices are relative. They say which areas are more deprived than others in England, not how deprived an area is, and not everyone in a deprived area is deprived. Scores for the IMD, five of its domains and the sub-domains have no unit; use their ranks and deciles. Four scores are rates from 0 to 1 that can be compared directly: income_score, employment_score, idaci_score and idaopi_score.",
+    "Editions do not form a time series. The 2025 edition uses new data, methods and areas, so a rank here does not compare with a rank in the 2019 edition, and the indices do not compare with those of Scotland, Wales or Northern Ireland.",
+    "To attach deprivation to a postcode in England, join lsoa_code to lsoa21_code in ons.postcodes_gb. Postcodes in Scotland and Wales have no row here.",
+    "imd_rank is unique. On other indices a few LSOAs share a rank, so those rank columns are not keys.",
+    "To summarise a larger area, weight each LSOA by the population MHCLG gives for the index: population_working_age_18_66 for the Employment domain, population_children_0_15 for IDACI, population_older_60_plus for IDAOPI, and population_total for everything else."
+  ],
+  "homepage": "https://meridian.online/datasets/mhclg/imd_england",
+  "licenses": [
+    {
+      "name": "OGL-UK-3.0",
+      "title": "Open Government Licence v3.0",
+      "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "x-attribution": "Source: Ministry of Housing, Communities and Local Government, English Indices of Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.",
+      "x-changes": "Meridian prepared this table from File 7 of MHCLG's release: the columns renamed, every row and value kept as published, a release column added, and the rows sorted by LSOA code."
+    }
+  ],
+  "sources": [
+    {
+      "title": "English indices of deprivation 2025 - Ministry of Housing, Communities and Local Government",
+      "path": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025"
+    },
+    {
+      "title": "File 7: All ranks, scores, deciles and population denominators for the Indices of Deprivation (File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv) - Ministry of Housing, Communities and Local Government",
+      "path": "https://assets.publishing.service.gov.uk/media/691ded56d140bbbaa59a2a7d/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv"
+    }
+  ],
+  "contributors": [
+    {
+      "path": "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government",
+      "roles": [
+        "author"
+      ],
+      "title": "Ministry of Housing, Communities and Local Government"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "resource": {
+    "name": "imd_england",
+    "path": "https://openlake.meridian.online/mhclg/imd_england.parquet"
+  },
+  "primaryKey": [
+    "lsoa_code"
+  ],
+  "fields": {
+    "lsoa_code": {
+      "description": "The code of the 2021 Lower layer Super Output Area (LSOA), the Office for National Statistics' small area of about 1,500 people: E01 and six digits (E01000001). Unique, and the column to join on: it matches lsoa21_code in ons/postcodes_gb, and the 2021 LSOA code in any other data. It does not match 2011 LSOA codes where an area was split or merged for 2021.",
+      "constraints": {
+        "minLength": 9,
+        "maxLength": 9,
+        "pattern": "^E01[0-9]{6}$"
+      }
+    },
+    "lsoa_name": {
+      "description": "The LSOA's name as MHCLG lists it: the name of its Middle layer Super Output Area and a letter (City of London 001A). The district in the name is the one the area was named under, which can differ from local_authority after a boundary change or where the district's name is written differently (Kingston upon Hull 025A is in Kingston upon Hull, City of).",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "local_authority_code": {
+      "description": "The code of the local authority district the LSOA is in, on 2024 boundaries: E06 (unitary authority), E07 (non-metropolitan district), E08 (metropolitan district) or E09 (London borough) and six digits (E09000001).",
+      "constraints": {
+        "minLength": 9,
+        "maxLength": 9,
+        "pattern": "^E0[6-9][0-9]{6}$"
+      }
+    },
+    "local_authority": {
+      "description": "The name of that local authority district as MHCLG lists it (City of London; Kingston upon Hull, City of). One name for each local_authority_code.",
+      "constraints": {
+        "minLength": 1,
+        "maxLength": 100
+      }
+    },
+    "imd_score": {
+      "description": "The Index of Multiple Deprivation (IMD) score: MHCLG's overall measure of relative deprivation, which combines the seven domains with these weights: Income 22.5%, Employment 22.5%, Education, Skills and Training 13.5%, Health Deprivation and Disability 13.5%, Crime 9.3%, Barriers to Housing and Services 9.3% and Living Environment 9.3%. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on imd_rank or imd_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "imd_rank": {
+      "description": "The LSOA's rank on the Index of Multiple Deprivation (IMD) among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than imd_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "imd_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Index of Multiple Deprivation (IMD), from imd_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "income_score": {
+      "description": "The Income Deprivation Domain score: the proportion of the area's population experiencing deprivation relating to low income. It is a rate from 0 to 1, so 0.38 means 38%, and unlike most scores here it can be compared between areas on an absolute scale. Rounded to three decimal places, as MHCLG publishes it.",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "income_rank": {
+      "description": "The LSOA's rank on the Income Deprivation Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than income_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "income_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Income Deprivation Domain, from income_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "employment_score": {
+      "description": "The Employment Deprivation Domain score: the proportion of the area's working-age population (aged 18 to 66) involuntarily excluded from the labour market. It is a rate from 0 to 1, so 0.38 means 38%, and unlike most scores here it can be compared between areas on an absolute scale. Rounded to three decimal places, as MHCLG publishes it.",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "employment_rank": {
+      "description": "The LSOA's rank on the Employment Deprivation Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than employment_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "employment_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Employment Deprivation Domain, from employment_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "education_score": {
+      "description": "The Education, Skills and Training Deprivation Domain score, which measures the lack of attainment and skills in the local population, combining the children_young_people and adult_skills sub-domains. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on education_rank or education_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "education_rank": {
+      "description": "The LSOA's rank on the Education, Skills and Training Deprivation Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than education_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "education_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Education, Skills and Training Deprivation Domain, from education_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "health_score": {
+      "description": "The Health Deprivation and Disability Domain score, which measures the risk of premature death and the impairment of quality of life through poor physical or mental health. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on health_rank or health_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "health_rank": {
+      "description": "The LSOA's rank on the Health Deprivation and Disability Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than health_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "health_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Health Deprivation and Disability Domain, from health_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "crime_score": {
+      "description": "The Crime Domain score, which measures the risk of personal and material victimisation at local level. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on crime_rank or crime_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "crime_rank": {
+      "description": "The LSOA's rank on the Crime Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than crime_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "crime_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Crime Domain, from crime_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "housing_barriers_score": {
+      "description": "The Barriers to Housing and Services Domain score, which measures the physical and financial accessibility of housing and local services, combining the geographical_barriers and wider_barriers sub-domains. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on housing_barriers_rank or housing_barriers_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "housing_barriers_rank": {
+      "description": "The LSOA's rank on the Barriers to Housing and Services Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than housing_barriers_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "housing_barriers_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Barriers to Housing and Services Domain, from housing_barriers_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "living_environment_score": {
+      "description": "The Living Environment Deprivation Domain score, which measures the quality of the local environment, combining the indoors and outdoors sub-domains. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on living_environment_rank or living_environment_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "living_environment_rank": {
+      "description": "The LSOA's rank on the Living Environment Deprivation Domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than living_environment_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "living_environment_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Living Environment Deprivation Domain, from living_environment_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "idaci_score": {
+      "description": "The Income Deprivation Affecting Children Index (IDACI) score: the proportion of all children aged 0 to 15 living in income deprived families. It is a supplementary index, a subset of the Income domain, and is not a further part of the IMD. It is a rate from 0 to 1, so 0.38 means 38%, and unlike most scores here it can be compared between areas on an absolute scale. Rounded to three decimal places, as MHCLG publishes it.",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "idaci_rank": {
+      "description": "The LSOA's rank on the Income Deprivation Affecting Children Index (IDACI) among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than idaci_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "idaci_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Income Deprivation Affecting Children Index (IDACI), from idaci_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "idaopi_score": {
+      "description": "The Income Deprivation Affecting Older People Index (IDAOPI) score: the proportion of all those aged 60 or over who experience income deprivation. It is a supplementary index, a subset of the Income domain, and is not a further part of the IMD. It is a rate from 0 to 1, so 0.38 means 38%, and unlike most scores here it can be compared between areas on an absolute scale. Rounded to three decimal places, as MHCLG publishes it.",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "idaopi_rank": {
+      "description": "The LSOA's rank on the Income Deprivation Affecting Older People Index (IDAOPI) among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than idaopi_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "idaopi_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Income Deprivation Affecting Older People Index (IDAOPI), from idaopi_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "children_young_people_score": {
+      "description": "The Children and Young People Sub-domain score, which measures the attainment of qualifications and associated measures among children and young people, one of the two sub-domains of the Education, Skills and Training domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on children_young_people_rank or children_young_people_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "children_young_people_rank": {
+      "description": "The LSOA's rank on the Children and Young People Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than children_young_people_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "children_young_people_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Children and Young People Sub-domain, from children_young_people_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "adult_skills_score": {
+      "description": "The Adult Skills Sub-domain score, which measures the lack of qualifications in the resident working-age adult population, one of the two sub-domains of the Education, Skills and Training domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on adult_skills_rank or adult_skills_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "adult_skills_rank": {
+      "description": "The LSOA's rank on the Adult Skills Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than adult_skills_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "adult_skills_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Adult Skills Sub-domain, from adult_skills_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "geographical_barriers_score": {
+      "description": "The Geographical Barriers Sub-domain score, which measures how hard key local services and amenities are to reach, one of the two sub-domains of the Barriers to Housing and Services domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on geographical_barriers_rank or geographical_barriers_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "geographical_barriers_rank": {
+      "description": "The LSOA's rank on the Geographical Barriers Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than geographical_barriers_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "geographical_barriers_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Geographical Barriers Sub-domain, from geographical_barriers_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "wider_barriers_score": {
+      "description": "The Wider Barriers Sub-domain score, which measures broader barriers to housing, such as affordability and overcrowding, one of the two sub-domains of the Barriers to Housing and Services domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on wider_barriers_rank or wider_barriers_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "wider_barriers_rank": {
+      "description": "The LSOA's rank on the Wider Barriers Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than wider_barriers_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "wider_barriers_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Wider Barriers Sub-domain, from wider_barriers_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "indoors_score": {
+      "description": "The Indoors Sub-domain score, which measures the quality of the home environment, one of the two sub-domains of the Living Environment domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on indoors_rank or indoors_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "indoors_rank": {
+      "description": "The LSOA's rank on the Indoors Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than indoors_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "indoors_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Indoors Sub-domain, from indoors_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "outdoors_score": {
+      "description": "The Outdoors Sub-domain score, which measures the quality of the local neighbourhood environment, one of the two sub-domains of the Living Environment domain. A larger score is more deprived, but the score is not a share of people and has no unit; MHCLG recommends comparing areas on outdoors_rank or outdoors_decile, not on this column. Rounded to three decimal places, as MHCLG publishes it."
+    },
+    "outdoors_rank": {
+      "description": "The LSOA's rank on the Outdoors Sub-domain among England's 33,755 LSOAs: 1 is the most deprived and 33,755 the least. MHCLG ranks on unrounded scores, so this orders areas more finely than outdoors_score does. A rank is relative to the other areas in this edition and does not compare with a rank in an earlier edition.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 33755
+      }
+    },
+    "outdoors_decile": {
+      "description": "The tenth of England's LSOAs the area falls in on the Outdoors Sub-domain, from outdoors_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    "population_total": {
+      "description": "MHCLG's mid-2022 total population for the LSOA, the denominator it publishes for weighting the IMD, every domain but Employment, and the sub-domains when LSOAs are combined into a larger area. A count of people.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    "population_children_0_15": {
+      "description": "MHCLG's mid-2022 population of dependent children aged 0 to 15 for the LSOA, the denominator it publishes for weighting IDACI when LSOAs are combined into a larger area. A count of people.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    "population_older_60_plus": {
+      "description": "MHCLG's mid-2022 population aged 60 and over for the LSOA, the denominator it publishes for weighting IDAOPI when LSOAs are combined into a larger area. A count of people.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    "population_working_age_18_66": {
+      "description": "MHCLG's mid-2022 working-age population, aged 18 to 66 for the LSOA, the denominator it publishes for weighting the Employment domain when LSOAs are combined into a larger area. A count of people.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    "release": {
+      "description": "The edition of the English Indices of Deprivation the row is from, 2025, as text. One value for every row.",
+      "constraints": {
+        "minLength": 4,
+        "maxLength": 4,
+        "pattern": "^[0-9]{4}$"
+      }
+    }
+  }
+}

@@ -14,7 +14,8 @@
     "crosswalk": "Held for the compatibility view at the old name `crosswalk.edgar_gleif`.",
     "naturalearth": "Datasets issued by Natural Earth, the public-domain map dataset of the North American Cartographic Information Society.",
     "unece": "Datasets issued by the United Nations Economic Commission for Europe.",
-    "geoboundaries": "Datasets issued by geoBoundaries, the open database of political administrative boundaries kept by William & Mary's geoLab."
+    "geoboundaries": "Datasets issued by geoBoundaries, the open database of political administrative boundaries kept by William & Mary's geoLab.",
+    "mhclg": "Datasets issued by the Ministry of Housing, Communities and Local Government."
   },
   "namespaces": {
     "gleif": {
@@ -93,6 +94,11 @@
       "kind": "held",
       "issuer": "geoBoundaries (William & Mary geoLab)",
       "claimed": false
+    },
+    "mhclg": {
+      "kind": "held",
+      "issuer": "Ministry of Housing, Communities and Local Government",
+      "claimed": false
     }
   },
   "reserved": [
@@ -112,6 +118,7 @@
     "naturalearth",
     "unece",
     "geoboundaries",
+    "mhclg",
     "main",
     "source",
     "crosswalk",
@@ -458,6 +465,16 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/zcta/arcform.yaml"
+    },
+    {
+      "uid": "c75bc203-a07e-4f6e-bf5a-4f4ebc8c8247",
+      "schema": "mhclg",
+      "name": "imd_england",
+      "title": "English Indices of Deprivation 2025, by LSOA, MHCLG",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/imd_england/arcform.yaml"
     }
   ]
 }

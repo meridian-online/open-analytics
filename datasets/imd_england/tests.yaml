@@ -1,0 +1,291 @@
+# The mhclg/imd_england Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# Fixture, in testdata/ (see testdata/README.md): a cut-down copy of MHCLG's File 7 under
+# its own name, keeping its header line and 44 of its 33,755 data lines byte for byte,
+# with CRLF line ends, the header name MHCLG's file cuts short (column 37) and two lines
+# whose district name is quoted because it holds a comma.
+#
+# Expected in the fixture: 44 LSOAs in 38 districts, among them the most deprived LSOA
+# on the IMD (E01021988, rank 1), the least deprived (E01023700, rank 33,755), two tied
+# on the Income rank, and one whose IDACI score is 1.
+#
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/lake_descriptors.json, the open lake's descriptors, and
+# testdata/published/, a placeholder for this table, which the lake does not hold yet.
+# finetype infers a descriptor from the rows it reads, and on 44 rows it labels some
+# columns differently from the full table. So the first pass case runs `describe` for
+# real on the fixture's rows, which holds the overrides to them, and gives
+# stamp_descriptor's two outputs testdata/described.json, the descriptor `describe`
+# wrote for the full table; the last pass case gives `describe` that file instead, so
+# stamp_descriptor runs for real. `validate_descriptor`, `check_licence_*` and
+# `check_label_agreement_*` run for real on both.
+#
+# Each refusal rewrites the fixture with SQL (`break:`), and arc reruns it without the
+# change to show the change is what failed. A refusal stops in `load`, before any step
+# that reads a descriptor.
+
+- name: the fixture builds the table
+  risk: a deprivation table published with columns shifted, a district name split at its comma, or ranks and deciles misread
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+    build/datapackage.json: testdata/described.json
+    build/imd_england.parquet: testdata/described.json
+  checks:
+    # One row per data line, each LSOA once.
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT lsoa_code) AS d FROM imd_england) WHERE n <> 44 OR d <> 44
+    - SELECT * FROM (SELECT count(DISTINCT local_authority_code) AS n FROM imd_england) WHERE n <> 38
+    # The columns, in order.
+    - >-
+      SELECT * FROM (
+        SELECT list(column_name ORDER BY ordinal_position) AS cols
+        FROM information_schema.columns WHERE table_name = 'imd_england')
+      WHERE cols IS DISTINCT FROM ['lsoa_code', 'lsoa_name', 'local_authority_code', 'local_authority',
+        'imd_score', 'imd_rank', 'imd_decile', 'income_score', 'income_rank', 'income_decile',
+        'employment_score', 'employment_rank', 'employment_decile',
+        'education_score', 'education_rank', 'education_decile',
+        'health_score', 'health_rank', 'health_decile', 'crime_score', 'crime_rank', 'crime_decile',
+        'housing_barriers_score', 'housing_barriers_rank', 'housing_barriers_decile',
+        'living_environment_score', 'living_environment_rank', 'living_environment_decile',
+        'idaci_score', 'idaci_rank', 'idaci_decile', 'idaopi_score', 'idaopi_rank', 'idaopi_decile',
+        'children_young_people_score', 'children_young_people_rank', 'children_young_people_decile',
+        'adult_skills_score', 'adult_skills_rank', 'adult_skills_decile',
+        'geographical_barriers_score', 'geographical_barriers_rank', 'geographical_barriers_decile',
+        'wider_barriers_score', 'wider_barriers_rank', 'wider_barriers_decile',
+        'indoors_score', 'indoors_rank', 'indoors_decile', 'outdoors_score', 'outdoors_rank', 'outdoors_decile',
+        'population_total', 'population_children_0_15', 'population_older_60_plus',
+        'population_working_age_18_66', 'release']
+    # Their types: text for codes, names and the release, a double for a score, an integer for the rest.
+    - >-
+      SELECT column_name, data_type FROM information_schema.columns
+      WHERE table_name = 'imd_england'
+        AND data_type <> CASE WHEN column_name IN ('lsoa_code', 'lsoa_name', 'local_authority_code',
+                                                   'local_authority', 'release') THEN 'VARCHAR'
+                              WHEN column_name LIKE '%\_score' ESCAPE '\' THEN 'DOUBLE'
+                              ELSE 'INTEGER' END
+    # No NULL anywhere: 44 rows of 52 numbers, and five text columns.
+    - >-
+      SELECT * FROM (
+        SELECT count(*) AS n FROM (
+          UNPIVOT (SELECT lsoa_code, COLUMNS('.*_(score|rank|decile)$|^population_.*')::DOUBLE FROM imd_england)
+          ON COLUMNS(* EXCLUDE (lsoa_code)) INTO NAME col VALUE v))
+      WHERE n <> 44 * 52
+    - >-
+      SELECT lsoa_code FROM imd_england
+      WHERE lsoa_code IS NULL OR lsoa_name IS NULL OR local_authority_code IS NULL
+         OR local_authority IS NULL OR release IS NULL
+    # The release is the edition, on every row.
+    - SELECT DISTINCT release FROM imd_england WHERE release IS DISTINCT FROM '2025'
+    # The rows the checks below name must exist.
+    - >-
+      SELECT * FROM (VALUES ('E01000001'), ('E01007532'), ('E01012756'), ('E01016633'), ('E01016643'),
+                            ('E01021988'), ('E01023700')) v(lsoa_code)
+      WHERE lsoa_code NOT IN (SELECT lsoa_code FROM imd_england)
+    # The file's first line, every column: nothing shifted between the header and the row.
+    - >-
+      SELECT * FROM imd_england WHERE lsoa_code = 'E01000001'
+        AND (lsoa_name, local_authority_code, local_authority,
+             imd_score, imd_rank, imd_decile, income_score, income_rank, income_decile,
+             employment_score, employment_rank, employment_decile,
+             education_score, education_rank, education_decile,
+             health_score, health_rank, health_decile, crime_score, crime_rank, crime_decile,
+             housing_barriers_score, housing_barriers_rank, housing_barriers_decile,
+             living_environment_score, living_environment_rank, living_environment_decile,
+             idaci_score, idaci_rank, idaci_decile, idaopi_score, idaopi_rank, idaopi_decile,
+             children_young_people_score, children_young_people_rank, children_young_people_decile,
+             adult_skills_score, adult_skills_rank, adult_skills_decile,
+             geographical_barriers_score, geographical_barriers_rank, geographical_barriers_decile,
+             wider_barriers_score, wider_barriers_rank, wider_barriers_decile,
+             indoors_score, indoors_rank, indoors_decile, outdoors_score, outdoors_rank, outdoors_decile,
+             population_total, population_children_0_15, population_older_60_plus,
+             population_working_age_18_66)
+          IS DISTINCT FROM ('City of London 001A', 'E09000001', 'City of London',
+             8.742, 26525, 8, 0.013, 33730, 10, 0.014, 33708, 10, 0.004, 33755, 10,
+             -1.771, 33108, 10, -2.22, 33698, 10, 10.95, 29220, 9, 69.345, 244, 1,
+             0.039, 33304, 10, 0.012, 33721, 10, -2.902, 33752, 10, 0.03, 33749, 10,
+             4.437, 33560, 10, 0.688, 12832, 4, 1.207, 1105, 1, 1.414, 1586, 1,
+             1795, 149, 520, 1248)
+    # A district name MHCLG quotes because it holds a comma stays one field.
+    - >-
+      SELECT * FROM imd_england WHERE lsoa_code = 'E01012756'
+        AND (lsoa_name IS DISTINCT FROM 'Kingston upon Hull 025A'
+             OR local_authority_code IS DISTINCT FROM 'E06000010'
+             OR local_authority IS DISTINCT FROM 'Kingston upon Hull, City of'
+             OR imd_score IS DISTINCT FROM 19.905 OR imd_rank IS DISTINCT FROM 14794
+             OR population_working_age_18_66 IS DISTINCT FROM 968)
+    # The most and the least deprived LSOA on the IMD: rank 1 is decile 1, rank 33,755 decile 10.
+    - >-
+      SELECT * FROM imd_england WHERE lsoa_code = 'E01021988'
+        AND (lsoa_name IS DISTINCT FROM 'Tendring 018A' OR imd_rank IS DISTINCT FROM 1
+             OR imd_decile IS DISTINCT FROM 1 OR imd_score IS DISTINCT FROM 94.223)
+    - >-
+      SELECT * FROM imd_england WHERE lsoa_code = 'E01023700'
+        AND (lsoa_name IS DISTINCT FROM 'St Albans 003B' OR imd_rank IS DISTINCT FROM 33755
+             OR imd_decile IS DISTINCT FROM 10)
+    # Two LSOAs tied on the Income rank both keep it; a rate of exactly 1 is kept.
+    - >-
+      SELECT * FROM (SELECT count(*) AS n FROM imd_england
+                     WHERE lsoa_code IN ('E01016633', 'E01016643') AND income_rank = 33456)
+      WHERE n <> 2
+    - SELECT lsoa_code FROM imd_england WHERE lsoa_code = 'E01007532' AND idaci_score IS DISTINCT FROM 1.0
+    # Every value in its range.
+    - >-
+      SELECT lsoa_code FROM imd_england
+      WHERE NOT regexp_full_match(lsoa_code, 'E01[0-9]{6}')
+         OR NOT regexp_full_match(local_authority_code, 'E0[6-9][0-9]{6}')
+         OR imd_rank NOT BETWEEN 1 AND 33755 OR imd_decile NOT BETWEEN 1 AND 10
+         OR income_score NOT BETWEEN 0 AND 1 OR employment_score NOT BETWEEN 0 AND 1
+         OR idaci_score NOT BETWEEN 0 AND 1 OR idaopi_score NOT BETWEEN 0 AND 1
+
+- name: a renamed column is refused
+  risk: MHCLG renames or reorders a column and a score, rank or decile loads into the wrong field
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      ALTER TABLE fixture RENAME COLUMN "Crime Score" TO "Crime Domain Score"
+  expect:
+    fails_with: 'File 7 header has changed: column 20 is "Crime Domain Score", expected "Crime Score"'
+
+- name: the cut-short header written out in full is refused
+  risk: MHCLG reissues the file with its header repaired, perhaps with other changes, and it loads without anyone looking
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      ALTER TABLE fixture RENAME COLUMN "Children and Young People Sub-domain Decile (where 1 is most deprived 10% of LSO" TO "Children and Young People Sub-domain Decile (where 1 is most deprived 10% of LSOAs)"
+  expect:
+    fails_with: 'File 7 header has changed: column 37 is "Children and Young People Sub-domain Decile (where 1 is most deprived 10% of LSOAs)"'
+
+- name: an added column is refused
+  risk: MHCLG adds a column and every later column is read one place out
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      ALTER TABLE fixture ADD COLUMN "Extra" VARCHAR DEFAULT 'x'
+  expect:
+    fails_with: 'Expected Number of Columns: 56 Found: 57'
+
+- name: an LSOA code of the wrong shape is refused
+  risk: a code that lost a digit publishes as a key no postcode joins to
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "LSOA code (2021)" = 'E0100001' WHERE "LSOA code (2021)" = 'E01000001'
+  expect:
+    fails_with: 'LSOA code is not E01 and six digits: E0100001'
+
+- name: a Welsh LSOA is refused
+  risk: rows from outside England publish in a table that says it holds England's indices
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "LSOA code (2021)" = 'W01000001' WHERE "LSOA code (2021)" = 'E01000001'
+  expect:
+    fails_with: 'LSOA code is not E01 and six digits: W01000001'
+
+- name: a repeated LSOA code is refused
+  risk: an LSOA listed twice publishes two rows under one key and doubles every join
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "LSOA code (2021)" = 'E01000001' WHERE "LSOA code (2021)" = 'E01000002'
+  expect:
+    fails_with: 'LSOA code is repeated: E01000001'
+
+- name: a rank above the number of LSOAs is refused
+  risk: a rank from another column or another edition's count publishes as a rank among 33,755 areas
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "Crime Rank (where 1 is most deprived)" = 33756 WHERE "LSOA code (2021)" = 'E01000001'
+  expect:
+    fails_with: 'crime_rank is a rank outside 1 to 33755: E01000001 has 33756'
+
+- name: a rank of zero is refused
+  risk: a missing rank written as zero publishes as more deprived than the most deprived area
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "Index of Multiple Deprivation (IMD) Rank (where 1 is most deprived)" = 0 WHERE "LSOA code (2021)" = 'E01000002'
+  expect:
+    fails_with: 'imd_rank is a rank outside 1 to 33755: E01000002 has 0'
+
+- name: a decile above ten is refused
+  risk: a percentile or a rank publishes in a decile column
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "Outdoors Sub-domain Decile (where 1 is most deprived 10% of LSOAs)" = 11 WHERE "LSOA code (2021)" = 'E01000003'
+  expect:
+    fails_with: 'outdoors_decile is a decile outside 1 to 10: E01000003 has 11'
+
+- name: a rate above one is refused
+  risk: an Income score published as a percentage reads as a rate a hundred times too high
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "Income Score (rate)" = 13.5 WHERE "LSOA code (2021)" = 'E01000001'
+  expect:
+    fails_with: 'income_score is a rate outside 0 to 1: E01000001 has 13.5'
+
+- name: a district code of the wrong shape is refused
+  risk: a county or region code publishes as a local authority district
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "Local Authority District code (2024)" = 'E10000001' WHERE "LSOA code (2021)" = 'E01000001'
+  expect:
+    fails_with: 'local authority district code is not E06 to E09 and six digits: E01000001 has E10000001'
+
+- name: a district code under two names is refused
+  risk: one district publishes under two names and groups by name split it
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+  break:
+    fetch_file_7: >-
+      UPDATE fixture SET "Local Authority District name (2024)" = 'London, City of' WHERE "LSOA code (2021)" = 'E01000001'
+  expect:
+    fails_with: 'local authority district code has more than one name: E09000001'
+
+- name: a build carrying the full table's descriptor passes the check before publish
+  risk: a table whose descriptor meets every rule is refused before publish, or the check is never run
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/mhclg.imd_england.datapackage.json: testdata/published/mhclg.imd_england.datapackage.json
+    fetch_file_7: testdata/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv
+    describe: testdata/described.json
