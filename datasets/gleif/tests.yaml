@@ -1,0 +1,175 @@
+# The gleif/lei Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# Fixtures, in testdata/ (see testdata/README.md): gleif.csv.zip, a cut-down copy of
+# GLEIF's golden copy of 21 December 2026 holding 14 of its entities on all 338 of its
+# columns, under the member name GLEIF gives it, so every test runs extract_gleif itself;
+# and three variants of it, one with the 30 October copy beside it and one per refusal.
+#
+# What these tests hold is the table's shape (its columns, in order, and each one's type),
+# the register's values passing through load.sql unchanged, and the search index the
+# website's typeahead reads. Without them a broken model is found only by a run over the
+# whole golden copy, after the merge.
+#
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/lake_descriptors.json, the shared copy of
+# scripts/testdata/lake_descriptors.json, and testdata/published/, this table's
+# descriptor from it. finetype infers a descriptor from the rows it reads, and on the
+# fixture's 14 rows it can label columns differently from the full table, so every test
+# but the last lets `describe` run on the fixture and fixtures stamp_descriptor's outputs
+# to testdata/described.json (the lake's own descriptor of this table), and the last
+# fixtures `describe` with it, so the stamp and every check before publish run for real.
+
+- name: the fixture builds the table and its search index
+  risk: the register published with entities lost or repeated, a column renamed, moved or retyped, GLEIF's values changed, or a search index the website cannot find an entity in
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/gleif.lei.datapackage.json: testdata/published/gleif.lei.datapackage.json
+    build/datapackage.json: testdata/described.json
+    build/gleif.parquet: testdata/described.json
+    fetch_gleif: testdata/gleif.csv.zip
+  checks:
+    # One row per LEI, every row of the fixture.
+    - SELECT * FROM (SELECT count(*) AS n FROM gleif_out) WHERE n <> 14
+    - SELECT lei FROM gleif_out GROUP BY lei HAVING count(*) > 1
+    # The exported Parquet the descriptor is read from has the table's columns, in order,
+    # and types: the two dates are dates and the rest are text.
+    - >-
+      SELECT * FROM (
+        SELECT list(column_name || ' ' || column_type) AS cols
+        FROM (DESCRIBE SELECT * FROM read_parquet('build/stage/gleif.parquet')))
+      WHERE cols IS DISTINCT FROM ['lei VARCHAR', 'legal_name VARCHAR', 'country VARCHAR',
+        'city VARCHAR', 'jurisdiction VARCHAR', 'legal_form VARCHAR', 'entity_status VARCHAR',
+        'registration_status VARCHAR', 'initial_registration DATE', 'next_renewal DATE',
+        'corpus VARCHAR']
+    - SELECT * FROM (SELECT count(*) AS n FROM read_parquet('build/stage/gleif.parquet')) WHERE n <> 14
+    # GLEIF's values, each in its own column: a retired entity, one moving between issuers,
+    # jurisdictions with and without a subdivision, a one-character name, and names with a
+    # comma and with quotes.
+    - >-
+      SELECT * FROM (VALUES
+        ('HWUPKR0MPOU8FGXBT394', 'Apple Inc.', 'US', 'Glendale', 'US-CA', 'H1UM', 'ACTIVE', 'ISSUED', DATE '2012-06-06', DATE '2027-03-08'),
+        ('004L5FPTUREIWK9T2N63', 'Hutchin Hill Capital, LP', 'US', 'WILMINGTON', 'US-DE', 'T91T', 'ACTIVE', 'LAPSED', DATE '2012-06-06', DATE '2018-05-08'),
+        ('04JRHFZC35VTDROHZ755', 'GE Financing (Luxembourg) S.à r.l.', 'LU', 'Luxembourg', 'LU', 'DVXS', 'INACTIVE', 'RETIRED', DATE '2012-10-10', DATE '2015-09-24'),
+        ('15959RAOLM6KJE7LMY31', 'SRC HOLDING ApS', 'DK', 'Holte', 'DK', 'H8VP', 'ACTIVE', 'PENDING_TRANSFER', DATE '2023-05-12', DATE '2024-05-12'),
+        ('22210050HO1XCNHKZO42', 'P', 'LU', 'Luxembourg', 'LU', '9999', 'ACTIVE', 'ISSUED', DATE '2015-09-02', DATE '2027-03-20'),
+        ('097900BFHV0000029836', 'UAB "ŽEMĖS VYSTYMO FONDAS 8"', 'LT', 'Vilnius', 'LT', 'BPLS', 'ACTIVE', 'ISSUED', DATE '2015-07-21', DATE '2027-06-02'))
+        v(lei, legal_name, country, city, jurisdiction, legal_form, entity_status, registration_status, initial_registration, next_renewal)
+      WHERE NOT EXISTS (SELECT 1 FROM gleif_out o WHERE o.lei = v.lei AND o.legal_name = v.legal_name
+        AND o.country = v.country AND o.city = v.city AND o.jurisdiction = v.jurisdiction
+        AND o.legal_form = v.legal_form AND o.entity_status = v.entity_status
+        AND o.registration_status = v.registration_status
+        AND o.initial_registration = v.initial_registration AND o.next_renewal = v.next_renewal)
+    # A date is the calendar day GLEIF prints, whatever its offset: Société Générale's
+    # midnight at +02:00 is still 5 June in UTC.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM gleif_out WHERE lei = 'O2RNE8IBXP4R0TD8PU41'
+        AND initial_registration = DATE '2012-06-06' AND next_renewal = DATE '2028-01-05')
+    # The register's NULL status is the four letters, and a jurisdiction it leaves empty is
+    # missing.
+    - >-
+      SELECT entity_status, count(*) AS n FROM gleif_out GROUP BY ALL
+      EXCEPT SELECT * FROM (VALUES ('ACTIVE', 10), ('INACTIVE', 1), ('NULL', 3))
+    - >-
+      SELECT * FROM (SELECT list(lei ORDER BY lei) AS leis FROM gleif_out WHERE jurisdiction IS NULL)
+      WHERE leis IS DISTINCT FROM ['9598003HPMBB3EZBB420', '9598003ZY2UWLVYL0Q81']
+    # The search corpus: name, city and country, lowered and without accents.
+    - >-
+      SELECT * FROM (VALUES
+        ('097900BFHV0000029836', 'uab "zemes vystymo fondas 8" vilnius lt'),
+        ('04JRHFZC35VTDROHZ755', 'ge financing (luxembourg) s.a r.l. luxembourg lu')) v(lei, corpus)
+      WHERE NOT EXISTS (SELECT 1 FROM gleif_out o WHERE o.lei = v.lei AND o.corpus = v.corpus)
+    # The search index the publish step uploads: its columns, in order.
+    - >-
+      SELECT * FROM (
+        SELECT list(column_name || ' ' || column_type) AS cols
+        FROM (DESCRIBE SELECT * FROM read_parquet('build/gleif_search.parquet')))
+      WHERE cols IS DISTINCT FROM ['token VARCHAR', 'lei VARCHAR', 'legal_name VARCHAR',
+        'country VARCHAR', 'city VARCHAR', 'entity_status VARCHAR']
+    # One row per word and entity, though Libertyville is in both its bank's name and its
+    # city, and no one-character word.
+    - SELECT token, lei FROM read_parquet('build/gleif_search.parquet') GROUP BY ALL HAVING count(*) > 1
+    - SELECT token FROM read_parquet('build/gleif_search.parquet') WHERE length(token) < 2
+    # Every word of an entity's name and city, lowered and without accents, and nothing
+    # else: the bank's '&' and the whole of the name 'P' are dropped.
+    - >-
+      SELECT * FROM (VALUES
+        ('01ERPZV3DOLNXY2MLB90', ['association', 'bank', 'company,', 'libertyville', 'national', 'trust']),
+        ('22210050HO1XCNHKZO42', ['luxembourg']),
+        ('HWUPKR0MPOU8FGXBT394', ['apple', 'glendale', 'inc.']),
+        ('097900BFHV0000029836', ['"zemes', '8"', 'fondas', 'uab', 'vilnius', 'vystymo'])) v(lei, tokens)
+      WHERE tokens IS DISTINCT FROM (SELECT list(s.token ORDER BY s.token)
+        FROM read_parquet('build/gleif_search.parquet') s WHERE s.lei = v.lei)
+    # Every entity can be found.
+    - SELECT lei FROM gleif_out WHERE lei NOT IN (SELECT lei FROM read_parquet('build/gleif_search.parquet'))
+    # The index is in token order, which a prefix scan depends on.
+    - >-
+      SELECT * FROM (SELECT token, lag(token) OVER (ORDER BY file_row_number) AS before
+        FROM read_parquet('build/gleif_search.parquet', file_row_number = true))
+      WHERE before > token
+
+- name: only the newest golden copy is read
+  risk: the folder still holds an earlier day's CSV, and the table publishes that day's register or both days' rows
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/gleif.lei.datapackage.json: testdata/published/gleif.lei.datapackage.json
+    build/datapackage.json: testdata/described.json
+    build/gleif.parquet: testdata/described.json
+    fetch_gleif: testdata/gleif_two_days.csv.zip
+  checks:
+    # Both files are there to choose from.
+    - SELECT * FROM (SELECT count(*) AS n FROM glob('build/gleif_src/*.csv')) WHERE n <> 2
+    - SELECT * FROM (SELECT count(*) AS n FROM gleif_out) WHERE n <> 14
+    # Two values that changed between 30 October and 21 December: the later one is kept.
+    - >-
+      SELECT * FROM (VALUES
+        ('15959RAOLM6KJE7LMY31', 'PENDING_TRANSFER', DATE '2024-05-12'),
+        ('O2RNE8IBXP4R0TD8PU41', 'ISSUED', DATE '2028-01-05')) v(lei, registration_status, next_renewal)
+      WHERE NOT EXISTS (SELECT 1 FROM gleif_out o WHERE o.lei = v.lei
+        AND o.registration_status = v.registration_status AND o.next_renewal = v.next_renewal)
+
+- name: a registration status the register does not define is refused
+  risk: GLEIF adds or misprints a status and it publishes without a meaning
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/gleif.lei.datapackage.json: testdata/published/gleif.lei.datapackage.json
+    build/datapackage.json: testdata/described.json
+    build/gleif.parquet: testdata/described.json
+    fetch_gleif: testdata/gleif_unknown_status.csv.zip
+  expect:
+    fails_with: 'registration_status: 1/14 row(s) reject — "SUSPENDED" is not one of'
+
+- name: an LEI on two rows is refused
+  risk: an entity repeated in the golden copy publishes twice under the key the lake upserts on
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/gleif.lei.datapackage.json: testdata/published/gleif.lei.datapackage.json
+    build/datapackage.json: testdata/described.json
+    build/gleif.parquet: testdata/described.json
+    fetch_gleif: testdata/gleif_repeated_lei.csv.zip
+  expect:
+    fails_with: "primaryKey [lei]: 1 key value(s) are shared by 2 row(s)"
+
+- name: a build carrying the lake's descriptor passes the check before publish
+  risk: a table whose descriptor agrees with the lake is refused before publish, or the check is never run
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/gleif.lei.datapackage.json: testdata/published/gleif.lei.datapackage.json
+    describe: testdata/described.json
+    fetch_gleif: testdata/gleif.csv.zip
+  checks:
+    - SELECT * FROM (SELECT count(*) AS n FROM gleif_out) WHERE n <> 14
+    # With describe fixtured, nothing in the run reads the column types against the
+    # descriptor, so this case holds the published Parquet's columns, in order, and their
+    # types itself, and its row order, which a lookup of one LEI over https depends on.
+    - >-
+      SELECT * FROM (
+        SELECT list(column_name || ' ' || column_type) AS cols
+        FROM (DESCRIBE SELECT * FROM read_parquet('build/gleif.parquet')))
+      WHERE cols IS DISTINCT FROM ['lei VARCHAR', 'legal_name VARCHAR', 'country VARCHAR',
+        'city VARCHAR', 'jurisdiction VARCHAR', 'legal_form VARCHAR', 'entity_status VARCHAR',
+        'registration_status VARCHAR', 'initial_registration DATE', 'next_renewal DATE',
+        'corpus VARCHAR']
+    - >-
+      SELECT * FROM (SELECT lei, lag(lei) OVER (ORDER BY file_row_number) AS before
+        FROM read_parquet('build/gleif.parquet', file_row_number = true))
+      WHERE before >= lei
