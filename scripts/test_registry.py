@@ -22,12 +22,18 @@ The public-repo rule is held too: the registry names no planning reference and n
 path. The words are written as one-letter character classes so that this file does not
 contain them either.
 
+An entry may carry a lifecycle `status` (`active` when absent) with the dates, reason and
+successor that go with it, and each status is held to its fields: 90 days' notice before a
+delisting, 365 days of pinned snapshots after it. An entry's `dependents` are the other
+Protocols in this repository that read its published dataset or declare a join to it; the
+list is worked out from the Protocols themselves, so it cannot fall behind them.
+
 Each Protocol the registry points to is named for what it publishes: its manifest's `name:`
 is the name of the address it builds (`lei` for `gleif/lei`), or, for a Protocol that builds
 several, the name of one of them or their shared namespace (`naturalearth`). arc refuses a
 name outside `[a-z][a-z0-9_]*`; this holds the name to the address as well.
 
-Nothing here touches the network, and the shipped registry and manifests are only read.
+Nothing here touches the network, and the shipped registry and Protocols are only read.
 """
 
 from __future__ import annotations
@@ -36,6 +42,7 @@ import copy
 import json
 import re
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +53,20 @@ ADDRESS = re.compile(r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*$")
 ALIAS = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 KINDS = ("held", "registered", "library")
 LEAKS = re.compile(r"bearin[g]|j6d[m]|kat[a]|/Volume[s]/|/User[s]/", re.IGNORECASE)
+
+ENTRY_FIELDS = {"uid", "schema", "name", "title", "aliases", "catalog", "doi", "protocol", "moves_to", "dependents"}
+NOTICE_FIELDS = ("deprecated_at", "delists_at", "delisting_reason", "delisting_issue")
+# What each status needs; a lifecycle field a status does not need does not belong on it.
+STATUS_FIELDS: dict[str, tuple[str, ...]] = {
+    "active": (),
+    "frozen": (),
+    "deprecated": NOTICE_FIELDS,
+    "delisted": (*NOTICE_FIELDS, "delisted_at", "snapshots_expire_at"),
+    "withdrawn": ("withdrawn_at",),
+}
+LIFECYCLE_FIELDS = {field for fields in STATUS_FIELDS.values() for field in fields}
+NOTICE = timedelta(days=90)
+SNAPSHOTS_KEPT = timedelta(days=365)
 
 
 # A registry that breaks no rule, with invented names: the cases below each break one rule in
@@ -77,6 +98,57 @@ def address_of(entry: dict[str, Any]) -> Any:
     if entry.get("schema") and entry.get("name"):
         return f"{entry['schema']}/{entry['name']}"
     return None
+
+
+def day(value: Any) -> date | None:
+    """`value` as a date when it is written `YYYY-MM-DD`, otherwise nothing."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def lifecycle_problems(entry: dict[str, Any], addresses: list[Any]) -> list[str]:
+    """Each way one entry's status and the fields that go with it disagree."""
+    label = f"{entry.get('schema')}.{entry.get('name')}"
+    found = [
+        f"{label}: field {field!r} is not one the registry knows"
+        for field in entry
+        if field not in ENTRY_FIELDS | LIFECYCLE_FIELDS | {"status", "successor"}
+    ]
+    if "successor" in entry:
+        successor = entry["successor"]
+        if successor == address_of(entry) or successor not in addresses:
+            found.append(f"{label}: successor {successor!r} is not another entry's address")
+    status = entry.get("status", "active")
+    if status not in STATUS_FIELDS:
+        found.append(f"{label}: status {status!r} is not one of {', '.join(STATUS_FIELDS)}")
+        return found
+    needed = STATUS_FIELDS[status]
+    found += [f"{label}: status {status!r} needs `{field}`" for field in needed if not entry.get(field)]
+    found += [
+        f"{label}: `{field}` does not belong to status {status!r}"
+        for field in sorted(LIFECYCLE_FIELDS - set(needed))
+        if field in entry
+    ]
+    dates: dict[str, date] = {}
+    for field in needed:
+        if field.endswith("_at") and entry.get(field):
+            parsed = day(entry[field])
+            if parsed is None:
+                found.append(f"{label}: `{field}` {entry[field]!r} is not a date written YYYY-MM-DD")
+            else:
+                dates[field] = parsed
+    if {"deprecated_at", "delists_at"} <= dates.keys() and dates["delists_at"] - dates["deprecated_at"] < NOTICE:
+        found.append(f"{label}: `delists_at` gives fewer than {NOTICE.days} days' notice")
+    if {"delists_at", "delisted_at"} <= dates.keys() and dates["delisted_at"] < dates["delists_at"]:
+        found.append(f"{label}: `delisted_at` is before `delists_at`, inside the notice")
+    if {"delisted_at", "snapshots_expire_at"} <= dates.keys():
+        if dates["snapshots_expire_at"] - dates["delisted_at"] < SNAPSHOTS_KEPT:
+            found.append(f"{label}: `snapshots_expire_at` keeps snapshots fewer than {SNAPSHOTS_KEPT.days} days")
+    return found
 
 
 def problems(registry: dict[str, Any], text: str | None = None) -> list[str]:
@@ -122,6 +194,9 @@ def problems(registry: dict[str, Any], text: str | None = None) -> list[str]:
                 found.append(f"{label}: alias {alias!r} is in schema {old_schema!r}, which `schemas` does not hold")
             if old_name not in reserved and old_name != namespace:
                 found.append(f"{label}: alias {alias!r} names {old_name!r}, which is not in `reserved`")
+
+    for entry in datasets:
+        found += lifecycle_problems(entry, targets)
 
     schemas = registry.get("schemas")
     for schema in sorted(schemas) if isinstance(schemas, dict) else []:
@@ -174,6 +249,53 @@ def protocol_name_problems(registry: dict[str, Any], root: Path) -> list[str]:
             continue
         wanted = " or ".join(f"{n!r}" for n in sorted(names))
         found.append(f"{protocol}: `name: {name}` is not its address's name ({wanted})")
+    return found
+
+
+# How a Protocol names another published dataset: its file or a fixed copy of it on the lake's
+# host, or its table in the attached catalogue, under `meridian` or the name it is attached as.
+FILE = re.compile(r"openlake\.meridian\.online/([a-z][a-z0-9_]*)/([a-z][a-z0-9_]*)[./]")
+ATTACHED = re.compile(r"openlake\.meridian\.online/catalog/open\.ducklake['\"]\s+AS\s+(\w+)", re.IGNORECASE)
+# How a declared join names the package it reaches.
+JOINED = re.compile(r"meridian\.online/datasets/([a-z][a-z0-9_]*)/([a-z][a-z0-9_]*)/datapackage\.json$")
+
+
+def reads_of(protocol: Path) -> set[str]:
+    """Every `<namespace>/<name>` the Protocol in this directory reads or declares a join to."""
+    code: list[str] = []
+    for path in protocol.rglob("*"):
+        relative = path.relative_to(protocol)
+        skipped = {"testdata", "build"} & set(relative.parts) or path.name.startswith("test_") or path.name == "tests.yaml"
+        if path.is_file() and path.suffix in (".yaml", ".sql", ".py") and not skipped:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            code.append("\n".join(line for line in lines if not line.lstrip().startswith(("#", "--"))))
+    text = "\n".join(code)
+    aliases = "|".join(sorted({"meridian", *ATTACHED.findall(text)}))
+    table = re.compile(rf"\b(?:{aliases})\.([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\b")
+    found = {f"{m[1]}/{m[2]}" for pattern in (FILE, table) for m in pattern.finditer(text)}
+    # `descriptor.overrides.json`, or one `<table>.overrides.json` for each table of several.
+    for overrides in sorted(protocol.glob("*.overrides.json")):
+        joins = json.loads(overrides.read_text(encoding="utf-8")).get("x-joins", {}).get("joins", [])
+        found |= {f"{m[1]}/{m[2]}" for join in joins if (m := JOINED.search(join.get("package") or ""))}
+    return found
+
+
+def dependent_problems(registry: dict[str, Any], root: Path) -> list[str]:
+    """Each entry whose `dependents` differs from the other Protocols that read or join it."""
+    # Every Protocol two levels down: under `datasets/`, `examples/`, `analyses/` and the like.
+    reads = {
+        manifest.relative_to(root).as_posix(): reads_of(manifest.parent) for manifest in sorted(root.glob("*/*/arcform.yaml"))
+    }
+    found = []
+    for entry in registry.get("datasets", []):
+        address = address_of(entry)
+        wanted = {path for path, read in reads.items() if address in read and path != entry.get("protocol")}
+        listed = set(entry.get("dependents") or [])
+        found += [f"{address}: `dependents` leaves out {path}" for path in sorted(wanted - listed)]
+        found += [
+            f"{address}: `dependents` lists {path}, which neither reads nor joins it"
+            for path in sorted(listed - wanted)
+        ]
     return found
 
 
@@ -348,6 +470,119 @@ class RegistryAgreesWithItself(unittest.TestCase):
                 registry["note"] = "an invented note " + leak
                 self.assertEqual(len(problems(registry)), 1)
                 self.assertIn("is public and names", problems(registry)[0])
+
+
+class LifecycleAndDependents(unittest.TestCase):
+    def good(self) -> dict[str, Any]:
+        return copy.deepcopy(GOOD)
+
+    def entry(self, **fields: Any) -> dict[str, Any]:
+        registry = self.good()
+        registry["datasets"][2].update(fields)
+        return registry
+
+    DEPRECATED = {
+        "status": "deprecated",
+        "deprecated_at": "2030-01-01",
+        "delists_at": "2030-04-01",
+        "delisting_reason": "Little used.",
+        "delisting_issue": "https://example.org/issues/1",
+    }
+    DELISTED = {**DEPRECATED, "status": "delisted", "delisted_at": "2030-04-01", "snapshots_expire_at": "2031-04-01"}
+
+    def test_each_status_with_its_fields_breaks_no_rule(self) -> None:
+        cases = (
+            {"status": "active"},
+            {"status": "frozen"},
+            self.DEPRECATED,
+            self.DELISTED,
+            {**self.DELISTED, "successor": "library/beta"},
+            {"status": "withdrawn", "withdrawn_at": "2030-01-01"},
+        )
+        for fields in cases:
+            with self.subTest(fields=fields):
+                self.assertEqual(problems(self.entry(**fields)), [])
+
+    def test_a_lifecycle_fault_is_named(self) -> None:
+        cases = (
+            ({"status": "retired"}, "status 'retired' is not one of"),
+            ({"staus": "frozen"}, "field 'staus' is not one the registry knows"),
+            ({**self.DEPRECATED, "delists_at": "1 April 2030"}, "`delists_at` '1 April 2030' is not a date"),
+            ({**self.DEPRECATED, "delists_at": "2030-02-30"}, "`delists_at` '2030-02-30' is not a date"),
+            ({**self.DEPRECATED, "delists_at": "2030-03-31"}, "fewer than 90 days"),
+            ({k: v for k, v in self.DEPRECATED.items() if k != "delisting_reason"}, "needs `delisting_reason`"),
+            ({k: v for k, v in self.DEPRECATED.items() if k != "delisting_issue"}, "needs `delisting_issue`"),
+            ({**self.DELISTED, "delisted_at": "2030-03-31"}, "`delisted_at` is before `delists_at`"),
+            ({**self.DELISTED, "snapshots_expire_at": "2031-03-31"}, "fewer than 365 days"),
+            ({"status": "withdrawn"}, "needs `withdrawn_at`"),
+            ({"delists_at": "2030-04-01"}, "`delists_at` does not belong to status 'active'"),
+            ({**self.DEPRECATED, "delisted_at": "2030-04-01"}, "`delisted_at` does not belong"),
+            ({"successor": "library/nothing"}, "successor 'library/nothing' is not another entry"),
+            ({"successor": "library/gamma"}, "successor 'library/gamma' is not another entry"),
+        )
+        for fields, message in cases:
+            with self.subTest(message=message, fields=fields):
+                found = problems(self.entry(**fields))
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(message, found[0])
+
+    def build(self, root: Path, files: dict[str, str]) -> None:
+        for rel, text in files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(text, encoding="utf-8")
+
+    def test_dependents_are_the_protocols_that_read_or_join_a_dataset(self) -> None:
+        import tempfile
+
+        def entry(name: str, protocol: str, dependents: list[str] | None = None) -> dict[str, Any]:
+            made = {"schema": "acme", "name": name, "protocol": f"datasets/{protocol}/arcform.yaml"}
+            return made if dependents is None else {**made, "dependents": dependents}
+
+        files = {
+            # Its own published file, and a commented-out read, are not dependencies.
+            "datasets/up/arcform.yaml": "name: up\n# https://openlake.meridian.online/acme/other.parquet\n"
+            "url: https://openlake.meridian.online/acme/up.parquet\n",
+            "datasets/other/arcform.yaml": "name: other\n",
+            "datasets/reads/arcform.yaml": "url: https://openlake.meridian.online/acme/up.parquet\n",
+            "datasets/sql/arcform.yaml": "name: sql\n",
+            "datasets/sql/models/a.sql": "-- meridian.acme.other\nSELECT * FROM meridian.acme.up;\n",
+            "datasets/joins/arcform.yaml": "name: joins\n",
+            "datasets/joins/descriptor.overrides.json": json.dumps(
+                {"x-joins": {"joins": [{"package": "https://meridian.online/datasets/acme/up/datapackage.json"}]}}
+            ),
+            # An analysis beside the datasets, attaching the lake under a name of its own.
+            "analyses/study/arcform.yaml": "name: study\n",
+            "analyses/study/models/read.sql": "ATTACH 'ducklake:https://openlake.meridian.online/catalog/open.ducklake' "
+            "AS lake\n  (READ_ONLY);\nSELECT * FROM lake.acme.up;\n",
+            # A Protocol of several tables declares each table's joins in that table's overrides.
+            "datasets/many/arcform.yaml": "name: many\n",
+            "datasets/many/pairs.overrides.json": json.dumps(
+                {"x-joins": {"joins": [{"package": "https://meridian.online/datasets/acme/up/datapackage.json"}]}}
+            ),
+            # A Protocol's test cases and a stand-in for the lake in test data read nothing.
+            "datasets/other/tests.yaml": "sql: SELECT * FROM meridian.acme.up\n",
+            "datasets/other/testdata/x.sql": "SELECT * FROM meridian.acme.up;\n",
+        }
+        wanted = ["analyses/study/arcform.yaml"]
+        wanted += [f"datasets/{n}/arcform.yaml" for n in ("joins", "many", "reads", "sql")]
+        registry = {"datasets": [entry("up", "up", wanted), entry("other", "other")]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.build(root, files)
+            self.assertEqual(dependent_problems(registry, root), [])
+            registry["datasets"][0]["dependents"] = wanted[1:]
+            registry["datasets"][1]["dependents"] = [wanted[0]]
+            self.assertEqual(
+                dependent_problems(registry, root),
+                [
+                    f"acme/up: `dependents` leaves out {wanted[0]}",
+                    f"acme/other: `dependents` lists {wanted[0]}, which neither reads nor joins it",
+                ],
+            )
+
+    def test_the_shipped_dependents_match_the_shipped_protocols(self) -> None:
+        registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        self.assertEqual(dependent_problems(registry, REGISTRY.parent.parent), [])
 
 
 if __name__ == "__main__":

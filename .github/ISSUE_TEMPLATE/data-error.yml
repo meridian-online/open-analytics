@@ -3,14 +3,44 @@ description: A record in a published dataset doesn't match the authoritative sou
 title: "Data error: "
 labels: ["data-error"]
 body:
+  - type: markdown
+    attributes:
+      value: >-
+        This form is public. Do not put a privacy, rights or legal notice here:
+        email hello@meridian.online instead.
   - type: dropdown
     id: dataset
     attributes:
       label: Dataset
       options:
-        - gleif
-        - edgar
-        - naics
+        - gleif/lei
+        - sec/company_tickers_exchange
+        - census/naics_2022
+        - library/edgar_lei
+        - usitc/hts
+        - census/schedule_b
+        - census/fips
+        - census/naics_2017_to_2022
+        - census/schedule_b_2021_to_2022
+        - census/naics_2022_titles
+        - library/ourairports
+        - cms/hcpcs
+        - fda/ndc
+        - bls/soc_2018
+        - bls/soc_2018_titles
+        - bls/soc_2010_to_2018
+        - ons/soc_2020
+        - ons/soc_2020_titles
+        - ons/soc_2010_to_2020
+        - naturalearth/countries_110m
+        - naturalearth/countries_50m
+        - naturalearth/countries_10m
+        - naturalearth/land_50m
+        - naturalearth/states_provinces_10m
+        - naturalearth/country_names
+        - unece/unlocode
+        - geoboundaries/adm2_simplified
+        - geoboundaries/adm3_simplified
         - other / not sure
     validations:
       required: true
