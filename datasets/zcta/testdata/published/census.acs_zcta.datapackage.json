@@ -1,7 +1,603 @@
 {
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.census.gov/",
+      "roles": [
+        "author"
+      ],
+      "title": "U.S. Census Bureau"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-12-22T13:48:54Z",
+  "description": "Headline figures of the Census Bureau's American Community Survey (ACS) for each 2020 ZIP Code Tabulation Area: one row per ZCTA the 2020 to 2024 5-year release tabulates, 33,772 in all, with its population, median age, households, median household income, per capita income, population below the poverty level, housing units and their tenure, median home value, median gross rent, and population aged 25 and over with a bachelor's degree or higher. The figures are estimates from a sample surveyed over the five years 2020 to 2024, not counts, and population, median age, households, the two income figures, housing units, median home value and median gross rent each carry Census's margin of error beside them. The poverty universe, the three tenure counts and the population aged 25 and over are given without theirs, which Census publishes in the source tables, and the two sums have none. They come from the first lines of eleven tables of the ACS 5-year table-based summary file (B01003, B01002, B11001, B19013, B19301, C17002, B25001, B25003, B25077, B25064 and B15003), read as bulk files. Dollar figures are in 2024 inflation-adjusted dollars. A ZCTA is the Census Bureau's approximation of the area a USPS ZIP Code delivers to, built from census blocks; it is not a ZIP Code. Not every ZIP Code has one, and the table uses no USPS data. It covers the 50 states, the District of Columbia and Puerto Rico. Source: U.S. Census Bureau, 2020-2024 American Community Survey 5-Year Estimates, a US Government work in the public domain; Meridian prepared this table from Census's files, and Census does not endorse it.",
+  "homepage": "https://meridian.online/datasets/census/acs_zcta",
+  "keywords": [
+    "demographics",
+    "geography",
+    "housing",
+    "income",
+    "postal code",
+    "US"
+  ],
+  "licenses": [
+    {
+      "name": "other-pd",
+      "path": "https://www.census.gov/about/policies/open-gov/open-data.html",
+      "title": "Public domain (U.S. Census Bureau)"
+    }
+  ],
+  "name": "acs_zcta",
   "resources": [
     {
-      "name": "acs_zcta"
+      "bytes": 1683830,
+      "format": "parquet",
+      "hash": "sha256:2da95ca66ef111ea06a695a21b987360bf46ceca6e5ebb293117cfebe868e669",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "acs_zcta",
+      "path": "https://openlake.meridian.online/census/acs_zcta.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 5,
+              "minLength": 5,
+              "pattern": "^[0-9]{5}$"
+            },
+            "description": "The ZCTA's five-digit code, the last five characters of Census's GEO_ID (860Z200US02138 gives 02138). Join a postcode column on this, and census/zcta_2020 on its zcta; it is text, so a leading zero is kept.",
+            "name": "zcta",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "geography.address.postal_code",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "maximum": 99999.0
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Total population (table B01003, line 1). An estimate; 0 for a ZCTA where the survey found no residents. Never NULL.",
+            "name": "population",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Margin of error of population. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL for the 13 ZCTAs whose population Census calls controlled.",
+            "name": "population_moe",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Median age in years of the total population (table B01002, line 1), to one decimal place. NULL where Census could not compute it.",
+            "name": "median_age",
+            "type": "number",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Margin of error of median_age, in years. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where median_age is NULL.",
+            "name": "median_age_moe",
+            "type": "number",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Households (table B11001, line 1): occupied housing units, each counted as one household.",
+            "name": "households",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Margin of error of households. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value.",
+            "name": "households_moe",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Median household income in the past 12 months, in 2024 inflation-adjusted dollars (table B19013, line 1). 250001 means $250,000 or more and 2499 means less than $2,500. NULL where Census could not compute it.",
+            "name": "median_household_income",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Margin of error of median_household_income, in dollars. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where the median is NULL or is one of the two bounds.",
+            "name": "median_household_income_moe",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Per capita income in the past 12 months, in 2024 inflation-adjusted dollars (table B19301, line 1): total income divided by total population. NULL where Census could not compute it, and for the 469 ZCTAs the table leaves out.",
+            "name": "per_capita_income",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Margin of error of per_capita_income, in dollars. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where per_capita_income is NULL.",
+            "name": "per_capita_income_moe",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Population for whom poverty status is determined (table C17002, line 1), the denominator for a poverty rate. It leaves out people in institutions, military group quarters and college dormitories, and unrelated children under 15, so it is at most population.",
+            "name": "poverty_universe",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "People whose income in the past 12 months was below the poverty level: Meridian's sum of table C17002's lines 2 and 3, a ratio of income to poverty level under .50 and from .50 to .99. Not a figure Census publishes, so it has no margin of error. Divide by poverty_universe for a poverty rate.",
+            "name": "below_poverty",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Housing units, occupied or vacant (table B25001, line 1).",
+            "name": "housing_units",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Margin of error of housing_units. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value.",
+            "name": "housing_units_moe",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Occupied housing units (table B25003, line 1), the sum of owner_occupied and renter_occupied and the same figure as households.",
+            "name": "occupied_housing_units",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Occupied housing units lived in by their owner (table B25003, line 2).",
+            "name": "owner_occupied",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Occupied housing units that are rented (table B25003, line 3).",
+            "name": "renter_occupied",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Median value in dollars of owner-occupied housing units, as their owners estimate it (table B25077, line 1). 2000001 means $2,000,000 or more and 9999 means less than $10,000. NULL where Census could not compute it.",
+            "name": "median_home_value",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Margin of error of median_home_value, in dollars. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where the median is NULL or is one of the two bounds.",
+            "name": "median_home_value_moe",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Median gross rent in dollars a month, the contract rent plus the estimated cost of utilities and fuels, of renter-occupied housing units paying cash rent (table B25064, line 1). 3501 means $3,500 or more and 99 means less than $100. NULL where Census could not compute it.",
+            "name": "median_gross_rent",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Margin of error of median_gross_rent, in dollars. Census's margin of error at the 90 percent confidence level: the estimate plus or minus this figure is the range Census is 90 percent confident holds the true value. NULL where the median is NULL or is one of the two bounds.",
+            "name": "median_gross_rent_moe",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "Population 25 years and over (table B15003, line 1), the denominator for educational attainment.",
+            "name": "population_25_plus",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "People 25 and over whose highest attainment is a bachelor's degree or more: Meridian's sum of table B15003's lines 22 to 25, a bachelor's, master's, professional school and doctorate degree. Not a figure Census publishes, so it has no margin of error. Divide by population_25_plus for a share.",
+            "name": "bachelors_or_higher",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 9,
+              "minLength": 9,
+              "pattern": "^[0-9]{4}-[0-9]{4}$"
+            },
+            "description": "The five years the ACS 5-year release covers, such as '2020-2024', read from the files' names. One value for every row. A later release replaces the rows, and this column says which release they are.",
+            "name": "release",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          }
+        ],
+        "foreignKeys": [
+          {
+            "fields": [
+              "zcta"
+            ],
+            "reference": {
+              "fields": [
+                "zcta"
+              ],
+              "resource": "zcta_2020"
+            },
+            "x-package": "https://meridian.online/datasets/census/zcta_2020/datapackage.json"
+          }
+        ],
+        "primaryKey": [
+          "zcta"
+        ]
+      }
     }
+  ],
+  "sources": [
+    {
+      "path": "https://www.census.gov/programs-surveys/acs/data/summary-file.html",
+      "title": "American Community Survey summary file data, U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01003.dat",
+      "title": "ACS 5-year 2020 to 2024, table B01003 (total population), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01002.dat",
+      "title": "ACS 5-year 2020 to 2024, table B01002 (median age by sex), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b11001.dat",
+      "title": "ACS 5-year 2020 to 2024, table B11001 (household type), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19013.dat",
+      "title": "ACS 5-year 2020 to 2024, table B19013 (median household income), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19301.dat",
+      "title": "ACS 5-year 2020 to 2024, table B19301 (per capita income), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-c17002.dat",
+      "title": "ACS 5-year 2020 to 2024, table C17002 (ratio of income to poverty level), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25001.dat",
+      "title": "ACS 5-year 2020 to 2024, table B25001 (housing units), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25003.dat",
+      "title": "ACS 5-year 2020 to 2024, table B25003 (tenure), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat",
+      "title": "ACS 5-year 2020 to 2024, table B25077 (median value of owner-occupied units), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25064.dat",
+      "title": "ACS 5-year 2020 to 2024, table B25064 (median gross rent), U.S. Census Bureau"
+    },
+    {
+      "path": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b15003.dat",
+      "title": "ACS 5-year 2020 to 2024, table B15003 (educational attainment, population 25 and over), U.S. Census Bureau"
+    }
+  ],
+  "title": "American Community Survey by ZCTA, 2020 to 2024: population, income, housing and education",
+  "x-finetype-version": "0.6.71",
+  "x-meridian-notes": [
+    "zcta is text, so a leading zero is kept. Join a postcode column on it after padding the postcode to five digits, and join census/zcta_2020 on zcta for the area and the internal point. Every zcta here is in census/zcta_2020; 19 ZCTAs there have no row here: the 17 of the U.S. Virgin Islands, Guam, the Northern Mariana Islands and American Samoa, which the ACS does not survey, and 11717 and 11798 in New York.",
+    "A NULL estimate is one Census did not publish, most often because too few people or homes were sampled to compute it: 952 ZCTAs have no median_age, and 3,225 no median_household_income. per_capita_income is also NULL for the 469 ZCTAs its table leaves out. A population of 0 is a real estimate, not a missing one.",
+    "A column ending _moe is NULL where its estimate is NULL, where Census calls the estimate controlled, meaning it was set to an independent population estimate and has no sampling error to state (population_moe for 13 ZCTAs), and where a median lies beyond the end of the range Census reports.",
+    "A median beyond the end of Census's range is given as the end's figure with a NULL margin: median_household_income is 250001 for $250,000 or more and 2499 for less than $2,500, median_home_value 2000001 for $2,000,000 or more and 9999 for less than $10,000, and median_gross_rent 3501 for $3,500 or more and 99 for less than $100. Treat these as bounds, not amounts.",
+    "below_poverty and bachelors_or_higher are Meridian's sums of Census's lines, not figures Census publishes, so they carry no margin of error; a share is below_poverty over poverty_universe, or bachelors_or_higher over population_25_plus. Small ZCTAs have wide margins: compare population_moe with population before relying on a figure."
   ]
 }

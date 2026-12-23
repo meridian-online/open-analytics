@@ -1,7 +1,292 @@
 {
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.abs.gov.au/",
+      "roles": [
+        "author"
+      ],
+      "title": "Australian Bureau of Statistics"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-12-22T21:34:24Z",
+  "description": "The Australian Bureau of Statistics' 2021 Postal Areas: one row per Postal Area, 2,641 in all, with its area in square kilometres, the number of Mesh Blocks it is built from, the state or territory it lies in and whether it crosses a state border. A Postal Area is the ABS's approximation of a postcode, built from whole Mesh Blocks, the smallest areas ABS defines; its four digits are the postcode it stands for, so a postcode column joins to poa_code. It is not an Australia Post postcode and its outline does not match one exactly. Some postcodes have no Postal Area: postcodes that are not street delivery areas (post office boxes, large volume receivers, competition and specialist delivery postcodes) are not included, nor is a postcode whose Mesh Blocks were all allocated to other postcodes. These are the Postal Areas of ASGS Edition 3 (July 2021 to June 2026), the ones the 2021 Census and SEIFA 2021 are published on; ABS has since published Postal Areas 2026 under Edition 4, which this table is not. ABS's three special purpose codes (9494, 9797 and ZZZZ), which are not places, are left out. Based on Australian Bureau of Statistics data: Australian Statistical Geography Standard (ASGS) Edition 3, Postal Areas 2021, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0. Meridian prepared this table from ABS's Mesh Block allocation file; ABS does not endorse it.",
+  "homepage": "https://meridian.online/datasets/abs/poa_2021",
+  "keywords": [
+    "geography",
+    "postal code",
+    "reference",
+    "AU"
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "title": "CC BY 4.0",
+      "x-attribution": "Based on Australian Bureau of Statistics data: Australian Statistical Geography Standard (ASGS) Edition 3, Postal Areas 2021, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.",
+      "x-changes": "Meridian grouped ABS's Mesh Block allocation file into one row per Postal Area: summed the Mesh Blocks' areas and counted them; derived each area's state or territory as the one holding most of its Mesh Blocks, read from the first digit of their codes, with the list of states it lies in and whether it crosses a state border; wrote the Postal Area's linked-data identifier by ABS's pattern; left out the three special purpose codes (9494, 9797 and ZZZZ), the Postal Area name (which repeats the code) and the Australia code and name; added a release column; and sorted the rows by code."
+    }
+  ],
+  "name": "poa_2021",
   "resources": [
     {
-      "name": "poa_2021"
+      "bytes": 43506,
+      "format": "parquet",
+      "hash": "sha256:6acab51d0be015573746ac7c583e65bc175cfeb7d683779c3ccda0826565b506",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "poa_2021",
+      "path": "https://openlake.meridian.online/abs/poa_2021.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 4,
+              "minLength": 4,
+              "pattern": "^[0-9]{4}$"
+            },
+            "description": "The Postal Area's code, the key: four digits, the postcode the area approximates (2000 for Sydney's centre, 0800 for Darwin's). Text, so a leading zero is kept. Join a postcode column on this.",
+            "name": "poa_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "geography.address.postal_code",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "maximum": 99999.0
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 0
+            },
+            "description": "The Postal Area's size in square kilometres: the sum of its Mesh Blocks' areas as ABS measures them on the Albers equal-area projection, rounded to four decimal places as ABS prints them. From 0.5588 to 989,085.5326 (0872, which covers remote parts of three states).",
+            "name": "area_sq_km",
+            "type": "number",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ","
+            },
+            "x-finetype-label": "representation.numeric.decimal_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$|^-?[1-9][0-9]{0,2}(,[0-9]{3})+(\\.[0-9]+)?$"
+            }
+          },
+          {
+            "constraints": {
+              "minimum": 1
+            },
+            "description": "How many Mesh Blocks ABS allocated to the Postal Area. A Mesh Block is the smallest area ABS defines, designed where possible to hold 30 to 60 dwellings, so an area with few Mesh Blocks is small or sparsely settled.",
+            "name": "mesh_blocks",
+            "type": "integer",
+            "x-curated-constraints": [
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "enum": [
+                "NSW",
+                "VIC",
+                "QLD",
+                "SA",
+                "WA",
+                "TAS",
+                "NT",
+                "ACT",
+                "OT"
+              ]
+            },
+            "description": "The state or territory holding most of the Postal Area's Mesh Blocks, as ABS abbreviates it: NSW, VIC, QLD, SA, WA, TAS, NT, ACT, or OT for the Other Territories. For the 2,626 areas in one state it is that state. For the 15 that cross a border it is the state with the most Mesh Blocks, which for every one of them is the state the postcode belongs to (2611 is ACT, 4377 is QLD), though for four of them most of the land lies in the neighbouring state.",
+            "name": "state",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 9,
+              "domain": [
+                "ACT",
+                "NSW",
+                "NT",
+                "OT",
+                "QLD",
+                "SA",
+                "TAS",
+                "VIC",
+                "WA"
+              ],
+              "open": true,
+              "rows": 2641
+            },
+            "x-finetype-label": "geography.location.state_code",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^(NSW|VIC|QLD|SA|WA|TAS|NT|ACT|OT)(,(NSW|VIC|QLD|SA|WA|TAS|NT|ACT|OT))*$"
+            },
+            "description": "Every state or territory the Postal Area lies in, as ABS's abbreviations separated by commas with no spaces, the one holding most of its Mesh Blocks first (NSW,ACT for 2620). One abbreviation, the same as state, for an area in one state.",
+            "name": "states",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 0.5289999842643738,
+              "distinct": 17,
+              "domain": [
+                "ACT",
+                "ACT,NSW",
+                "NSW",
+                "NSW,ACT",
+                "NSW,OT",
+                "NSW,QLD",
+                "NT",
+                "NT,SA,WA",
+                "OT",
+                "QLD",
+                "QLD,NSW",
+                "QLD,NT",
+                "SA",
+                "TAS",
+                "VIC",
+                "VIC,NSW",
+                "WA"
+              ],
+              "open": true,
+              "rows": 2641
+            },
+            "x-finetype-label": "geography.location.state_code",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "True for the 15 Postal Areas with Mesh Blocks in more than one state or territory, the same 15 ABS lists as crossing a boundary; false otherwise.",
+            "falseValues": [
+              "false",
+              "no",
+              "off",
+              "False",
+              "No",
+              "Off",
+              "FALSE",
+              "NO",
+              "OFF",
+              "disabled",
+              "Disabled",
+              "DISABLED",
+              "inactive",
+              "Inactive",
+              "INACTIVE"
+            ],
+            "name": "crosses_state_border",
+            "trueValues": [
+              "true",
+              "yes",
+              "on",
+              "True",
+              "Yes",
+              "On",
+              "TRUE",
+              "YES",
+              "ON",
+              "enabled",
+              "Enabled",
+              "ENABLED",
+              "active",
+              "Active",
+              "ACTIVE"
+            ],
+            "type": "boolean",
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 2,
+              "domain": [
+                "false",
+                "true"
+              ],
+              "open": true,
+              "rows": 2641
+            },
+            "x-finetype-label": "representation.boolean.terms",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "pattern": "^http://linked\\.data\\.gov\\.au/dataset/asgsed3/POA/[0-9]{4}$"
+            },
+            "description": "ABS's linked-data identifier for the Postal Area (http://linked.data.gov.au/dataset/asgsed3/POA/2000), written by ABS's pattern for ASGS Edition 3. It names the area in linked data; it is not a download address.",
+            "format": "uri",
+            "name": "uri",
+            "type": "string",
+            "x-curated-constraints": [
+              "pattern"
+            ],
+            "x-finetype-label": "technology.internet.url",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "ASGS Edition 3 (2021)"
+              ]
+            },
+            "description": "The edition of the Australian Statistical Geography Standard these Postal Areas belong to: always ASGS Edition 3 (2021), in effect from July 2021 to June 2026.",
+            "name": "release",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          }
+        ],
+        "primaryKey": [
+          "poa_code"
+        ]
+      }
     }
+  ],
+  "sources": [
+    {
+      "path": "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/non-abs-structures/postal-areas",
+      "title": "Postal Areas, Australian Statistical Geography Standard (ASGS) Edition 3, Australian Bureau of Statistics"
+    },
+    {
+      "path": "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/allocation-files/POA_2021_AUST.xlsx",
+      "title": "Postal Areas 2021 allocation file (POA_2021_AUST.xlsx), Australian Bureau of Statistics"
+    }
+  ],
+  "title": "Australian Postal Areas (POA), 2021: areas and states",
+  "x-finetype-version": "0.6.71",
+  "x-meridian-notes": [
+    "poa_code is text, so a leading zero is kept: 0800 is Darwin. A postcode column read as a number has lost the zeros of the Northern Territory's postcodes (0800 to 0886); pad it back to four digits before joining.",
+    "A postcode with no row here is not necessarily wrong. Postcodes for post office boxes, large volume receivers and other postcodes with no street delivery have no Postal Area, and the areas are those ABS drew for 2021, so a postcode Australia Post created or changed later is not reflected.",
+    "state is the state or territory holding most of the Postal Area's Mesh Blocks. ABS draws Mesh Blocks around dwellings, so the count follows where people live more closely than land does. It is one of ABS's abbreviations: NSW, VIC, QLD, SA, WA, TAS, NT, ACT, or OT for the Other Territories (Jervis Bay, Christmas Island, the Cocos (Keeling) Islands and Norfolk Island). Fifteen Postal Areas cross a state or territory border; for them crosses_state_border is true and states lists each state, the one with most Mesh Blocks first.",
+    "By Mesh Blocks, each of the 15 cross-border Postal Areas takes the state its postcode belongs to: 2611 and 2618 are ACT, and 4377 and 4383 are QLD. By land area those four would fall in New South Wales, where they have fewer Mesh Blocks over more land, so state does not say where most of the land is; area_sq_km is the whole area's, across every state in states.",
+    "area_sq_km is the sum of ABS's Mesh Block areas (Albers equal-area projection), and equals the area ABS prints for the Postal Area in its boundary file. abs/poa_2021_outlines holds each area's outline and centroid and joins on poa_code.",
+    "abs/seifa_poa_2021 holds ABS's four socio-economic indexes for the same 2,641 Postal Areas and joins on poa_code."
   ]
 }

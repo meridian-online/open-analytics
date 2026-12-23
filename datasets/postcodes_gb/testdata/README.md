@@ -34,7 +34,7 @@ If `onspd.csv` changes, rebuild `onspd.zip` so that its `Data/ONSPD_NOV_2026_UK.
 
 | Fixture | Stands in for | Kept |
 |---|---|---|
-| `lake_descriptors.json` | `emit_descriptors`, the bundle of every published table's descriptor | A copy of `../../fips/testdata/lake_descriptors.json`, every table the lake holds. `ons.postcodes_gb` is not in it, since the table is not yet published |
-| `published/ons.postcodes_gb.datapackage.json` | `emit_descriptors`' `out`, the table's descriptor as the lake holds it | A placeholder that names the resource and carries no `hash` or `created`, since the lake holds no copy, so the stamp keeps the `created` that `describe` wrote |
+| `lake_descriptors.json` | `emit_descriptors`, the bundle of every published table's descriptor | The same bundle as `../../../scripts/testdata/lake_descriptors.json`, `ons.postcodes_gb` among it |
+| `published/ons.postcodes_gb.datapackage.json` | `emit_descriptors`' `out`, the table's descriptor as the lake holds it | The lake's copy of the descriptor, as `scripts/emit_descriptor.py ons.postcodes_gb` emitted it after the first publish on 2026-12-22, which the stamp step carries `created` from. Its `hash` is the full table's, which no fixture build matches, so the stamp keeps the `created` that `describe` wrote |
 | `lake_descriptors_none.json` | `emit_descriptors`' `all`, in the first pass case, which lets `describe` run on the fixture's rows | An empty object: a lake holding no other table, so label agreement compares the build with nothing but itself |
 | `described.json` | `describe`, in the last pass case | The descriptor `describe` wrote on a full run over ONS's file (`build/stage/described.json`), copied on 2026-12-22. finetype infers a descriptor from the rows it reads, so the checks before publish read the full table's descriptor, not one inferred from 266 rows. Copy it again after a change to `descriptor.overrides.json` or `nominations.finetype.json` and a full run |

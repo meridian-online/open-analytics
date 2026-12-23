@@ -15,8 +15,8 @@
 #
 # The lake: every test gives emit_descriptors' two files and emit_acs_zcta's one
 # fixtures, so no test reads the network: testdata/lake_descriptors.json, the open
-# lake's descriptors, and testdata/published/, a placeholder for each table, which the
-# lake does not hold yet. Every column of both tables carries a nominated finetype label,
+# lake's descriptors, and testdata/published/, the lake's copy of each table's
+# descriptor. Every column of both tables carries a nominated finetype label,
 # so describe gives the fixture's rows the labels it gives the full tables, and every
 # test runs describe, the stamps and each check before publish for real: Frictionless
 # (`validate_descriptor_*`), the shared licence `check:` steps (`contracts/licence/`) and

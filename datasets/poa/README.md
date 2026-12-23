@@ -7,7 +7,7 @@ The Australian Bureau of Statistics' 2021 Postal Areas, the ABS's approximation 
 | `poa_2021` | `abs/poa_2021` | one row per Postal Area: its area, the number of Mesh Blocks it is built from, the state or territory it lies in and whether it crosses a state border | 2,641 |
 | `seifa_poa_2021` | `abs/seifa_poa_2021` | one row per Postal Area: its usual resident population and ABS's four SEIFA 2021 indexes, each with its score, rank, decile and percentile within Australia and within the state | 2,641 |
 
-Both are keyed on `poa_code`, four digits as text, and hold the same 2,641 codes. Both are registered in [`../registry.json`](../registry.json) under `abs`, a namespace held for the Australian Bureau of Statistics. Neither is published: a publish is asked for separately, table by table.
+Both are keyed on `poa_code`, four digits as text, and hold the same 2,641 codes. Both are registered in [`../registry.json`](../registry.json) under `abs`, a namespace held for the Australian Bureau of Statistics.
 
 | File | Facet | Answers |
 |---|---|---|
@@ -27,7 +27,7 @@ Both are keyed on `poa_code`, four digits as text, and hold the same 2,641 codes
 6. **describe**: emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
 7. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
 8. **validate**: gate each published Parquet against its `<table>.schema.finetype.json`.
-9. **check before publishing**: `emit_descriptors` and `emit_seifa_poa_2021` read each table's published descriptor from the open lake to `build/published/` (the lake holds neither yet, so nothing is written and each stamp keeps its own `created`), each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and the shared `check:` steps under `contracts/licence/` enforce the licence rules. `check_inputs_label_agreement`, `prepare_label_agreement` and the four `check_label_agreement_*` steps under `contracts/label_agreement/` hold each built descriptor, as a package named by its table, to strict label agreement against the lake's descriptors and `datasets/label-agreement.json`. `measure_published_rows` and `check_row_count_bound` hold each table's row count to within 10% of the last successful run's.
+9. **check before publishing**: `emit_descriptors` and `emit_seifa_poa_2021` read each table's published descriptor from the open lake to `build/published/`, each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and the shared `check:` steps under `contracts/licence/` enforce the licence rules. `check_inputs_label_agreement`, `prepare_label_agreement` and the four `check_label_agreement_*` steps under `contracts/label_agreement/` hold each built descriptor, as a package named by its table, to strict label agreement against the lake's descriptors and `datasets/label-agreement.json`. `measure_published_rows` and `check_row_count_bound` hold each table's row count to within 10% of the last successful run's.
 10. **publish** (`ducklake_write`): write the two tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `abs/<table>.parquet`.
 
 Produces `build/poa_2021.parquet` (about 42 KB) and `build/seifa_poa_2021.parquet` (about 376 KB).
