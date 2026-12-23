@@ -50,6 +50,8 @@ body:
         - census/zcta_2020_outlines
         - abs/poa_2021_outlines
         - cdc/icd_10_cm
+        - sec/submissions
+        - welsh_government/wimd
         - other / not sure
     validations:
       required: true

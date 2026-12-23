@@ -1,0 +1,383 @@
+# The welsh_government/wimd Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# Fixtures, in testdata/ (see testdata/README.md): cut-down copies of the three StatsWales
+# files under short names, keeping every line of 28 of the 1,917 LSOAs, and every line of
+# the 22 local authorities, which carry no value.
+#
+# Expected in the fixture: 28 LSOAs in 15 local authorities, among them the most
+# deprived on the index (W01000240, rank 1), the least deprived (W01001585, rank 1,917),
+# two tied on the Income rank, one whose name holds commas and is quoted, and one whose
+# name StatsWales gives with a space after it.
+#
+# The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
+# network: testdata/published/, a placeholder for the lake's copy of this table's
+# descriptor, and a bundle of the lake's descriptors. finetype infers a descriptor from the
+# rows it reads, and on the fixture's few rows it can label a column differently from the
+# full table. So the first pass case runs `describe` and the stamp for real on the
+# fixture's rows against testdata/lake_descriptors_none.json, a lake holding no other
+# table to disagree with; the last pass case gives `describe` testdata/described.json,
+# the descriptor it wrote for the full table, and holds that to
+# testdata/lake_descriptors.json, the whole lake. The stamp, `validate`,
+# `validate_descriptor`, `check_licence_*` and `check_label_agreement_*` run for real
+# on both.
+#
+# Each refusal rewrites a fixture with SQL (`break:`), and arc reruns it without the
+# change to show the change is what failed. A refusal stops in `load`, before any step
+# that reads a descriptor.
+
+- name: the fixture builds the table
+  risk: a deprivation table published with one domain's ranks under another's name, or areas under the wrong local authority
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  checks:
+    # One row per LSOA, and none for a local authority.
+    - SELECT * FROM (SELECT count(*) AS n, count(DISTINCT lsoa_code) AS d FROM wimd) WHERE n <> 28 OR d <> 28
+    - SELECT lsoa_code FROM wimd WHERE NOT regexp_full_match(lsoa_code, 'W01[0-9]{6}')
+    # The columns, in order.
+    - >-
+      SELECT * FROM (
+        SELECT list(column_name ORDER BY ordinal_position) AS cols
+        FROM information_schema.columns WHERE table_name = 'wimd')
+      WHERE cols IS DISTINCT FROM ['lsoa_code', 'lsoa_name', 'local_authority_code', 'local_authority', 'wimd_rank', 'wimd_decile',
+        'wimd_quintile', 'wimd_quartile', 'wimd_group', 'income_rank', 'income_decile', 'employment_rank',
+        'employment_decile', 'health_rank', 'health_decile', 'education_rank', 'education_decile',
+        'access_to_services_rank', 'access_to_services_decile', 'housing_rank', 'housing_decile',
+        'community_safety_rank', 'community_safety_decile', 'physical_environment_rank',
+        'physical_environment_decile', 'physical_access_rank', 'digital_access_rank',
+        'housing_availability_rank', 'housing_conditions_rank', 'air_quality_rank', 'flood_risk_rank',
+        'green_space_rank', 'noise_pollution_rank', 'release']
+    # Their types: text for codes, names and the release, an integer for the rest.
+    - >-
+      SELECT column_name, data_type FROM information_schema.columns
+      WHERE table_name = 'wimd'
+        AND data_type <> CASE WHEN column_name IN ('lsoa_code', 'lsoa_name', 'local_authority_code',
+                                                   'local_authority', 'release') THEN 'VARCHAR'
+                              ELSE 'INTEGER' END
+    # No NULL anywhere: 28 rows of 29 numbers, and five text columns.
+    - >-
+      SELECT * FROM (
+        SELECT count(*) AS n FROM (
+          UNPIVOT (SELECT lsoa_code, COLUMNS('.*_(rank|decile|quintile|quartile|group)$') FROM wimd)
+          ON COLUMNS(* EXCLUDE (lsoa_code)) INTO NAME col VALUE v))
+      WHERE n <> 28 * 29
+    - >-
+      SELECT lsoa_code FROM wimd
+      WHERE lsoa_name IS NULL OR local_authority_code IS NULL OR local_authority IS NULL
+         OR release IS DISTINCT FROM '2025'
+    # The rows the checks below name must exist.
+    - >-
+      SELECT * FROM (VALUES ('W01000003'), ('W01000050'), ('W01000240'), ('W01001173'), ('W01001585'),
+                            ('W01001974'), ('W01001976')) v(lsoa_code)
+      WHERE lsoa_code NOT IN (SELECT lsoa_code FROM wimd)
+    # The file's first LSOA, every column, as the Welsh Government's spreadsheet of ranks
+    # and StatsWales give it: no domain under another's name.
+    - >-
+      SELECT * FROM wimd WHERE lsoa_code = 'W01000003'
+        AND (lsoa_name, local_authority_code, local_authority,
+             wimd_rank, wimd_decile, wimd_quintile, wimd_quartile, wimd_group, income_rank, income_decile,
+             employment_rank, employment_decile, health_rank, health_decile, education_rank,
+             education_decile, access_to_services_rank, access_to_services_decile, housing_rank,
+             housing_decile, community_safety_rank, community_safety_decile,
+             physical_environment_rank, physical_environment_decile, physical_access_rank,
+             digital_access_rank, housing_availability_rank, housing_conditions_rank,
+             air_quality_rank, flood_risk_rank, green_space_rank, noise_pollution_rank)
+          IS DISTINCT FROM ('Amlwch Port', 'W06000001', 'Isle of Anglesey',
+             570, 3, 2, 2, 3, 407, 3, 589, 4, 566, 3, 607, 4, 1301, 7, 618, 4, 582, 4, 820, 5,
+             1467, 449, 579, 598, 1863, 210, 1316, 863)
+    # The most and the least deprived LSOA on the index.
+    - >-
+      SELECT * FROM wimd WHERE lsoa_code = 'W01000240'
+        AND (lsoa_name, local_authority, wimd_rank, wimd_decile, wimd_quintile, wimd_quartile, wimd_group)
+          IS DISTINCT FROM ('Rhyl West 2', 'Denbighshire', 1, 1, 1, 1, 1)
+    - >-
+      SELECT * FROM wimd WHERE lsoa_code = 'W01001585'
+        AND (lsoa_name, local_authority, wimd_rank, wimd_decile, wimd_quintile, wimd_quartile, wimd_group)
+          IS DISTINCT FROM ('St Kingsmark 1', 'Monmouthshire', 1917, 10, 5, 4, 5)
+    # A name that holds commas stays one field, and one with a space after it loses it.
+    - SELECT * FROM wimd WHERE lsoa_code = 'W01000050' AND lsoa_name IS DISTINCT FROM 'Abergwyngregyn, Llanllechid a Llandygai'
+    - SELECT * FROM wimd WHERE lsoa_code = 'W01001976' AND lsoa_name IS DISTINCT FROM 'Llanfoist Fawr 1'
+    # Two LSOAs tied on the Income rank both keep it.
+    - >-
+      SELECT * FROM (SELECT count(*) AS n FROM wimd
+                     WHERE lsoa_code IN ('W01001173', 'W01001974') AND income_rank = 267)
+      WHERE n <> 2
+
+- name: a renamed column is refused
+  risk: StatsWales renames or moves a column and values load under the wrong meaning
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      ALTER TABLE fixture RENAME COLUMN "Domain" TO "Theme"
+  expect:
+    fails_with: 'header has changed: ranks.csv has "Data values,Data description,Area code,Area name,Theme,Notes"'
+
+- name: the Welsh-language file is refused
+  risk: the service answers in Welsh and every domain name fails to match
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_sub_domain_ranks: >-
+      ALTER TABLE fixture RENAME COLUMN "Area name" TO "Enw ardal"
+  expect:
+    fails_with: 'header has changed: sub_domain_ranks.csv has'
+
+- name: an added column is refused
+  risk: StatsWales adds a column and every later one is read a place out
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      ALTER TABLE fixture ADD COLUMN "Extra" VARCHAR DEFAULT 'x'
+  expect:
+    fails_with: 'Expected Number of Columns: 6 Found: 7'
+
+- name: an area code of the wrong shape is refused
+  risk: a code that lost a digit publishes as a key no postcode joins to
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      UPDATE fixture SET "Area code" = 'W0100003' WHERE "Area code" = 'W01000003'
+  expect:
+    fails_with: 'area code is not W01 or W06 and six digits: W0100003'
+
+- name: an English LSOA is refused
+  risk: rows from outside Wales publish in a table that says it holds Wales's index
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_sub_domain_ranks: >-
+      UPDATE fixture SET "Area code" = 'E01000001' WHERE "Area code" = 'W01000003'
+  expect:
+    fails_with: 'area code is not W01 or W06 and six digits: E01000001'
+
+- name: a local authority with a value is refused
+  risk: StatsWales starts ranking local authorities and the values are dropped unseen
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      UPDATE fixture SET "Data values" = 1 WHERE "Area code" = 'W06000001' AND "Domain" = 'Income'
+  expect:
+    fails_with: 'local authority has a value: W06000001'
+
+- name: a domain the model does not name is refused
+  risk: a renamed or new domain is left out without anyone looking
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      UPDATE fixture SET "Domain" = 'Crime' WHERE "Domain" = 'Community safety'
+  expect:
+    fails_with: 'value not expected in ranks.csv: Rank of Crime'
+
+- name: a rank above the number of LSOAs is refused
+  risk: a rank from another edition publishes as a rank among 1,917 areas
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      UPDATE fixture SET "Data values" = 1918 WHERE "Area code" = 'W01001585' AND "Data description" = 'Rank' AND "Domain" = 'WIMD'
+  expect:
+    fails_with: 'wimd_rank is not a whole number from 1 to 1917: W01001585 has 1918'
+
+- name: a rank of zero is refused
+  risk: a missing rank written as zero publishes as more deprived than the most deprived area
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_sub_domain_ranks: >-
+      UPDATE fixture SET "Data values" = 0 WHERE "Area code" = 'W01000004' AND "Sub-domain" = 'Physical environment: flood risk'
+  expect:
+    fails_with: 'flood_risk_rank is not a whole number from 1 to 1917: W01000004 has 0'
+
+- name: a blank rank is refused
+  risk: an LSOA publishes with a gap where the Welsh Government gave a rank
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      UPDATE fixture SET "Data values" = NULL WHERE "Area code" = 'W01000003' AND "Data description" = 'Rank' AND "Domain" = 'Health'
+  expect:
+    fails_with: 'health_rank is not a whole number from 1 to 1917: W01000003 has'
+
+- name: a value given twice is refused
+  risk: an LSOA has two ranks on one domain and either could publish
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      INSERT INTO fixture SELECT * FROM fixture WHERE "Area code" = 'W01000003' AND "Data description" = 'Rank' AND "Domain" = 'Income'
+  expect:
+    fails_with: 'LSOA has a value more than once: W01000003 income_rank'
+
+- name: a value left out is refused
+  risk: a domain missing for one LSOA publishes as NULL
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_sub_domain_ranks: >-
+      DELETE FROM fixture WHERE "Area code" = 'W01000003' AND "Sub-domain" = 'Housing: conditions'
+  expect:
+    fails_with: 'LSOA is missing a value: W01000003 housing_conditions_rank'
+
+- name: an LSOA in one file and not the other is refused
+  risk: the two datasets describe different sets of areas and rows drop out of the join
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      DELETE FROM fixture WHERE "Area code" = 'W01000005'
+  expect:
+    fails_with: 'LSOA is missing a value: W01000005'
+
+- name: a decile that does not match its rank is refused
+  risk: deciles counted from the least deprived end publish as if 1 were the most deprived
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      UPDATE fixture SET "Data values" = 11 - CAST("Data values" AS INTEGER) WHERE "Area code" = 'W01000003' AND "Data description" = 'Decile' AND "Domain" = 'Education'
+  expect:
+    fails_with: 'grouping does not follow from the rank: W01000003 education_decile is 7 at rank 607'
+
+- name: a deprivation group that does not match its rank is refused
+  risk: the Welsh Government redraws its deprivation groups and the description still gives the old ones
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      UPDATE fixture SET "Data values" = 4 WHERE "Area code" = 'W01000003' AND "Data description" = 'Group' AND "Domain" = 'WIMD'
+  expect:
+    fails_with: 'grouping does not follow from the rank: W01000003 wimd_group is 4 at rank 570'
+
+- name: an LSOA with two names is refused
+  risk: one area publishes as two rows, one for each name
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_sub_domain_ranks: >-
+      UPDATE fixture SET "Area name" = 'Amlwch' WHERE "Area code" = 'W01000003'
+  expect:
+    fails_with: 'LSOA has more than one name: W01000003'
+
+- name: an LSOA in no local authority is refused
+  risk: an area missing from the list of areas drops out of the table
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_areas: >-
+      UPDATE fixture SET "values" = list_filter("values", lambda x: x.reference <> 'W06000001') WHERE "factTableColumn" = 'Areacode_pub'
+  expect:
+    fails_with: 'LSOA is not in exactly one local authority: W01000003 is in 0'
+
+- name: an LSOA in two local authorities is refused
+  risk: an area listed twice publishes two rows under one key and doubles every join
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_areas: >-
+      UPDATE fixture SET "values" = list_concat("values", list_filter("values", lambda x: x.reference = 'W06000001')) WHERE "factTableColumn" = 'Areacode_pub'
+  expect:
+    fails_with: 'LSOA is not in exactly one local authority: W01000003 is in 2'
+
+- name: a file with no rows is refused
+  risk: an empty or header-only download publishes an empty table
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+  break:
+    fetch_ranks: >-
+      DELETE FROM fixture
+  expect:
+    fails_with: 'ranks.csv holds no LSOA rows'
+
+- name: a build carrying the full table's descriptor passes the check before publish
+  risk: a table whose descriptor meets every rule is refused before publish, or the check is never run
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/welsh_government.wimd.datapackage.json: testdata/published/welsh_government.wimd.datapackage.json
+    fetch_ranks: testdata/ranks.csv
+    fetch_sub_domain_ranks: testdata/sub_domain_ranks.csv
+    fetch_areas: testdata/areas.json
+    describe: testdata/described.json

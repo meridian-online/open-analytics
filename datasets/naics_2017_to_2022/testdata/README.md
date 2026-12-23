@@ -7,6 +7,8 @@ Cut-down copies of the two Census workbooks the Protocol fetches, downloaded on 
 | `naics_2017_to_2022.xlsx` | `fetch_concordance`, Census's `2017_to_2022_NAICS.xlsx` | the title, note and header rows and ten pairings: 111110, 112120 (with Census's cell of whitespace in column E) and 721310 (whose titles end in spaces), one to one; 212111, 212112 and both pieces of 212113, the split that feeds the 212114 and 212115 merges; 334613 and 334614 (whose 2017 title ends in a space), the 334610 merge; and 531120, with Census's `excpet` |
 | `naics_descriptions.xlsx` | `fetch_naics`, Census's `2022_NAICS_Descriptions.xlsx` | 30 rows: the seven 2022 codes those pairings name, every code above them, and the sector range 31-33 |
 
+`naics_2022.parquet` stands in for `fetch_naics_2022`, the open lake's readable copy of `census/naics_2022`: its rows for the 30 codes in `naics_descriptions.xlsx`, cut with DuckDB from the copy served on 2026-12-24.
+
 The lake fixtures are from the open lake as it stood on 2026-12-22, emitted with `python scripts/emit_descriptor.py --all --bundle <file>`, from the repository root, and need regenerating when a table they hold is republished with different declarations:
 
 | Fixture | Stands in for | Kept |

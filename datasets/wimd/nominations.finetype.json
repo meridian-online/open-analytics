@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "resources": {
+    "wimd": {
+      "lsoa_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's code for a 2021 Lower layer Super Output Area, W01 and six digits (W01000003). finetype has no type for ONS geography codes, so the key files under the general identifier, as mhclg/imd_england's does. Nominated so the key's label does not move with the sample."
+      },
+      "local_authority_code": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "ONS's code for a local authority, W06 and six digits (W06000001): the same kind of code as lsoa_code, labelled with it."
+      },
+      "lsoa_name": {
+        "label": "geography.location.region",
+        "why": "The name of a small statistical area, such as 'Rhyl West 2': the name of an area of a country, labelled as the names of administrative divisions are in the other tables."
+      },
+      "local_authority": {
+        "label": "geography.location.region",
+        "why": "The name of a local authority, such as 'Isle of Anglesey': an administrative division of a country, labelled as other tables label theirs."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The edition of the index, 2025: an identifier for the snapshot, stored as text as every release is. Inferred, finetype labels a four-digit year as one and the descriptor would type the column as a year."
+      },
+      "wimd_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917: a whole number that orders areas, not an identifier or a year. Nominated so that the label does not move with the sample, as every rank and grouping here is."
+      },
+      "wimd_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "wimd_quintile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 5, a whole number, nominated with wimd_rank."
+      },
+      "wimd_quartile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 4, a whole number, nominated with wimd_rank."
+      },
+      "wimd_group": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 5, a whole number, nominated with wimd_rank."
+      },
+      "income_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "income_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "employment_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "employment_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "health_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "health_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "education_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "education_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "access_to_services_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "access_to_services_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "housing_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "housing_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "community_safety_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "community_safety_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "physical_environment_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "physical_environment_decile": {
+        "label": "representation.numeric.integer_number",
+        "why": "A grouping of the ranks from 1 to 10, a whole number, nominated with wimd_rank."
+      },
+      "physical_access_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "digital_access_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "housing_availability_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "housing_conditions_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "air_quality_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "flood_risk_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "green_space_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      },
+      "noise_pollution_rank": {
+        "label": "representation.numeric.integer_number",
+        "why": "A rank from 1 to 1,917, nominated with wimd_rank."
+      }
+    }
+  }
+}
