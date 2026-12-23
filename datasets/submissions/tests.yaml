@@ -1,7 +1,7 @@
 # The sec/submissions Protocol's tests, run by `arc test` from this folder (see README.md).
 #
 # submissions.zip holds eight real companies' records, cut to the fields the table reads,
-# and twelve invented filers, for each way a filer is left out (testdata/README.md).
+# and thirteen invented filers, for each way a filer is left out (testdata/README.md).
 # Each refusal has a zip with one change. No fixture holds a real person's record.
 # Every test gives emit_descriptors' two files fixtures, so none reads the network. The
 # tests over the fixture's rows use a lake that holds no other table; the one that uses
@@ -24,7 +24,7 @@
     - >-
       SELECT * FROM submissions_counts
       WHERE (filers, dropped_no_sic, dropped_not_an_issuer, dropped_edgar_test, dropped_name_not_a_company, kept)
-            IS DISTINCT FROM (20, 2, 3, 1, 6, 8)
+            IS DISTINCT FROM (21, 2, 3, 1, 7, 8)
     # No name or CIK of a filer left out stays in the build's database.
     - >-
       SELECT table_name FROM duckdb_tables()
