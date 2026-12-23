@@ -67,7 +67,7 @@ SELECT
       THEN error('SEC filer whose CIK is not a number, in ' || member)
     WHEN lpad(s.cik, 10, '0') <> substr(member, 4, 10)
       THEN error('SEC filer whose CIK is not the one its file is named for: ' || member)
-    WHEN nullif(trim(s."name"), '') IS NULL AND len(coalesce(s.tickers, [])) > 0
+    WHEN nullif(trim(s."name"), '') IS NULL AND len(list_filter(coalesce(s.tickers, []), lambda t: coalesce(t, '') <> '')) > 0
       THEN error('SEC filer with a ticker and no name: ' || member)
     WHEN coalesce(s.sic, '') <> '' AND NOT regexp_full_match(s.sic, '[0-9]{4}')
       THEN error('SIC code is not four digits, in ' || member)
@@ -132,12 +132,12 @@ SELECT
          AND len(list_filter(n.forms, lambda f: NOT list_contains(i.not_issuer, f))) = 0
       THEN 'not_an_issuer'
     WHEN regexp_matches(n.company_name,
-           '(?i)swat\s*c?n?test|smoketest|^gtest\d|\btest(ing)? (co|llc)( |$)|^form id test$|^test case\d|^change applicant name$|^company name one\b')
+           '(?i)swat\s*c?n?test|smoketest|^gtest\d|\btest(ing)? (co|llc)( |$)|^form id test$|^test case\d|^change applicant name$|^company name one\b|^abcd co$|^fee tagging$|^glm-\d|^mactoon abs filer$')
       THEN 'edgar_test'
     WHEN n.company_name IS NULL
       THEN 'name_not_a_company'
     WHEN len(n.tickers) = 0
-         AND NOT list_has_any(n.later_words, w.company_words)
+         AND NOT coalesce(list_has_any(n.later_words, w.company_words), false)
          AND v.cik IS NULL
       THEN 'name_not_a_company'
     ELSE 'kept'
@@ -199,7 +199,7 @@ SELECT
        THEN k.fiscal_year_end END AS fiscal_year_end,
   k.last_filing_date,
   (SELECT max(member_date) FROM members)::VARCHAR AS release,
-  lower(strip_accents(concat_ws(' ', k.company_name, array_to_string(k.tickers, ' '), k.sic,
+  lower(strip_accents(concat_ws(' ', k.company_name, nullif(array_to_string(k.tickers, ' '), ''), k.sic,
                                 coalesce(k.sic_description, t.sic_description)))) AS corpus
 FROM kept k
 LEFT JOIN sic_text t USING (sic);

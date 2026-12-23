@@ -28,9 +28,9 @@ The build of SEC's file of 2026-12-23:
 | In SEC's file | 998,452 |
 | Left out: no SIC code, or `0000` | 930,445 |
 | Left out: does not act as an issuer | 3,825 |
-| Left out: test filer | 23 |
+| Left out: test filer | 27 |
 | Left out: name does not read as a company's | 34 |
-| **Kept** | **64,125** |
+| **Kept** | **64,121** |
 | Kept, with a ticker | 6,919 |
 
 `measure_filer_counts` records these for every run.
@@ -107,7 +107,7 @@ SEC says information on its site is public and can be copied or distributed with
 
 ## Tests
 
-`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and fourteen invented filers the rule leaves out, the checks before publish over the full table's descriptor, an exported file with a person's row, and five refusals, each a ZIP with one change.
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and fifteen invented filers the rule leaves out, the checks before publish over the full table's descriptor, an exported file with a person's row, and five refusals, each a ZIP with one change.
 
 ## Publish
 
