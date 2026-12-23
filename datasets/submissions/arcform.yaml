@@ -1,0 +1,266 @@
+# The `sec/submissions` Protocol: the reproducible *definition* of how the companies that
+# file with the U.S. Securities and Exchange Commission (SEC) are ingested from its nightly
+# bulk file: one row per company, keyed on its Central Index Key (CIK), with its name and
+# Standard Industrial Classification (SIC) code. `arc run` executes this manifest; one Run
+# → one Dataset version. See ./README.md.
+#
+# CONFIG ONLY. Every step is a first-class `sql:` model, a `check:` or `measure:` step, or
+# a typed `op:` operator (the arcform catalog). The fetch is http_fetch and the unzip
+# archive_extract; load.sql reads the filers' JSON, keeps the companies and builds the
+# table; the COPY is parquet_export; datapackage_describe emits the descriptor;
+# stamp_descriptor writes the published Parquet with its descriptor in the footer; and
+# finetype_validate gates that file. Operator code lives in the arcform repo, not here.
+#
+# COMPANIES ONLY. SEC's file also holds the people who file ownership reports, and does not
+# mark them. models/load.sql keeps a filer only when it has a SIC code, acts as an issuer
+# and has a name that reads as a company's; check_companies_only holds the exported file to
+# that again; and measure_filer_counts records the counts kept and dropped. See the README.
+#
+# ONE WRITER PER FILE. The export and describe work on build/stage/; stamp_descriptor
+# alone writes the published build/submissions.parquet and build/datapackage.json.
+#
+# SIZE. The ZIP is about 1.6 GB and unpacks to about a million small files, 6 GB of JSON.
+# build/ holds SEC's records of people as well as companies: delete it after a build.
+#
+# PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
+# open lake as one snapshot: the catalog, the data file and the table's readable Parquet
+# copy on R2 (public at https://openlake.meridian.online/). With all three R2 variables
+# set, from .env or the environment, EVERY `arc run` publishes into the live lake;
+# `arc run --publish` only makes a missing credential fail the run instead of publishing
+# into build/lake/. For local work keep .env absent and the variables unset. Keep the
+# credential outside this folder and export it for the publishing command only. Readers
+# need DuckDB 2.0 or later. It reads only what stamp_descriptor wrote, so it runs after it.
+#
+# Produces: build/submissions.parquet  →  published as sec/submissions
+name: submissions
+engine: duckdb
+# Kept in step with ../soc_2018, which pins the DuckDB that arc links (2.0), the writer of its published Parquet.
+engine_version: ">=2.0"
+db: build/submissions.db
+# The R2 write credential, if a .env is present (see .env.example); the process environment also counts.
+dotenv: [.env]
+
+defaults:
+  retry:
+    max_attempts: 3
+    backoff_sec: 2.0
+
+steps:
+  # ── Fetch: SEC's nightly file of every filer, once per build ────────────────────
+  # SEC asks automated readers to name themselves in the User-Agent.
+  - name: fetch_submissions
+    op: http_fetch@1
+    with:
+      url: https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip
+      out: build/sec/submissions.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  # One JSON file per filer. The overflow files that hold the older part of a long filing
+  # history (CIK##########-submissions-001.json) are not extracted. `dates` lists the
+  # members taken, each with the date the ZIP records for it.
+  - name: extract_submissions
+    op: archive_extract@1
+    with:
+      archive: build/sec/submissions.zip
+      pattern: '^CIK[0-9]{10}\.json$'
+      dest: build/sec/filers
+      dates: build/sec/members.json
+
+  # ── Load: keep the companies, and build one row for each ────────────────────────
+  # The rule is in the model's header.
+  - name: load
+    sql: models/load.sql
+    depends_on: [build/sec/members.json, company_words.csv, companies_reviewed.csv]
+    produces: [submissions_out, submissions_counts]
+
+  # ── Export: write the Parquet the later steps read ──────────────────────────────
+  # order_by cik (the primary key) is a total order → reproducible bytes.
+  - name: export_submissions
+    op: parquet_export@1
+    with:
+      input: submissions_out
+      dest: build/stage/submissions.parquet
+      compression: zstd
+      order_by: "cik"
+
+  # ── Guard: only companies in the exported Parquet ───────────────────────────────
+  # The rule is applied in load.sql; this holds the file that is described and published
+  # to it again, before anything is stamped.
+  - name: check_companies_only
+    check: models/check_companies_only.sql
+    depends_on: [build/stage/submissions.parquet, company_words.csv, companies_reviewed.csv]
+    risk: a record of a person, which this table does not host, publishes among the companies
+
+  # ── Record: how many filers the rule kept and dropped, at each clause ───────────
+  - name: measure_filer_counts
+    measure: measures/filer_counts.sql
+    depends_on: [submissions_counts]
+
+  # ── Describe: EMIT the descriptor from the built Parquet ────────────────────────
+  - name: describe
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/submissions.parquet
+      overrides: descriptor.overrides.json
+      nominations: nominations.finetype.json
+      out: build/stage/described.json
+
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # The repository commits no descriptor: the lake's meta.descriptors holds
+  # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
+  # the Run logs and the readable copy into a table's full descriptor. `out` is the table's, which the stamp reads to keep the lake's `created`;
+  # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
+  # `all` is every table's, table name to descriptor, which the check before publish
+  # compares this build against. It reads the public lake with no
+  # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: sec.submissions
+      out: build/published/sec.submissions.datapackage.json
+      all: build/lake_descriptors.json
+
+  # ── Self-describe: write the published Parquet with its descriptor inside ───────
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
+  # the finished descriptor, with `bytes` and `hash` measured off the written file.
+  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
+  # object the lake already serves; anything else, a first publish included, takes the
+  # one `describe` wrote. A republish that changes only the descriptor rewrites the
+  # footer, so it takes a new `created` even though no data page moved.
+  - name: stamp_descriptor
+    op: parquet_export@1
+    with:
+      input: submissions_out
+      dest: build/submissions.parquet
+      compression: zstd
+      order_by: cik
+      descriptor: build/stage/described.json
+      descriptor_out: build/datapackage.json
+      carry_created_from: build/published/sec.submissions.datapackage.json
+
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/submissions.parquet
+      schema: schema.finetype.json
+
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
+  # Holds the built descriptor to the Frictionless reference implementation, to the
+  # licence and licence-notice rules (with datasets/licence-notices.json), and to strict
+  # label agreement against the open lake bundle (with datasets/label-agreement.json).
+  # Data-to-descriptor checks and overrides enforcement already ran in describe, and
+  # ducklake_write@1 refuses a dropped curated constraint under on_descriptor_change: fail.
+  - name: validate_descriptor
+    op: frictionless_validate@1
+    with:
+      descriptor: build/datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+
+  - name: check_inputs_licence
+    sql: models/check_inputs_licence.sql
+    depends_on:
+      - build/datapackage.json
+      - ../../datasets/licence-notices.json
+    produces: [contract_licence_descriptors, contract_licence_notices]
+
+  - name: check_licence_identifier
+    check: ../../contracts/licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: ../../contracts/licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: ../../contracts/licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: ../../contracts/licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
+
+  # ── Row count: hold the table to the last successful run's size ─────────────────
+  # The shared check refuses a run whose count moved more than 10% from the newest
+  # successful run's in measure_history (see contracts/README.md). It reads only
+  # `measures` and `measure_history`, which arc's ordering rule does not see, so it sits
+  # here, before the publish, by hand.
+  - name: measure_published_rows
+    measure: measures/published_rows.sql
+    depends_on: [submissions_out]
+
+  - name: check_row_count_bound
+    check: ../../contracts/row_count/within_bound.sql
+    depends_on: [submissions_out]
+    risk: the table publishes with a row count more than 10% from the last successful run's, from a truncated or doubled source
+
+  # ── Publish: the table into the open lake, one snapshot ─────────────────────────
+  # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
+  # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`
+  # fails instead.
+  - name: publish
+    op: ducklake_write@1
+    with:
+      public_base: https://openlake.meridian.online/
+      catalog: catalog/open.ducklake
+      data_path: lake/
+      runs: runs/
+      local_catalog: build/lake/open.ducklake
+      # on_descriptor_change: fail refuses the publish, writing nothing, when a field's FineType
+      # label moved against the descriptor the lake holds and the field is not nominated;
+      # every other difference is reported.
+      tables:
+        - table: sec.submissions
+          from: build/submissions.parquet
+          descriptor: build/datapackage.json
+          on_descriptor_change: fail
+          readable_copy: sec/submissions.parquet
+      credential:
+        type: r2
+        bucket: meridian-open
+        env:
+          key_id: R2_ACCESS_KEY_ID
+          secret: R2_SECRET_ACCESS_KEY
+          account_id: R2_ACCOUNT_ID
