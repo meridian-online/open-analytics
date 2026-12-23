@@ -1,0 +1,12 @@
+A000    Cholera due to Vibrio cholerae 01, biovar cholerae
+A001    Cholera due to Vibrio cholerae 01, biovar eltor
+A009    Cholera, unspecified
+B20     Human immunodeficiency virus [HIV] disease
+QA00101 SCN2A-related neurodevelopmental disorder
+QA00102 CACNA1A-related neurodevelopmental disorder
+S0000XA Unspecified superficial injury of scalp, initial encounter
+S0000XD Unspecified superficial injury of scalp, subsequent encounter
+S0000XS Unspecified superficial injury of scalp, sequela
+T07XXXA Unspecified multiple injuries, initial encounter
+T07XXXD Unspecified multiple injuries, subsequent encounter
+T07XXXS Unspecified multiple injuries, sequela

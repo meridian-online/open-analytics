@@ -1,0 +1,21 @@
+00001 A00     0 Cholera                                                      Cholera
+00002 A000    1 Cholera due to Vibrio cholerae 01, biovar cholerae           Cholera due to Vibrio cholerae 01, biovar cholerae
+00003 A001    1 Cholera due to Vibrio cholerae 01, biovar eltor              Cholera due to Vibrio cholerae 01, biovar eltor
+00004 A009    1 Cholera, unspecified                                         Cholera, unspecified
+00005 B20     1 Human immunodeficiency virus [HIV] disease                   Human immunodeficiency virus [HIV] disease
+00006 QA0     0 Neurodev disord related to specific genetic patho variants   Neurodevelopmental disorders related to specific genetic pathogenic variants
+00007 QA00    0 Neurodev disord related to patho variants in specific genes  Neurodevelopmental disorders related to pathogenic variants in specific genes
+00008 QA001   0 Neurodev disord rel to patho var in certain specific genes   Neurodevelopmental disorders related to pathogenic variants in certain specific genes
+00009 QA0010  0 Neurodev disord, related to patho var in ion channel genes   Neurodevelopmental disorders, related to pathogenic variants in ion channel genes
+00010 QA00101 1 SCN2A-related neurodevelopmental disorder                    SCN2A-related neurodevelopmental disorder
+00011 QA00102 1 CACNA1A-related neurodevelopmental disorder                  CACNA1A-related neurodevelopmental disorder
+00012 S00     0 Superficial injury of head                                   Superficial injury of head
+00013 S000    0 Superficial injury of scalp                                  Superficial injury of scalp
+00014 S0000   0 Unspecified superficial injury of scalp                      Unspecified superficial injury of scalp
+00015 S0000XA 1 Unspecified superficial injury of scalp, initial encounter   Unspecified superficial injury of scalp, initial encounter
+00016 S0000XD 1 Unspecified superficial injury of scalp, subs encntr         Unspecified superficial injury of scalp, subsequent encounter
+00017 S0000XS 1 Unspecified superficial injury of scalp, sequela             Unspecified superficial injury of scalp, sequela
+00018 T07     0 Unspecified multiple injuries                                Unspecified multiple injuries
+00019 T07XXXA 1 Unspecified multiple injuries, initial encounter             Unspecified multiple injuries, initial encounter
+00020 T07XXXD 1 Unspecified multiple injuries, subsequent encounter          Unspecified multiple injuries, subsequent encounter
+00021 T07XXXS 1 Unspecified multiple injuries, sequela                       Unspecified multiple injuries, sequela

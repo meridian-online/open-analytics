@@ -16,7 +16,8 @@
     "unece": "Datasets issued by the United Nations Economic Commission for Europe.",
     "geoboundaries": "Datasets issued by geoBoundaries, the open database of political administrative boundaries kept by William & Mary's geoLab.",
     "mhclg": "Datasets issued by the Ministry of Housing, Communities and Local Government.",
-    "abs": "Datasets issued by the Australian Bureau of Statistics."
+    "abs": "Datasets issued by the Australian Bureau of Statistics.",
+    "cdc": "Datasets issued by the Centers for Disease Control and Prevention."
   },
   "namespaces": {
     "gleif": {
@@ -105,6 +106,11 @@
       "kind": "held",
       "issuer": "Australian Bureau of Statistics",
       "claimed": false
+    },
+    "cdc": {
+      "kind": "held",
+      "issuer": "Centers for Disease Control and Prevention",
+      "claimed": false
     }
   },
   "reserved": [
@@ -126,6 +132,7 @@
     "geoboundaries",
     "mhclg",
     "abs",
+    "cdc",
     "main",
     "source",
     "crosswalk",
@@ -532,6 +539,16 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/poa_2021_outlines/arcform.yaml"
+    },
+    {
+      "uid": "1fc2f570-7c1e-457b-b143-5dbb2a05fd09",
+      "schema": "cdc",
+      "name": "icd_10_cm",
+      "title": "ICD-10-CM — U.S. Diagnosis Codes",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/icd_10_cm/arcform.yaml"
     }
   ]
 }

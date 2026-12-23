@@ -1,0 +1,110 @@
+{
+  "$comment": "Self-derived finetype drift contract for cdc/icd_10_cm, checked by the in-engine finetype_validate@1 gate (finetype's model-free `finetype_validate` DuckDB table macro). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the shapes descriptor.overrides.json publishes on code, code_display, parent_code, category_code, block and release; the closed `enum` domains on level and text_source; and `minLength`/`maxLength` envelopes on the text. 400 characters is the longest line NCHS's file notes allow. NOT ENFORCED, by design: depth, billable, order_number and chapter (a numeric or boolean `type` on a melted VARCHAR column would reject every value); load.sql types them and refuses a line that does not hold NCHS's layout.",
+  "$id": "finetype://icd_10_cm.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cdc/icd_10_cm",
+  "type": "object",
+  "required": [
+    "code",
+    "code_display",
+    "level",
+    "depth",
+    "description",
+    "description_full",
+    "release",
+    "text_source",
+    "corpus",
+    "billable",
+    "short_description",
+    "order_number",
+    "category_code",
+    "chapter",
+    "chapter_title",
+    "block",
+    "block_title"
+  ],
+  "properties": {
+    "code": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 7,
+      "pattern": "^[A-Z][0-9A-Z][0-9A-Z][0-9A-Z]{0,4}$"
+    },
+    "code_display": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 8,
+      "pattern": "^[A-Z][0-9A-Z][0-9A-Z](\\.[0-9A-Z]{1,4})?$"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "category",
+        "subdivision_1",
+        "subdivision_2",
+        "subdivision_3",
+        "subdivision_4"
+      ]
+    },
+    "parent_code": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 6,
+      "pattern": "^[A-Z][0-9A-Z][0-9A-Z][0-9A-Z]{0,3}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "description_full": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "release": {
+      "type": "string",
+      "minLength": 15,
+      "maxLength": 15,
+      "pattern": "^[0-9]{4}/[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "text_source": {
+      "type": "string",
+      "enum": [
+        "nchs"
+      ]
+    },
+    "corpus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "short_description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "category_code": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "pattern": "^[A-Z][0-9A-Z][0-9A-Z]$"
+    },
+    "chapter_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "block": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 7,
+      "pattern": "^[A-Z][0-9A-Z][0-9A-Z](-[A-Z][0-9A-Z][0-9A-Z])?$"
+    },
+    "block_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    }
+  }
+}

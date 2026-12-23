@@ -1,0 +1,346 @@
+# The `cdc/icd_10_cm` Protocol — the reproducible *definition* of how ICD-10-CM, the
+# diagnosis codes used in the United States, is ingested from the release files of CDC's
+# National Center for Health Statistics (NCHS): one row per category, subdivision and
+# billable code. `arc run` executes this manifest; one Run → one Dataset version. See
+# ./README.md.
+#
+# CONFIG ONLY. Every step is a first-class `sql:` model or a typed `op:` operator (the
+# arcform catalog). The fetches are http_fetch and the unzips archive_extract, the first
+# of which also writes the files' zip-recorded dates to build/nchs_dates.json; the SQL
+# reads NCHS's files into one row per code and adds the search corpus; the COPY is
+# parquet_export; datapackage_describe emits the descriptor; the shared check_code_list_*
+# checks hold the Parquet to the code-list contract; finetype_validate gates it; and
+# stamp_descriptor writes the published Parquet with its descriptor in the footer.
+# Operator code lives in the arcform repo, not here.
+#
+# TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs
+# against the cut-down NCHS files in testdata/, with no network and no publish.
+#
+# ONE WRITER PER FILE. The export and describe work on build/stage/; stamp_descriptor
+# alone writes the published build/icd_10_cm.parquet and build/datapackage.json.
+#
+# THE FISCAL YEAR. NCHS puts each fiscal year's files in a folder of its own and names
+# each file for the year, which runs from 1 October of the year before. load.sql reads
+# `release` from the order file's name and its zip-recorded date, and refuses files of
+# different years. arc does not substitute a param into an operator's `with:`, so a new
+# year changes literals here: the URL in each fetch, the members in each extract and
+# load's depends_on. Update the sources and the year in descriptor.overrides.json at the
+# same time; tests.yaml fails when they disagree. NCHS posts a year's files in June, so
+# publish them on or after 1 October, when the codes take effect.
+#
+# PUBLISH. The last step, `publish` (ducklake_write), writes the table into the shared
+# open lake as one snapshot: the catalog, the data file and the table's readable Parquet
+# copy on R2 (public at https://openlake.meridian.online/). With all three R2 variables
+# set, from .env or the environment, EVERY `arc run` publishes into the live lake;
+# `arc run --publish` only makes a missing credential fail the run instead of publishing
+# into build/lake/. For local work keep .env absent and the variables unset. Keep the
+# credential outside this folder and export it for the publishing command only. Readers
+# need DuckDB 2.0 or later. It reads only what stamp_descriptor wrote, so it runs after it.
+#
+# Produces: build/icd_10_cm.parquet  →  published as cdc/icd_10_cm
+name: icd_10_cm
+engine: duckdb
+# Kept in step with ../soc_2018, which pins the DuckDB that arc links (2.0), the writer of its published Parquet.
+engine_version: ">=2.0"
+db: build/icd_10_cm.db
+# The R2 write credential, if a .env is present (see .env.example); the process environment also counts.
+dotenv: [.env]
+
+defaults:
+  retry:
+    max_attempts: 3
+    backoff_sec: 2.0
+
+steps:
+  # ── Fetch: NCHS's code descriptions and its tabular list, for one fiscal year ───
+  - name: fetch_codes
+    op: http_fetch@1
+    with:
+      url: https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/icd10cm-code-descriptions-2027.zip
+      out: build/nchs_codes.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  - name: fetch_tabular
+    op: http_fetch@1
+    with:
+      url: https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/icd10cm-table-and-index-2027.zip
+      out: build/nchs_tabular.zip
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  # The zip also holds the year's addenda and NCHS's two notes on the file layouts.
+  # `dates` records each member's zip-recorded local date (YYYY-MM-DD) for load.sql.
+  - name: extract_codes
+    op: archive_extract@1
+    with:
+      archive: build/nchs_codes.zip
+      members:
+        - icd10cm-code-descriptions-2027/icd10cm-order-2027.txt
+        - icd10cm-code-descriptions-2027/icd10cm-codes-2027.txt
+      dest: build/nchs/codes
+      dates: build/nchs_dates.json
+
+  # The zip also holds the alphabetic index, the drug and neoplasm tables and PDFs.
+  - name: extract_tabular
+    op: archive_extract@1
+    with:
+      archive: build/nchs_tabular.zip
+      members:
+        - icd10cm-table-and-index-2027/icd10cm-tabular_-2027.xml
+      dest: build/nchs/tabular
+
+  # ── Load: one row per code, its place in the ladder, its text and its release ───
+  # Fails the run on a line it cannot read or a disagreement between the files. See the
+  # model's header.
+  - name: load
+    sql: models/load.sql
+    depends_on:
+      - build/nchs/codes/icd10cm-code-descriptions-2027/icd10cm-order-2027.txt
+      - build/nchs/codes/icd10cm-code-descriptions-2027/icd10cm-codes-2027.txt
+      - build/nchs/tabular/icd10cm-table-and-index-2027/icd10cm-tabular_-2027.xml
+      - build/nchs_dates.json
+    produces: [icd_10_cm]
+
+  # ── Package: materialise the terminal table (adds the search corpus) ────────────
+  - name: package
+    sql: models/package.sql
+    produces: [icd_10_cm_out]
+
+  # ── Export: write the Parquet the later steps read ──────────────────────────────
+  # order_by code (the primary key) is a total order → reproducible bytes.
+  - name: export_icd_10_cm
+    op: parquet_export@1
+    with:
+      input: icd_10_cm_out
+      dest: build/stage/icd_10_cm.parquet
+      compression: zstd
+      order_by: "code"
+
+  # ── Describe: EMIT the descriptor from the built Parquet ────────────────────────
+  - name: describe
+    op: datapackage_describe@1
+    with:
+      parquet: build/stage/icd_10_cm.parquet
+      overrides: descriptor.overrides.json
+      nominations: nominations.finetype.json
+      out: build/stage/described.json
+
+  # ── Lake: the published copy's descriptor, as the open lake holds it ────────────
+  # The repository commits no descriptor: the lake's meta.descriptors holds
+  # the one stored copy, and lake_descriptor completes it from the catalogue's snapshots,
+  # the Run logs and the readable copy into a table's full descriptor. `out` is the table's, which the stamp reads to keep the lake's `created`;
+  # a table the lake does not hold yet is a first publish, and `out` is left unwritten.
+  # `all` is every table's, table name to descriptor, which the check before publish
+  # compares this build against. It reads the public lake with no
+  # credential, so arc runs it on every run, and `arc test` fixtures its files by name.
+  - name: emit_descriptors
+    op: lake_descriptor@1
+    with:
+      catalog: https://openlake.meridian.online/catalog/open.ducklake
+      table: cdc.icd_10_cm
+      out: build/published/cdc.icd_10_cm.datapackage.json
+      all: build/lake_descriptors.json
+
+  # ── Self-describe: write the published Parquet with its descriptor inside ───────
+  # A second export of the same table, with the finished descriptor in the footer
+  # under `datapackage.json`, less each resource's `bytes` and `hash` and the package's
+  # `created`, so unchanged rows give the same file on every run. `descriptor_out` is
+  # the finished descriptor, with `bytes` and `hash` measured off the written file.
+  # `carry_created_from` keeps the `created` the lake's copy states when the file is the
+  # object the lake already serves; anything else, a first publish included, takes the
+  # one `describe` wrote. A republish that changes only the descriptor rewrites the
+  # footer, so it takes a new `created` even though no data page moved.
+  - name: stamp_descriptor
+    op: parquet_export@1
+    with:
+      input: icd_10_cm_out
+      dest: build/icd_10_cm.parquet
+      compression: zstd
+      order_by: code
+      descriptor: build/stage/described.json
+      descriptor_out: build/datapackage.json
+      carry_created_from: build/published/cdc.icd_10_cm.datapackage.json
+
+  # ── Contract: hold the Parquet to the shared code-list contract ────────────────
+  # check_inputs_code_list points the shared checks in ../../contracts/code_list/ at the
+  # published Parquet and declares this list's level ladder; each check fails the run on
+  # any row breaking its rule (see contracts/README.md).
+  - name: check_inputs_code_list
+    sql: models/check_inputs_code_list.sql
+    depends_on: [build/icd_10_cm.parquet]
+    produces: [contract_code_list, contract_code_list_levels]
+
+  - name: check_code_list_core_columns
+    check: ../../contracts/code_list/core_columns.sql
+    depends_on: [contract_code_list]
+    risk: code-list core columns are missing or out of order
+
+  - name: check_code_list_non_empty
+    check: ../../contracts/code_list/non_empty.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes with no rows
+
+  - name: check_code_list_code_unique
+    check: ../../contracts/code_list/code_unique.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes duplicate codes
+
+  - name: check_code_list_required_not_null
+    check: ../../contracts/code_list/required_not_null.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes rows missing code, description or release
+
+  - name: check_code_list_parent_present
+    check: ../../contracts/code_list/parent_present.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a parent_code that is not in the list
+
+  - name: check_code_list_parent_null_below_top
+    check: ../../contracts/code_list/parent_null_below_top.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row below the top level with no parent_code
+
+  - name: check_code_list_depth_step
+    check: ../../contracts/code_list/depth_step.sql
+    depends_on: [contract_code_list]
+    risk: code list publishes a row whose depth is not its parent's depth plus one
+
+  - name: check_code_list_level_set
+    check: ../../contracts/code_list/level_set.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row with an undeclared level
+
+  - name: check_code_list_level_depth
+    check: ../../contracts/code_list/level_depth.sql
+    depends_on: [contract_code_list, contract_code_list_levels]
+    risk: code list publishes a row whose depth disagrees with its level's position
+
+  - name: check_code_list_single_release
+    check: ../../contracts/code_list/single_release.sql
+    depends_on: [contract_code_list]
+    risk: code list mixes rows from more than one release
+
+  # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
+  - name: validate
+    op: finetype_validate@1
+    with:
+      parquet: build/icd_10_cm.parquet
+      schema: schema.finetype.json
+
+  # ── Check: Frictionless conformance, licence rules and label agreement ──────────
+  # Holds the built descriptor to the Frictionless reference implementation, to the
+  # licence and licence-notice rules (with datasets/licence-notices.json), and to strict
+  # label agreement against the open lake bundle (with datasets/label-agreement.json).
+  # Data-to-descriptor checks and overrides enforcement already ran in describe, and
+  # ducklake_write@1 refuses a dropped curated constraint under on_descriptor_change: fail.
+  - name: validate_descriptor
+    op: frictionless_validate@1
+    with:
+      descriptor: build/datapackage.json
+      rejections: ../../datasets/frictionless-rejections.json
+
+  - name: check_inputs_licence
+    sql: models/check_inputs_licence.sql
+    depends_on:
+      - build/datapackage.json
+      - ../../datasets/licence-notices.json
+    produces: [contract_licence_descriptors, contract_licence_notices]
+
+  - name: check_licence_identifier
+    check: ../../contracts/licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a descriptor publishes with no licence identifier or a malformed licenses entry
+
+  - name: check_licence_noncommercial_restriction
+    check: ../../contracts/licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial descriptor publishes without stating its commercial-use restriction in description
+
+  - name: check_licence_notices_table
+    check: ../../contracts/licence/notices_table.sql
+    depends_on: [contract_licence_notices]
+    risk: licence-notices.json is broken or carries a key the notice check does not read
+
+  - name: check_licence_notice
+    check: ../../contracts/licence/notice.sql
+    depends_on: [contract_licence_descriptors, contract_licence_notices]
+    risk: a descriptor publishes under an unknown licence or without the notice its licence asks for
+
+  - name: check_inputs_label_agreement
+    sql: models/check_inputs_label_agreement.sql
+    depends_on:
+      - build/datapackage.json
+      - build/lake_descriptors.json
+      - ../../datasets/registry.json
+      - ../../datasets/label-agreement.json
+    produces: [contract_label_packages, contract_label_agreement, contract_label_involving]
+
+  - name: prepare_label_agreement
+    sql: ../../contracts/label_agreement/prepare.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    produces: [contract_label_differences, contract_label_reasons]
+
+  - name: check_label_agreement_inputs_valid
+    check: ../../contracts/label_agreement/inputs_valid.sql
+    depends_on: [contract_label_packages, contract_label_agreement]
+    risk: a malformed descriptor or label-agreement.json passes silently
+
+  - name: check_label_agreement_open_differences
+    check: ../../contracts/label_agreement/open_differences.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a field disagrees on concept constraints or label with another package without a pinned reason
+
+  - name: check_label_agreement_stale_reasons
+    check: ../../contracts/label_agreement/stale_reasons.sql
+    depends_on: [contract_label_differences, contract_label_reasons, contract_label_involving]
+    risk: a pinned reason in label-agreement.json goes stale or duplicates another without failing
+
+  - name: check_label_agreement_corrections
+    check: ../../contracts/label_agreement/corrections.sql
+    depends_on: [contract_label_packages, contract_label_agreement, contract_label_involving]
+    risk: a pinned correction in label-agreement.json lapses (missing, moved or landed) without failing
+
+  # ── Row count: hold each published table to the last successful run's size ─────
+  # measure_published_rows counts each table the published Parquet is exported from;
+  # the shared check refuses a run whose count moved more than 10% from the newest
+  # successful run's in measure_history (see contracts/README.md). It reads only
+  # `measures` and `measure_history`, which arc's ordering rule does not see, so it sits
+  # here, before the publish, by hand.
+  - name: measure_published_rows
+    measure: measures/published_rows.sql
+    depends_on: [icd_10_cm_out]
+
+  - name: check_row_count_bound
+    check: ../../contracts/row_count/within_bound.sql
+    depends_on: [icd_10_cm_out]
+    risk: a table publishes with a row count more than 10% from the last successful run's, from a truncated or doubled source
+
+  # ── Publish: the table into the open lake, one snapshot ─────────────────────────
+  # Runs on every `arc run`. With R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID
+  # all set, every run publishes live; otherwise into build/lake/, and `arc run --publish`
+  # fails instead.
+  - name: publish
+    op: ducklake_write@1
+    with:
+      public_base: https://openlake.meridian.online/
+      catalog: catalog/open.ducklake
+      data_path: lake/
+      runs: runs/
+      local_catalog: build/lake/open.ducklake
+      # on_descriptor_change: fail refuses the publish, writing nothing, when a field's FineType
+      # label moved against the descriptor the lake holds and the field is not nominated;
+      # every other difference is reported.
+      tables:
+        - table: cdc.icd_10_cm
+          from: build/icd_10_cm.parquet
+          descriptor: build/datapackage.json
+          on_descriptor_change: fail
+          readable_copy: cdc/icd_10_cm.parquet
+      credential:
+        type: r2
+        bucket: meridian-open
+        env:
+          key_id: R2_ACCESS_KEY_ID
+          secret: R2_SECRET_ACCESS_KEY
+          account_id: R2_ACCOUNT_ID
