@@ -1,0 +1,339 @@
+{
+  "$comment": "Self-derived finetype drift contract for welsh_government/wimd, checked by the in-engine finetype_validate@1 gate (finetype's model-free validate DuckDB table macro). finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords, and every number is held as the text DuckDB prints. ENFORCED: the shapes descriptor.overrides.json publishes on lsoa_code and local_authority_code; length envelopes on the two names; every rank a whole number of one to four digits with no leading zero; every decile, quintile, quartile and deprivation group one of its values; and release as the one edition, 2025, so a new edition fails the run for a person to describe. NOT ENFORCED, by design: the upper bound of a rank, 1,917, and the match between a rank and its groupings (models/load.sql refuses both before the Parquet is written); NULLs (invisible to finetype_validate; load.sql refuses a missing value); object-level `required` (documentation only). Derived from build/stage/wimd.parquet: a pass-through on today's 1,917 rows, a fail-closed tripwire for future drift.",
+  "$id": "finetype://wimd.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "welsh_government/wimd",
+  "type": "object",
+  "required": [
+    "lsoa_code",
+    "lsoa_name",
+    "local_authority_code",
+    "local_authority",
+    "wimd_rank",
+    "wimd_decile",
+    "wimd_quintile",
+    "wimd_quartile",
+    "wimd_group",
+    "income_rank",
+    "income_decile",
+    "employment_rank",
+    "employment_decile",
+    "health_rank",
+    "health_decile",
+    "education_rank",
+    "education_decile",
+    "access_to_services_rank",
+    "access_to_services_decile",
+    "housing_rank",
+    "housing_decile",
+    "community_safety_rank",
+    "community_safety_decile",
+    "physical_environment_rank",
+    "physical_environment_decile",
+    "physical_access_rank",
+    "digital_access_rank",
+    "housing_availability_rank",
+    "housing_conditions_rank",
+    "air_quality_rank",
+    "flood_risk_rank",
+    "green_space_rank",
+    "noise_pollution_rank",
+    "release"
+  ],
+  "properties": {
+    "lsoa_code": {
+      "type": "string",
+      "pattern": "^W01[0-9]{6}$",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "lsoa_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "local_authority_code": {
+      "type": "string",
+      "pattern": "^W06[0-9]{6}$",
+      "minLength": 9,
+      "maxLength": 9
+    },
+    "local_authority": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "wimd_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "wimd_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "wimd_quintile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "wimd_quartile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "wimd_group": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "income_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "income_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "employment_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "employment_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "health_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "health_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "education_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "education_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "access_to_services_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "access_to_services_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "housing_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "housing_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "community_safety_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "community_safety_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "physical_environment_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "physical_environment_decile": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ]
+    },
+    "physical_access_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "digital_access_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "housing_availability_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "housing_conditions_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "air_quality_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "flood_risk_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "green_space_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "noise_pollution_rank": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}$",
+      "minLength": 1,
+      "maxLength": 4
+    },
+    "release": {
+      "type": "string",
+      "enum": [
+        "2025"
+      ]
+    }
+  }
+}

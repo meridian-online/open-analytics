@@ -82,9 +82,9 @@ For the currency codes, name SIX as the maintenance agency in place of the ISO 3
 
 Read at the issuer on 2026-12-23. [SEC's privacy and security policy](https://www.sec.gov/about/privacy-information) says information on its site is public and may be copied or distributed without its permission, and asks to be cited as the source, so the licence is `other-pd` and needs no `x-attribution`. The description cites SEC and says it does not endorse the table. SEC's seal and logo are not used, and its name appears only to say where the data comes from. The licence covers the file; leaving people's records out of the table is Meridian's own rule, set out in [`datasets/submissions/README.md`](../datasets/submissions/README.md).
 
-### Postcode reference data (Census, ONS, MHCLG, ABS)
+### Postcode reference data (Census, ONS, MHCLG, ABS, Welsh Government)
 
-Each licence and its notice were read at the issuer on 2026-12-22.
+Each licence and its notice were read at the issuer on 2026-12-22, and the Welsh Government's on 2026-12-23.
 
 - **Census Bureau (`other-pd`)**, for `census/zcta_2020`, `census/acs_zcta` and `census/zcta_2020_outlines`. A US Government work in the public domain, which asks for no notice. The descriptions cite the Census Bureau as the source, as Census asks, and say Census does not endorse the tables.
 - **ONS Postcode Directory (`OGL-UK-3.0`)**, for `ons/postcodes_gb`. ONS specifies three statements, carried verbatim as `x-attribution` and in the description:
@@ -93,6 +93,7 @@ Each licence and its notice were read at the issuer on 2026-12-22.
 
   ONS writes `v.3.0` and the notice check looks for `Open Government Licence v3.0`, so the attribution ends with one more sentence, "Licensed under the Open Government Licence v3.0." The year is the release's. `x-changes` says which rows and columns were left out and what was derived. ONS's grant excludes "Northern Ireland data (postcodes starting with BT)"; [`postcode-reference-data.md`](postcode-reference-data.md) says how the Protocol keeps those rows out. The Gridlink name and logo are not used.
 - **MHCLG (`OGL-UK-3.0`)**, for `mhclg/imd_england`. MHCLG specifies no statement, so the licence's default applies after a line naming the source: "Source: Ministry of Housing, Communities and Local Government, English Indices of Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0."
+- **Welsh Government (`OGL-UK-3.0`)**, for `welsh_government/wimd`. The guidance sheet of its spreadsheet of WIMD 2025 ranks says "All content is available under the Open Government Licence v3.0, except where otherwise stated", nothing on the ranks states otherwise, and the copyright statement StatsWales links to (<https://www.gov.wales/copyright-statement>) gives the same licence for everything but logos. It specifies no attribution statement, so the licence's default applies after a line naming the source: "Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0." The logo is not used.
 - **ABS (`CC-BY-4.0`)**, for `abs/poa_2021`, `abs/seifa_poa_2021` and `abs/poa_2021_outlines`: "Based on Australian Bureau of Statistics data: <product>, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.", with `x-changes`. "Based on" is used because the tables are derived, not copied. The ABS logo and the Commonwealth Coat of Arms are not used, and nothing suggests the ABS endorses the tables.
 - **Statistics Canada: not hosted.** Its forward sortation area table is marked as holding material copied with permission from Canada Post Corporation, and its licence FAQ excludes third-party material and "postal products". [`postcode-reference-data.md`](postcode-reference-data.md) records the finding.
 
