@@ -107,7 +107,7 @@ SEC says information on its site is public and can be copied or distributed with
 
 ## Tests
 
-`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and fifteen invented filers the rule leaves out, the checks before publish over the full table's descriptor, an exported file with a person's row, and five refusals, each a ZIP with one change.
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and fifteen invented filers the rule leaves out, the checks before publish over the full table's descriptor, two exported files, one with a person's row and one with a row that has no name, and five refusals, each a ZIP with one change.
 
 ## Publish
 
