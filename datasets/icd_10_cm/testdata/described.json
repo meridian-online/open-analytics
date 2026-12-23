@@ -1,0 +1,435 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.cdc.gov/nchs/",
+      "roles": [
+        "author"
+      ],
+      "title": "CDC, National Center for Health Statistics"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-12-23T11:04:28Z",
+  "description": "ICD-10-CM, the International Classification of Diseases, 10th Revision, Clinical Modification: the diagnosis codes used in the United States, from the release files of CDC's National Center for Health Statistics (NCHS). One row per code: every code valid on a claim, and every category and subdivision heading above them, with a parent for each row below a category and NCHS's chapter and block on every row. billable says which codes can be used on a claim. Source: CDC, National Center for Health Statistics, ICD-10-CM fiscal year 2027 release (in effect from 1 October 2026). Hosting the list here does not imply endorsement by CDC, the Department of Health and Human Services (HHS) or the US Government. Codes and descriptions are exactly as NCHS publishes them. Meridian added the code with its dot, the hierarchy (level, depth, parent_code, category_code and description_full), the chapter and block beside each code, release, text_source and corpus; these are not official ICD-10-CM. ICD-10-CM is free from CDC at https://www.cdc.gov/nchs/icd/icd-10-cm/files.html.",
+  "homepage": "https://meridian.online/datasets/cdc/icd_10_cm",
+  "keywords": [
+    "classification",
+    "healthcare",
+    "diagnosis",
+    "billing",
+    "reference",
+    "US"
+  ],
+  "licenses": [
+    {
+      "name": "other-pd",
+      "path": "https://www.cdc.gov/other/agencymaterials.html",
+      "title": "Public domain (CDC, National Center for Health Statistics)"
+    }
+  ],
+  "name": "icd_10_cm",
+  "resources": [
+    {
+      "bytes": 3914510,
+      "format": "parquet",
+      "hash": "sha256:fa071faacaf1fdc1121f88eb1f45e46aa2d5489b784c433deb3f21dcda8fced1",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "icd_10_cm",
+      "path": "https://openlake.meridian.online/cdc/icd_10_cm.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 7,
+              "minLength": 3,
+              "pattern": "^[A-Z][0-9A-Z][0-9A-Z][0-9A-Z]{0,4}$"
+            },
+            "description": "The ICD-10-CM code without its dot, as claims carry it and as NCHS's code files print it (A000, S0000XA): three to seven characters. Join other data on this column.",
+            "name": "code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "identity.medical.icd10",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 8,
+              "minLength": 3,
+              "pattern": "^[A-Z][0-9A-Z][0-9A-Z](\\.[0-9A-Z]{1,4})?$"
+            },
+            "description": "The code with a dot after its third character, the form NCHS's tabular list prints (A00.0, S00.00XA). A three-character code has no dot. Added by Meridian from code.",
+            "name": "code_display",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "identity.medical.icd10",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "category",
+                "subdivision_1",
+                "subdivision_2",
+                "subdivision_3",
+                "subdivision_4"
+              ]
+            },
+            "description": "Meridian's column, not part of official ICD-10-CM. The row's position in the ladder: category (three characters), then subdivision_1 to subdivision_4, one step further below the category each time. It is not the code's length: NCHS pads some short codes with X before a seventh character, so T07XXXA is directly under T07 and is a subdivision_1.",
+            "name": "level",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 0.800000011920929,
+              "distinct": 5,
+              "domain": [
+                "category",
+                "subdivision_1",
+                "subdivision_2",
+                "subdivision_3",
+                "subdivision_4"
+              ],
+              "open": true,
+              "rows": 98403
+            },
+            "x-finetype-label": "representation.text.word",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "Meridian's column, not part of official ICD-10-CM. The level as a number: 0 for a category, up to 4.",
+            "name": "depth",
+            "type": "integer",
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 6,
+              "minLength": 3,
+              "pattern": "^[A-Z][0-9A-Z][0-9A-Z][0-9A-Z]{0,3}$"
+            },
+            "description": "Meridian's column, not part of official ICD-10-CM. The code of the row one level up: the longest code in NCHS's file that begins this one (S0000XA is under S0000). NULL on categories.",
+            "name": "parent_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "identity.medical.icd10",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "NCHS's long description of the code or heading, exactly as its order file prints it.",
+            "name": "description",
+            "type": "string",
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "Meridian's column, not part of official ICD-10-CM. NCHS's descriptions of the rows above this one, from the category down, then its own, joined with ' › '.",
+            "name": "description_full",
+            "type": "string",
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 15,
+              "minLength": 15,
+              "pattern": "^[0-9]{4}/[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "The NCHS release the row was built from: the fiscal year, which starts on 1 October of the year before, and the date NCHS's zip records for the order file, joined by '/'. The fiscal year 2027 file is 2027/2026-06-03. Added by Meridian.",
+            "name": "release",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "enum": [
+                "nchs"
+              ]
+            },
+            "description": "Whose text description is: nchs on every row. Added by Meridian.",
+            "name": "text_source",
+            "type": "string",
+            "x-curated-constraints": [
+              "enum"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 1,
+              "domain": [
+                "nchs"
+              ],
+              "open": true,
+              "rows": 98403
+            },
+            "x-finetype-label": "representation.text.word",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "Meridian's column, not part of official ICD-10-CM. Lowercased, accent-stripped description_full: a derived free-text search field, not a source attribute.",
+            "name": "corpus",
+            "type": "string",
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "Whether the code is valid on a HIPAA-covered transaction such as a claim, from the flag in NCHS's order file: true where NCHS prints 1, false where it prints 0, a heading with more specific codes under it.",
+            "falseValues": [
+              "false",
+              "no",
+              "off",
+              "False",
+              "No",
+              "Off",
+              "FALSE",
+              "NO",
+              "OFF",
+              "disabled",
+              "Disabled",
+              "DISABLED",
+              "inactive",
+              "Inactive",
+              "INACTIVE"
+            ],
+            "name": "billable",
+            "trueValues": [
+              "true",
+              "yes",
+              "on",
+              "True",
+              "Yes",
+              "On",
+              "TRUE",
+              "YES",
+              "ON",
+              "enabled",
+              "Enabled",
+              "ENABLED",
+              "active",
+              "Active",
+              "ACTIVE"
+            ],
+            "type": "boolean",
+            "x-finetype-confidence": 0.9153,
+            "x-finetype-enum-domain": {
+              "cohesion": 1.0,
+              "distinct": 2,
+              "domain": [
+                "false",
+                "true"
+              ],
+              "open": true,
+              "rows": 98403
+            },
+            "x-finetype-label": "representation.boolean.terms"
+          },
+          {
+            "constraints": {
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "description": "NCHS's short description, at most 60 characters, exactly as printed, abbreviations included.",
+            "name": "short_description",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength"
+            ],
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "NCHS's order number: the row's place in tabular order, the order of the official document, which is not always alphabetical order. NCHS uses it to read a range of codes. NCHS renumbers with each release, so do not use it as a key.",
+            "name": "order_number",
+            "type": "integer",
+            "x-finetype-confidence": 1.0,
+            "x-finetype-display": {
+              "number": "d"
+            },
+            "x-finetype-label": "representation.identifier.increment",
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 3,
+              "minLength": 3,
+              "pattern": "^[A-Z][0-9A-Z][0-9A-Z]$"
+            },
+            "description": "Meridian's column, not part of official ICD-10-CM. The three-character category the row belongs to, for rolling codes up. On a category it is the row's own code.",
+            "name": "category_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "identity.medical.icd10",
+            "x-finetype-nominated": true
+          },
+          {
+            "description": "The number of the chapter, 1 to 22, that NCHS's tabular list files the row's category in. Placed on each row by Meridian.",
+            "name": "chapter",
+            "type": "integer",
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "NCHS's title of the chapter, exactly as its tabular list prints it, with the range of categories it covers in brackets.",
+            "name": "chapter_title",
+            "type": "string",
+            "x-finetype-enum-domain": {
+              "cohesion": 0.27300000190734863,
+              "distinct": 22,
+              "domain": [
+                "Certain conditions originating in the perinatal period (P00-P96)",
+                "Certain infectious and parasitic diseases (A00-B99)",
+                "Codes for special purposes (U00-U85)",
+                "Congenital malformations, deformations, chromosomal abnormalities, and genetic disorders (Q00-QA1)",
+                "Diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism (D50-D89)",
+                "Diseases of the circulatory system (I00-I99)",
+                "Diseases of the digestive system (K00-K95)",
+                "Diseases of the ear and mastoid process (H60-H95)",
+                "Diseases of the eye and adnexa (H00-H59)",
+                "Diseases of the genitourinary system (N00-N99)",
+                "Diseases of the musculoskeletal system and connective tissue (M00-M99)",
+                "Diseases of the nervous system (G00-G99)",
+                "Diseases of the respiratory system (J00-J99)",
+                "Diseases of the skin and subcutaneous tissue (L00-L99)",
+                "Endocrine, nutritional and metabolic diseases (E00-E89)",
+                "External causes of morbidity (V00-Y99)",
+                "Factors influencing health status and contact with health services (Z00-Z99)",
+                "Injury, poisoning and certain other consequences of external causes (S00-T88)",
+                "Mental, Behavioral and Neurodevelopmental disorders (F01-F99)",
+                "Neoplasms (C00-D49)",
+                "Pregnancy, childbirth and the puerperium (O00-O9A)",
+                "Symptoms, signs and abnormal clinical and laboratory findings, not elsewhere classified (R00-R99)"
+              ],
+              "open": true,
+              "rows": 98403
+            },
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 7,
+              "minLength": 3,
+              "pattern": "^[A-Z][0-9A-Z][0-9A-Z](-[A-Z][0-9A-Z][0-9A-Z])?$"
+            },
+            "description": "The block NCHS's tabular list files the row's category in, by NCHS's own identifier: the range of categories it covers (A00-A09), or the category where the block holds one (B20). Placed on each row by Meridian.",
+            "name": "block",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 65536,
+              "minLength": 1
+            },
+            "description": "NCHS's title of the block, exactly as its tabular list prints it, with its range in brackets.",
+            "name": "block_title",
+            "type": "string",
+            "x-finetype-label": "representation.text.plain_text",
+            "x-finetype-nominated": true
+          }
+        ],
+        "primaryKey": [
+          "code"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "https://www.cdc.gov/nchs/icd/icd-10-cm/files.html",
+      "title": "ICD-10-CM files — CDC, National Center for Health Statistics"
+    },
+    {
+      "path": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/icd10cm-code-descriptions-2027.zip",
+      "title": "ICD-10-CM fiscal year 2027 code descriptions — CDC, National Center for Health Statistics"
+    },
+    {
+      "path": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/icd10cm-table-and-index-2027.zip",
+      "title": "ICD-10-CM fiscal year 2027 tabular list (chapters and blocks) — CDC, National Center for Health Statistics"
+    }
+  ],
+  "title": "ICD-10-CM — U.S. Diagnosis Codes",
+  "x-finetype-version": "0.6.71",
+  "x-meridian-code-list": {
+    "levels": [
+      "category",
+      "subdivision_1",
+      "subdivision_2",
+      "subdivision_3",
+      "subdivision_4"
+    ]
+  },
+  "x-meridian-notes": [
+    "Source: CDC, National Center for Health Statistics, ICD-10-CM fiscal year 2027 release (in effect from 1 October 2026).",
+    "Hosting the list here does not imply endorsement by CDC, the Department of Health and Human Services (HHS) or the US Government. ICD-10-CM is free from CDC at https://www.cdc.gov/nchs/icd/icd-10-cm/files.html.",
+    "Codes and descriptions are exactly as NCHS publishes them. Meridian added the code with its dot, the hierarchy (level, depth, parent_code, category_code and description_full), the chapter and block beside each code, release, text_source and corpus; these are not official ICD-10-CM.",
+    "Filter on billable for the codes valid on a claim. The other rows are headings, which claims cannot carry: A00 is a heading, and A000 a code under it. code has no dot, as claims carry it, and code_display has it (A00.0)."
+  ]
+}
