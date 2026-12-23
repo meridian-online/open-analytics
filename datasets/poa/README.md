@@ -22,10 +22,10 @@ Both are keyed on `poa_code`, four digits as text, and hold the same 2,641 codes
 1. **fetch**: ABS's `POA_2021_AUST.xlsx` (17.7 MB) and `Postal Area, Indexes, SEIFA 2021.xlsx` (1.3 MB). ABS answers 403 to a request with no `User-Agent`, so each fetch sends one, and now and then 502, which the retry covers.
 2. **load** (`models/load.sql`): read both workbooks with DuckDB's excel extension, every cell as text so a code keeps its leading zero, and stage one row per Mesh Block, one per Postal Area and index, and one per area ABS left out of an index (see "What fails the run").
 3. **poa**, **seifa** (`models/`): build each table. `poa` groups the Mesh Blocks by Postal Area; `seifa` sets the four index tables side by side and adds the unscored areas.
-4. **check the tables against each other** (`checks/`): the two hold the same codes; for a Postal Area in one state, SEIFA's state is the one its Mesh Blocks give; and SEIFA's cross-border flag agrees with the Mesh Blocks.
-5. **export**: write each table's zstd Parquet to `build/stage/`, ordered by `poa_code`.
-6. **describe**: emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
-7. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+4. **export**: write each table's zstd Parquet to `build/stage/`, ordered by `poa_code`.
+5. **describe**: emit each descriptor from its Parquet, typed by finetype with the table's nominations and overrides applied.
+6. **stamp**: write each published `build/<table>.parquet` with its finished descriptor in the footer, and `build/<table>.datapackage.json` beside it.
+7. **check the tables against each other** (`checks/`), on the published files: the two hold the same codes; for a Postal Area in one state, SEIFA's state is the one its Mesh Blocks give; and SEIFA's cross-border flag agrees with the Mesh Blocks.
 8. **validate**: gate each published Parquet against its `<table>.schema.finetype.json`.
 9. **check before publishing**: `emit_descriptors` and `emit_seifa_poa_2021` read each table's published descriptor from the open lake to `build/published/`, each `validate_descriptor_*` step (`frictionless_validate@1`) validates its built descriptor through the Frictionless reference implementation, and the shared `check:` steps under `contracts/licence/` enforce the licence rules. `check_inputs_label_agreement`, `prepare_label_agreement` and the four `check_label_agreement_*` steps under `contracts/label_agreement/` hold each built descriptor, as a package named by its table, to strict label agreement against the lake's descriptors and `datasets/label-agreement.json`. `measure_published_rows` and `check_row_count_bound` hold each table's row count to within 10% of the last successful run's.
 10. **publish** (`ducklake_write`): write the two tables into the open lake as one snapshot, each upserted on its key, with each descriptor in the lake's `meta` schema and a readable Parquet copy per table at `abs/<table>.parquet`.
@@ -78,7 +78,7 @@ The descriptor of `seifa_poa_2021` declares the join to `poa_2021` under `x-join
 
 `poa` refuses a Postal Area whose area sums to nothing. `seifa` refuses index tables that disagree about an area's population, state or flags, an area Table 6 marks as unscored that an index table scores, and an area missing from an index table that Table 6 does not mark.
 
-Three `check:` steps then hold the tables to each other and fail the run on any row: `check_seifa_codes_match_poa`, `check_seifa_state_matches_poa` and `check_seifa_border_matches_poa`. The second is what proves the reading of the Mesh Block code's first digit: for every Postal Area in one state that SEIFA scores, ABS's own state column agrees.
+Three `check:` steps then hold the two published files to each other, so `arc lake check` can run them again on the tables the lake serves, and fail the run on any row: `check_seifa_codes_match_poa`, `check_seifa_state_matches_poa` and `check_seifa_border_matches_poa`. The second is what proves the reading of the Mesh Block code's first digit: for every Postal Area in one state that SEIFA scores, ABS's own state column agrees.
 
 The data ranges are open at the bottom, so a row ABS adds is read, not dropped.
 
@@ -116,17 +116,17 @@ All 34 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 | 3 | `load` | `sql: models/load.sql` |
 | 4 | `poa` | `sql: models/poa.sql` |
 | 5 | `seifa` | `sql: models/seifa.sql` |
-| 6 | `check_seifa_codes_match_poa` | `check: checks/seifa_codes_match_poa.sql` |
-| 7 | `check_seifa_state_matches_poa` | `check: checks/seifa_state_matches_poa.sql` |
-| 8 | `check_seifa_border_matches_poa` | `check: checks/seifa_border_matches_poa.sql` |
-| 9 | `export_poa_2021` | `op: parquet_export@1` |
-| 10 | `export_seifa_poa_2021` | `op: parquet_export@1` |
-| 11 | `describe_poa_2021` | `op: datapackage_describe@1` |
-| 12 | `describe_seifa_poa_2021` | `op: datapackage_describe@1` |
-| 13 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 14 | `emit_seifa_poa_2021` | `op: lake_descriptor@1` |
-| 15 | `stamp_poa_2021` | `op: parquet_export@1` |
-| 16 | `stamp_seifa_poa_2021` | `op: parquet_export@1` |
+| 6 | `export_poa_2021` | `op: parquet_export@1` |
+| 7 | `export_seifa_poa_2021` | `op: parquet_export@1` |
+| 8 | `describe_poa_2021` | `op: datapackage_describe@1` |
+| 9 | `describe_seifa_poa_2021` | `op: datapackage_describe@1` |
+| 10 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 11 | `emit_seifa_poa_2021` | `op: lake_descriptor@1` |
+| 12 | `stamp_poa_2021` | `op: parquet_export@1` |
+| 13 | `stamp_seifa_poa_2021` | `op: parquet_export@1` |
+| 14 | `check_seifa_codes_match_poa` | `check: checks/seifa_codes_match_poa.sql` |
+| 15 | `check_seifa_state_matches_poa` | `check: checks/seifa_state_matches_poa.sql` |
+| 16 | `check_seifa_border_matches_poa` | `check: checks/seifa_border_matches_poa.sql` |
 | 17 | `validate_poa_2021` | `op: finetype_validate@1` |
 | 18 | `validate_seifa_poa_2021` | `op: finetype_validate@1` |
 | 19 | `validate_descriptor_poa_2021` | `op: frictionless_validate@1` |

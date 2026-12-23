@@ -14,7 +14,7 @@ The U.S. Census Bureau's own concordance from the 2017 North American Industry C
 
 `arc run` (arcform) executes `arcform.yaml`. One **Run** → one Dataset version. The step DAG:
 
-1. **fetch** — Census's 2017 to 2022 NAICS concordance, and its 2022 NAICS descriptions workbook, the file `census/naics_2022` is built from.
+1. **fetch** — Census's 2017 to 2022 NAICS concordance, its 2022 NAICS descriptions workbook, the file `census/naics_2022` is built from, and the published `census/naics_2022` itself, from the open lake, for the join (see *The NAICS join*).
 2. **load_naics** (`run_protocol@1` of `../naics/code_list`) and **read_naics** (`models/naics.sql`) — build the NAICS code list with `census/naics_2022`'s own model, by running the small Protocol that holds it, and read the table it hands back, so the crosswalk is checked against the codes of that list in the same Run (see *The code list*).
 3. **load** (`models/load.sql`) — check the concordance's title and header, refuse a value beyond its four columns, read every pairing and refuse a malformed one.
 4. **crosswalk** (`models/crosswalk.sql`) — build the crosswalk in the edition crosswalk contract's columns.
@@ -22,56 +22,59 @@ The U.S. Census Bureau's own concordance from the 2017 North American Industry C
 6. **describe** — emit the descriptor from the Parquet, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied.
 7. **stamp_descriptor** — write the published `build/naics_2017_to_2022.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
 8. **check_inputs_code_list**, **check_inputs_crosswalk**, **check_crosswalk_*** — hold the published crosswalk to the shared edition crosswalk contract (`../../contracts/crosswalk/*.sql`, see `docs/code-lists.md`): every 2022 code a national industry of the code list, every 2017 code six digits, every pair present once, one release.
-9. **validate** — gate the published Parquet against `schema.finetype.json`.
-10. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
-11. **publish** — write `census.naics_2017_to_2022` into the open lake, with its descriptor in the lake's `meta` schema and the readable copy at `census/naics_2017_to_2022.parquet` (see *Publish*).
+9. **measure_naics_join** / **check_naics_join** — measure the declared join against the fetched `census/naics_2022`, and fail the Run on a 2022 code that is not a national industry there.
+10. **validate** — gate the published Parquet against `schema.finetype.json`.
+11. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
+12. **publish** — write `census.naics_2017_to_2022` into the open lake, with its descriptor in the lake's `meta` schema and the readable copy at `census/naics_2017_to_2022.parquet` (see *Publish*).
 
 Produces `build/naics_2017_to_2022.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 38 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 40 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
 | 1 | `fetch_concordance` | `op: http_fetch@1` |
 | 2 | `fetch_naics` | `op: http_fetch@1` |
-| 3 | `load_naics` | `op: run_protocol@1` |
-| 4 | `read_naics` | `sql: models/naics.sql` |
-| 5 | `load` | `sql: models/load.sql` |
-| 6 | `crosswalk` | `sql: models/crosswalk.sql` |
-| 7 | `export_naics_2017_to_2022` | `op: parquet_export@1` |
-| 8 | `describe` | `op: datapackage_describe@1` |
-| 9 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 10 | `stamp_descriptor` | `op: parquet_export@1` |
-| 11 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
-| 12 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
-| 13 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
-| 14 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
-| 15 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
-| 16 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
-| 17 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
-| 18 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
-| 19 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
-| 20 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
-| 21 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
-| 22 | `measure_naics_join` | `measure: measures/naics_join.sql` |
-| 23 | `validate` | `op: finetype_validate@1` |
-| 24 | `validate_descriptor` | `op: frictionless_validate@1` |
-| 25 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
-| 26 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
-| 27 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
-| 28 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
-| 29 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 30 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 31 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
-| 32 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 33 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 34 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 35 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 36 | `measure_published_rows` | `measure: measures/published_rows.sql` |
-| 37 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
-| 38 | `publish` | `op: ducklake_write@1` |
+| 3 | `fetch_naics_2022` | `op: http_fetch@1` |
+| 4 | `load_naics` | `op: run_protocol@1` |
+| 5 | `read_naics` | `sql: models/naics.sql` |
+| 6 | `load` | `sql: models/load.sql` |
+| 7 | `crosswalk` | `sql: models/crosswalk.sql` |
+| 8 | `export_naics_2017_to_2022` | `op: parquet_export@1` |
+| 9 | `describe` | `op: datapackage_describe@1` |
+| 10 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 11 | `stamp_descriptor` | `op: parquet_export@1` |
+| 12 | `check_inputs_code_list` | `sql: models/check_inputs_code_list.sql` |
+| 13 | `check_inputs_crosswalk` | `sql: models/check_inputs_crosswalk.sql` |
+| 14 | `check_crosswalk_core_columns` | `check: ../../contracts/crosswalk/core_columns.sql` |
+| 15 | `check_crosswalk_non_empty` | `check: ../../contracts/crosswalk/non_empty.sql` |
+| 16 | `check_crosswalk_shape_config` | `check: ../../contracts/crosswalk/shape_config.sql` |
+| 17 | `check_crosswalk_pair_unique` | `check: ../../contracts/crosswalk/pair_unique.sql` |
+| 18 | `check_crosswalk_required_not_null` | `check: ../../contracts/crosswalk/required_not_null.sql` |
+| 19 | `check_crosswalk_to_code_in_list` | `check: ../../contracts/crosswalk/to_code_in_list.sql` |
+| 20 | `check_crosswalk_to_code_level` | `check: ../../contracts/crosswalk/to_code_level.sql` |
+| 21 | `check_crosswalk_from_code_shape` | `check: ../../contracts/crosswalk/from_code_shape.sql` |
+| 22 | `check_crosswalk_single_release` | `check: ../../contracts/crosswalk/single_release.sql` |
+| 23 | `measure_naics_join` | `measure: measures/naics_join.sql` |
+| 24 | `check_naics_join` | `check: checks/naics_join.sql` |
+| 25 | `validate` | `op: finetype_validate@1` |
+| 26 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 27 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 28 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 29 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 30 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 31 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 32 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 33 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 34 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 35 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 36 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 37 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 38 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 39 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 40 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 
@@ -90,7 +93,7 @@ Texts are kept as Census prints them. Three end in spaces (334614's 2017 title a
 
 ## The NAICS join
 
-`to_code` is declared as a join to `census/naics_2022`'s `code` in the descriptor's `x-joins`, not as a `schema.foreignKeys` entry, so the table's page can draw the edge. It is complete: every 2022 code is a national industry of the code list the Run builds from Census's descriptions workbook, which is the file `census/naics_2022` is built from. `measure_naics_join` (`measures/naics_join.sql`) records the pairings and the matched pairings on the Run, and `check_crosswalk_to_code_in_list` fails the Run if any `to_code` is missing from the list. The joins check in the lake workflow (`.github/workflows/lake.yml`) also runs `../edgar_gleif/scripts/crosswalk_join.py` against the published objects weekly and on demand. No coverage figure is typed into the descriptor.
+`to_code` is declared as a join to `census/naics_2022`'s `code` in the descriptor's `x-joins`, not as a `schema.foreignKeys` entry, so the table's page can draw the edge. It is complete: every 2022 code is a national industry of `census/naics_2022`. The Run fetches that table's published copy from the open lake: `measure_naics_join` (`measures/naics_join.sql`) records the pairings and the matched pairings on the Run, and `check_naics_join` (`checks/naics_join.sql`) fails the Run if any `to_code` is not a national industry there. So a new edition of the list is published before a crosswalk that needs its codes. Both steps read only published files, so `arc lake check` can run them again on the tables the lake serves. The joins check in the lake workflow (`.github/workflows/lake.yml`) also runs `../edgar_gleif/scripts/crosswalk_join.py` against the published objects weekly and on demand. No coverage figure is typed into the descriptor.
 
 ## What `load` refuses
 
@@ -102,11 +105,11 @@ The run fails on any of these, each with an `error()` naming what it found:
 - a pairing with no 2017 or 2022 code, or no 2017 or 2022 title;
 - a code that is not six digits.
 
-The contract check then fails the run on a 2022 code that is not a national industry of the code list built in the Run, and on a repeated pair.
+The contract check then fails the run on a 2022 code that is not a national industry of the code list built in the Run, and on a repeated pair, and `check_naics_join` on one the published `census/naics_2022` does not hold as a national industry.
 
 ## The code list
 
-The contract holds every 2022 code to the code list built in the same Run. `census/naics_2022` is built by a Protocol of its own, `../naics`, so this Protocol fetches the same Census descriptions workbook and builds the list with that Protocol's model, as the NAICS index does. The model sits in a Protocol of its own inside `../naics`, `code_list`, which takes the workbook as its `naics_desc` input and hands back `build/naics.parquet`; `load_naics` runs it with `run_protocol@1`, in a workspace of its own, so no step reads a file from the NAICS folder. The crosswalk is then checked without reading the lake, against exactly the codes `census/naics_2022` publishes from the same file.
+The contract holds every 2022 code to the code list built in the same Run. `census/naics_2022` is built by a Protocol of its own, `../naics`, so this Protocol fetches the same Census descriptions workbook and builds the list with that Protocol's model, as the NAICS index does. The model sits in a Protocol of its own inside `../naics`, `code_list`, which takes the workbook as its `naics_desc` input and hands back `build/naics.parquet`; `load_naics` runs it with `run_protocol@1`, in a workspace of its own, so no step reads a file from the NAICS folder. The contract is then checked without reading the lake, against exactly the codes `census/naics_2022` publishes from the same file. The declared join is checked apart from it, against the published table (see *The NAICS join*).
 
 The 2017 edition is not hosted. Its codes are checked by their shape, six digits, as SOC's 2010 codes are, and its titles are the ones Census prints in the concordance. A 2017 code list would let the run check each 2017 code against the edition, and is a dataset of its own to add when an analyst needs one.
 
@@ -116,7 +119,7 @@ Census's concordance names no release. Its title names the two editions and no d
 
 ## Tests
 
-`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against the cut-down Census workbooks in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixtures in place of the fetches and the publish left out. One case builds the fixture and holds the table to inline checks (the pairings, the split's pieces, the editions and release, each 2022 code a national industry, trimmed text, the typo kept); ten breaks rewrite the concordance fixture with SQL and show `load` refuses it with its own message; and two show the contract check refuses a 2022 code the code list lacks and a repeated pair. CI runs them in the `protocol-tests` job.
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder against the cut-down Census workbooks in `testdata/` (see `testdata/README.md`): each test runs the real steps in a copy of the Protocol, with the fixtures in place of the fetches and the publish left out. One case builds the fixture and holds the table to inline checks (the pairings, the split's pieces, the editions and release, each 2022 code a national industry, trimmed text, the typo kept); ten breaks rewrite the concordance fixture with SQL and show `load` refuses it with its own message; two show the contract check refuses a 2022 code the code list lacks and a repeated pair; and two show `check_naics_join` refuses a 2022 code the published NAICS table lacks or holds at another level. CI runs them in the `protocol-tests` job.
 
 ## Publish
 

@@ -87,22 +87,6 @@ steps:
     sql: models/seifa.sql
     produces: [seifa_poa_2021_out]
 
-  # ── Check: the two tables against each other ────────────────────────────────────
-  - name: check_seifa_codes_match_poa
-    check: checks/seifa_codes_match_poa.sql
-    depends_on: [poa_2021_out, seifa_poa_2021_out]
-    risk: the two tables publish with different Postal Areas, from workbooks of different editions or one cut short
-
-  - name: check_seifa_state_matches_poa
-    check: checks/seifa_state_matches_poa.sql
-    depends_on: [poa_2021_out, seifa_poa_2021_out]
-    risk: a Postal Area publishes with a state read wrongly from its Mesh Blocks' codes, against the state ABS prints in SEIFA
-
-  - name: check_seifa_border_matches_poa
-    check: checks/seifa_border_matches_poa.sql
-    depends_on: [poa_2021_out, seifa_poa_2021_out]
-    risk: the two tables disagree on which Postal Areas cross a state or territory boundary
-
   # ── Export: write the Parquet the later steps read ──────────────────────────────
   # Each order_by is the table's primary key, a total order → reproducible bytes.
   - name: export_poa_2021
@@ -191,6 +175,24 @@ steps:
       descriptor: build/stage/seifa_poa_2021.described.json
       descriptor_out: build/seifa_poa_2021.datapackage.json
       carry_created_from: build/published/abs.seifa_poa_2021.datapackage.json
+
+  # ── Check: the two tables against each other ────────────────────────────────────
+  # On the published files, so `arc lake check` runs them again on the tables the lake
+  # serves. The first is the join that seifa_poa_2021's descriptor declares.
+  - name: check_seifa_codes_match_poa
+    check: checks/seifa_codes_match_poa.sql
+    depends_on: [build/poa_2021.parquet, build/seifa_poa_2021.parquet]
+    risk: the two tables publish with different Postal Areas, from workbooks of different editions or one cut short
+
+  - name: check_seifa_state_matches_poa
+    check: checks/seifa_state_matches_poa.sql
+    depends_on: [build/poa_2021.parquet, build/seifa_poa_2021.parquet]
+    risk: a Postal Area publishes with a state read wrongly from its Mesh Blocks' codes, against the state ABS prints in SEIFA
+
+  - name: check_seifa_border_matches_poa
+    check: checks/seifa_border_matches_poa.sql
+    depends_on: [build/poa_2021.parquet, build/seifa_poa_2021.parquet]
+    risk: the two tables disagree on which Postal Areas cross a state or territory boundary
 
   # ── Validate: GATE each published Parquet against its finetype contract ─────────
   - name: validate_poa_2021
