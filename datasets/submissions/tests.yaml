@@ -1,0 +1,124 @@
+# The sec/submissions Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# submissions.zip holds eight real companies' records, cut to the fields the table reads,
+# and fifteen invented filers, for each way a filer is left out (testdata/README.md).
+# Each refusal has a zip with one change. No fixture holds a real person's record.
+# Every test gives emit_descriptors' two files fixtures, so none reads the network. The
+# tests over the fixture's rows use a lake that holds no other table; the one that uses
+# described.json, the descriptor a full build wrote, is held to the whole lake bundle.
+
+- name: the fixture builds the table
+  risk: a person's record publishes among the companies, or a company publishes under the wrong code or with a field SEC writes unusably
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions.zip
+  checks:
+    # The eight companies and nothing else. Two are kept only by companies_reviewed.csv:
+    # Hugoton Royalty Trust (862022) has no company word, and Volkswagen (839772) has one
+    # only as its first word, which does not count.
+    - >-
+      SELECT cik FROM submissions_out EXCEPT
+      SELECT * FROM (VALUES (10), (15357), (320193), (839772), (862022), (1406868), (1542261), (1652044))
+    - SELECT * FROM (SELECT count(*) AS n FROM submissions_out) WHERE n <> 8
+    # Each filer left out is counted once, at the first clause it fails.
+    - >-
+      SELECT * FROM submissions_counts
+      WHERE (filers, dropped_no_sic, dropped_not_an_issuer, dropped_edgar_test, dropped_name_not_a_company, kept)
+            IS DISTINCT FROM (23, 2, 3, 2, 8, 8)
+    # No name or CIK of a filer left out stays in the build's database.
+    - >-
+      SELECT table_name FROM duckdb_tables()
+      WHERE NOT temporary AND table_name IN ('filers', 'judged', 'members')
+    # Every ticker, in SEC's order, and each exchange once.
+    - >-
+      SELECT * FROM submissions_out
+      WHERE cik = 1652044 AND (tickers NOT LIKE 'GOOGL,GOOG%' OR exchanges <> 'Nasdaq' OR sic <> '7370')
+    # SEC's <br> between categories is a semicolon.
+    - >-
+      SELECT * FROM submissions_out
+      WHERE cik = 15357 AND filer_category IS DISTINCT FROM 'Non-accelerated filer; Smaller reporting company'
+    # A run of spaces in a name is one space.
+    - SELECT * FROM submissions_out WHERE cik = 839772 AND company_name <> 'VOLKSWAGEN A G /FI'
+    # A state code SEC holds in lower case is in capitals.
+    - SELECT * FROM submissions_out WHERE cik = 1406868 AND state_of_incorporation IS DISTINCT FROM 'NY'
+    # 1131 is not a day of the year, and a blank is NULL.
+    - SELECT * FROM submissions_out WHERE cik = 1542261 AND fiscal_year_end IS NOT NULL
+    - SELECT * FROM submissions_out WHERE '' IN (sic_description, tickers, exchanges, filer_category, state_of_incorporation, state_of_incorporation_description, fiscal_year_end)
+    # The release is the date on the ZIP's files.
+    - SELECT release FROM submissions_out WHERE release <> '2026-12-23'
+
+- name: the full table's descriptor passes every check before publish
+  risk: the table disagrees with another published table under one label, or lacks its licence, and the publish step is the first to say so
+  fixtures:
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions.zip
+  checks:
+    - SELECT package FROM contract_label_involving WHERE package <> 'submissions'
+
+- name: a row that is not a company is refused in the exported file
+  risk: a change to the load lets a person's record through, and it is described, stamped and published
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions.zip
+    build/stage/submissions.parquet: testdata/staged_with_person.parquet
+  expect:
+    fails_with: "check 'check_companies_only' failed"
+
+- name: a row with no name is refused in the exported file
+  risk: a filer publishes with nothing to show it is a company
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions.zip
+    build/stage/submissions.parquet: testdata/staged_with_no_name.parquet
+  expect:
+    fails_with: "check 'check_companies_only' failed"
+
+- name: a CIK that is not a number is refused
+  risk: a filer publishes under a key that joins nothing
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions_bad_cik.zip
+  expect:
+    fails_with: "SEC filer whose CIK is not a number"
+
+- name: a CIK that disagrees with its file is refused
+  risk: a company publishes under another filer's CIK
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions_wrong_cik.zip
+  expect:
+    fails_with: "SEC filer whose CIK is not the one its file is named for"
+
+- name: a malformed SIC code is refused
+  risk: a code that lost its leading zero publishes and names another industry or none
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions_bad_sic.zip
+  expect:
+    fails_with: "SIC code is not four digits"
+
+- name: a listed company with no name is refused
+  risk: a renamed field in SEC's file empties the names
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions_no_name.zip
+  expect:
+    fails_with: "SEC filer with a ticker and no name"
+
+- name: a ZIP that lists no filers is refused
+  risk: an empty download publishes an empty table
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions_no_filers.zip
+  expect:
+    fails_with: "no filers"
