@@ -43,46 +43,51 @@ The build of SEC's file of 2026-12-23:
 
 `arc run` (arcform) executes `arcform.yaml`. One **Run** → one Dataset version. The step DAG:
 
-1. **fetch and extract** - SEC's nightly `submissions.zip`, once per build, with a User-Agent that names Meridian, as SEC asks. It is about 1.6 GB and unpacks to about a million small files, 6 GB of JSON, so a build needs 10 GB free and is quickest on a disk nothing else is using.
+1. **fetch and extract** - the lake's copies of the two tables this one joins to (see Joins), and SEC's nightly `submissions.zip`, once per build, with a User-Agent that names Meridian, as SEC asks. It is about 1.6 GB and unpacks to about a million small files, 6 GB of JSON, so a build needs 10 GB free and is quickest on a disk nothing else is using.
 2. **load** (`models/load.sql`) - read the filers, apply the rule above, and build one row per company.
 3. **export** and **check** - write the zstd Parquet to `build/stage/`, ordered by `cik`, and hold it to the company-only rule; record the counts kept and dropped.
 4. **describe**, **emit_descriptors** and **stamp_descriptor** - emit the descriptor, typed by finetype with `nominations.finetype.json` and `descriptor.overrides.json` applied; read the open lake's descriptors; then write the published `build/submissions.parquet` with the finished descriptor in its footer, and `build/datapackage.json` beside it.
-5. **checks before publishing** - the published Parquet against `schema.finetype.json`, the descriptor against the Frictionless reference implementation, the licence and label-agreement rules under `contracts/`, and the row count against the last successful run's.
+5. **checks before publishing** - the two joins, measured and checked on the published Parquet; the published Parquet against `schema.finetype.json`, the descriptor against the Frictionless reference implementation, the licence and label-agreement rules under `contracts/`, and the row count against the last successful run's.
 6. **publish** - write `sec.submissions` into the open lake, with its readable copy at `sec/submissions.parquet`.
 
 Produces `build/submissions.parquet`.
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 25 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 30 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
 | 1 | `fetch_submissions` | `op: http_fetch@1` |
 | 2 | `extract_submissions` | `op: archive_extract@1` |
-| 3 | `load` | `sql: models/load.sql` |
-| 4 | `export_submissions` | `op: parquet_export@1` |
-| 5 | `check_companies_only` | `check: models/check_companies_only.sql` |
-| 6 | `measure_filer_counts` | `measure: measures/filer_counts.sql` |
-| 7 | `describe` | `op: datapackage_describe@1` |
-| 8 | `emit_descriptors` | `op: lake_descriptor@1` |
-| 9 | `stamp_descriptor` | `op: parquet_export@1` |
-| 10 | `validate` | `op: finetype_validate@1` |
-| 11 | `validate_descriptor` | `op: frictionless_validate@1` |
-| 12 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
-| 13 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
-| 14 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
-| 15 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
-| 16 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
-| 17 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
-| 18 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
-| 19 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
-| 20 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
-| 21 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
-| 22 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
-| 23 | `measure_published_rows` | `measure: measures/published_rows.sql` |
-| 24 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
-| 25 | `publish` | `op: ducklake_write@1` |
+| 3 | `fetch_edgar` | `op: http_fetch@1` |
+| 4 | `fetch_edgar_gleif` | `op: http_fetch@1` |
+| 5 | `load` | `sql: models/load.sql` |
+| 6 | `export_submissions` | `op: parquet_export@1` |
+| 7 | `check_companies_only` | `check: models/check_companies_only.sql` |
+| 8 | `measure_filer_counts` | `measure: measures/filer_counts.sql` |
+| 9 | `describe` | `op: datapackage_describe@1` |
+| 10 | `emit_descriptors` | `op: lake_descriptor@1` |
+| 11 | `stamp_descriptor` | `op: parquet_export@1` |
+| 12 | `measure_joins` | `measure: measures/joins.sql` |
+| 13 | `check_join_edgar` | `check: checks/join_edgar.sql` |
+| 14 | `check_join_edgar_gleif` | `check: checks/join_edgar_gleif.sql` |
+| 15 | `validate` | `op: finetype_validate@1` |
+| 16 | `validate_descriptor` | `op: frictionless_validate@1` |
+| 17 | `check_inputs_licence` | `sql: models/check_inputs_licence.sql` |
+| 18 | `check_licence_identifier` | `check: ../../contracts/licence/identifier.sql` |
+| 19 | `check_licence_noncommercial_restriction` | `check: ../../contracts/licence/noncommercial_restriction.sql` |
+| 20 | `check_licence_notices_table` | `check: ../../contracts/licence/notices_table.sql` |
+| 21 | `check_licence_notice` | `check: ../../contracts/licence/notice.sql` |
+| 22 | `check_inputs_label_agreement` | `sql: models/check_inputs_label_agreement.sql` |
+| 23 | `prepare_label_agreement` | `sql: ../../contracts/label_agreement/prepare.sql` |
+| 24 | `check_label_agreement_inputs_valid` | `check: ../../contracts/label_agreement/inputs_valid.sql` |
+| 25 | `check_label_agreement_open_differences` | `check: ../../contracts/label_agreement/open_differences.sql` |
+| 26 | `check_label_agreement_stale_reasons` | `check: ../../contracts/label_agreement/stale_reasons.sql` |
+| 27 | `check_label_agreement_corrections` | `check: ../../contracts/label_agreement/corrections.sql` |
+| 28 | `measure_published_rows` | `measure: measures/published_rows.sql` |
+| 29 | `check_row_count_bound` | `check: ../../contracts/row_count/within_bound.sql` |
+| 30 | `publish` | `op: ducklake_write@1` |
 
 <!-- /protocol-steps -->
 
@@ -97,9 +102,9 @@ All 25 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 
 ## Joins
 
-`cik` joins [`sec/company_tickers_exchange`](../edgar) as an integer, and [`library/edgar_lei`](../edgar_gleif) as text against `key`, where `key_type` is `cik`. Neither join is complete. Measured on 2026-12-23, 6,832 of the 7,944 companies with a ticker there have a row here (the other 1,112 have no SIC code), and 24,088 of the companies here have a row in `library/edgar_lei`.
+`cik` joins [`sec/company_tickers_exchange`](../edgar) as an integer, and [`library/edgar_lei`](../edgar_gleif) as text against `key`, where `key_type` is `cik`. Neither join is complete. Measured on 2026-12-23, 6,832 of the 7,944 companies with a ticker there have a row here (the other 1,112 have no SIC code), and 24,088 of the companies here have a row in `library/edgar_lei`. Every run fetches the lake's copy of both tables, records how many companies have a row in each (`measure_joins`), and fails if a join matches nothing (`check_join_edgar`, `check_join_edgar_gleif`). `arc lake check` runs the same steps on the published tables (see [`docs/publishing.md`](../../docs/publishing.md)).
 
-**What fails the run.** A ZIP that lists no filers; a CIK that is missing, not a number, repeated or not the one its file is named for; a SIC code that is not four digits; a filer with a ticker and no name; a row in the exported file with no SIC code or with a name that does not read as a company's; an exchange or entity type SEC has not used before.
+**What fails the run.** A ZIP that lists no filers; a CIK that is missing, not a number, repeated or not the one its file is named for; a SIC code that is not four digits; a filer with a ticker and no name; a row in the exported file with no SIC code or with a name that does not read as a company's; an exchange or entity type SEC has not used before; a declared join that no company matches.
 
 ## Licence
 
@@ -107,7 +112,7 @@ SEC says information on its site is public and can be copied or distributed with
 
 ## Tests
 
-`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and fifteen invented filers the rule leaves out, the checks before publish over the full table's descriptor, two exported files, one with a person's row and one with a row that has no name, and five refusals, each a ZIP with one change.
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and fifteen invented filers the rule leaves out, the checks before publish over the full table's descriptor, two exported files, one with a person's row and one with a row that has no name, five refusals, each a ZIP with one change, and two joined tables that no company matches.
 
 ## Publish
 

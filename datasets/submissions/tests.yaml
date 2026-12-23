@@ -13,6 +13,8 @@
     build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
   checks:
     # The eight companies and nothing else. Two are kept only by companies_reviewed.csv:
     # Hugoton Royalty Trust (862022) has no company word, and Volkswagen (839772) has one
@@ -47,6 +49,13 @@
     - SELECT * FROM submissions_out WHERE '' IN (sic_description, tickers, exchanges, filer_category, state_of_incorporation, state_of_incorporation_description, fiscal_year_end)
     # The release is the date on the ZIP's files.
     - SELECT release FROM submissions_out WHERE release <> '2026-12-23'
+    # Each declared join's coverage is recorded: Apple and Alphabet have tickers in the
+    # fixture, Alphabet four of them, and Apple, Alphabet and Volkswagen have a CIK row in the crosswalk.
+    - >-
+      SELECT * FROM (VALUES
+        ('measure_joins.submissions_rows', 8), ('measure_joins.edgar_matched', 2),
+        ('measure_joins.edgar_gleif_matched', 3)) AS e(name, value)
+      WHERE NOT EXISTS (SELECT 1 FROM measures m WHERE m.name = e.name AND m.value = e.value)
 
 - name: the full table's descriptor passes every check before publish
   risk: the table disagrees with another published table under one label, or lacks its licence, and the publish step is the first to say so
@@ -55,6 +64,8 @@
     build/lake_descriptors.json: testdata/lake_descriptors.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
   checks:
     - SELECT package FROM contract_label_involving WHERE package <> 'submissions'
 
@@ -64,6 +75,8 @@
     build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
     build/stage/submissions.parquet: testdata/staged_with_person.parquet
   expect:
     fails_with: "check 'check_companies_only' failed"
@@ -74,6 +87,8 @@
     build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
     build/stage/submissions.parquet: testdata/staged_with_no_name.parquet
   expect:
     fails_with: "check 'check_companies_only' failed"
@@ -84,6 +99,8 @@
     build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions_bad_cik.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
   expect:
     fails_with: "SEC filer whose CIK is not a number"
 
@@ -93,6 +110,8 @@
     build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions_wrong_cik.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
   expect:
     fails_with: "SEC filer whose CIK is not the one its file is named for"
 
@@ -102,6 +121,8 @@
     build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions_bad_sic.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
   expect:
     fails_with: "SIC code is not four digits"
 
@@ -111,6 +132,8 @@
     build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions_no_name.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
   expect:
     fails_with: "SEC filer with a ticker and no name"
 
@@ -120,5 +143,29 @@
     build/lake_descriptors.json: testdata/lake_descriptors_none.json
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions_no_filers.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
   expect:
     fails_with: "no filers"
+
+- name: a ticker table with none of the companies is refused
+  risk: check_join_edgar passes when no company's CIK is in SEC's company-ticker table
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions.zip
+    fetch_edgar: testdata/edgar_disjoint.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif.parquet
+  expect:
+    fails_with: "check 'check_join_edgar' failed"
+
+- name: a crosswalk with the companies' numbers under another key type is refused
+  risk: check_join_edgar_gleif passes when no company's CIK is in the crosswalk, or matches a key that is not a CIK
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
+    fetch_submissions: testdata/submissions.zip
+    fetch_edgar: testdata/edgar.parquet
+    fetch_edgar_gleif: testdata/edgar_gleif_disjoint.parquet
+  expect:
+    fails_with: "check 'check_join_edgar_gleif' failed"

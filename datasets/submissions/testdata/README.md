@@ -10,7 +10,11 @@ ZIPs in the shape of SEC's `submissions.zip`, each file dated 2026-12-23. **No f
 - `submissions_no_filers.zip`: only the overflow file and `placeholder.txt`.
 - `staged_with_person.parquet`: Apple's row and an invented person's (`BANK SAMPLE Q`, whose only company word is in the surname's place), for the check on the exported file.
 - `staged_with_no_name.parquet`: Apple's row and one with no name, for the same check.
+- `edgar.parquet`: the rows for Apple and Alphabet in the lake's copy of `sec/company_tickers_exchange` on 2026-12-24, for the join to it.
+- `edgar_disjoint.parquet`: Microsoft's row from the same copy, a company `submissions.zip` does not hold.
+- `edgar_gleif.parquet`: the rows for Apple, Alphabet and Volkswagen in the lake's copy of `library/edgar_lei` on 2026-12-24, and one fund series, for the join to it.
+- `edgar_gleif_disjoint.parquet`: the same three companies' rows moved to the fund series' key type, and Microsoft's under `cik`.
 - `published/sec.submissions.datapackage.json`: stands in for the lake's copy of the descriptor, which the stamp step carries `created` from. The lake does not hold the table yet, so it holds the resource's name alone; the first publish replaces it with the lake's.
 - `lake_descriptors.json`: stands in for the bundle of every table the lake holds, which the label check before publish compares this build against. It is the same bundle as `../../ourairports/testdata/lake_descriptors.json`.
 - `lake_descriptors_none.json`: a lake holding no other table, for the tests that let `describe` run on the fixture's few rows.
-- `described.json`: `describe`'s output from the full build of 2026-12-23, for the test that holds the full table's descriptor to every check before publish.
+- `described.json`: `describe`'s output from the full build of 2026-12-23, with the `x-joins` text of the current overrides, for the test that holds the full table's descriptor to every check before publish.
