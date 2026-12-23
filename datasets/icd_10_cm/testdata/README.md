@@ -2,7 +2,7 @@
 
 Cut from NCHS's fiscal year 2027 files, under NCHS's member names. Source: CDC, National Center for Health Statistics. The code lines are NCHS's in every field but the order number, which is renumbered from 1 so that a gap is a fault and not a mark of the cut.
 
-- `codes.zip`: 21 rows of `icd10cm-order-2027.txt`, and the 13 of them that are billable from `icd10cm-codes-2027.txt`. They are cholera (`A00`), a billable category (`B20`), a category with a letter second (`QA0`) down to seven characters, a scalp injury whose codes carry one X before the seventh character (`S00`) and one with three (`T07`). Both files are dated 2026-06-03, as NCHS's zip dates them.
+- `codes.zip`: 21 rows of `icd10cm-order-2027.txt`, and the 12 of them that are billable from `icd10cm-codes-2027.txt`. They are cholera (`A00`), a billable category (`B20`), a category with a letter second (`QA0`) down to seven characters, a scalp injury whose codes carry one X before the seventh character (`S00`) and one with three (`T07`). Both files are dated 2026-06-03, as NCHS's zip dates them.
 - `tabular.zip`: the parts of `icd10cm-tabular_-2027.xml` that place those five categories: three chapters, their blocks, one nested code and one heading that groups blocks and holds no category (`T07-T88`).
 - `icd10cm-order-2027.txt`, `icd10cm-codes-2027.txt` and `nchs_dates_null.json`: the first zip's two files, and the dates file with no date in it, for the test that refuses one.
 - `published/cdc.icd_10_cm.datapackage.json`: stands in for the lake's copy of the descriptor, which the stamp carries `created` from. The table has not been published, so it is a placeholder naming the resource and nothing more.
