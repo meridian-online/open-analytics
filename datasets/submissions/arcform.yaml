@@ -17,6 +17,10 @@
 # the SIC code and the name again; and measure_filer_counts records the counts kept and
 # dropped. See the README.
 #
+# THE JOINS. The descriptor declares joins to sec/company_tickers_exchange and
+# library/edgar_lei, so the Run also fetches the open lake's copy of each and checks that
+# the published file joins to it.
+#
 # ONE WRITER PER FILE. The export and describe work on build/stage/; stamp_descriptor
 # alone writes the published build/submissions.parquet and build/datapackage.json.
 #
@@ -67,6 +71,19 @@ steps:
       pattern: '^CIK[0-9]{10}\.json$'
       dest: build/sec/filers
       dates: build/sec/members.json
+
+  # ── Fetch: the lake's copies of the two tables the descriptor declares joins to ─
+  - name: fetch_edgar
+    op: http_fetch@1
+    with:
+      url: https://openlake.meridian.online/sec/company_tickers_exchange.parquet
+      out: build/edgar.parquet
+
+  - name: fetch_edgar_gleif
+    op: http_fetch@1
+    with:
+      url: https://openlake.meridian.online/library/edgar_lei.parquet
+      out: build/edgar_gleif.parquet
 
   # ── Load: keep the companies, and build one row for each ────────────────────────
   # The rule is in the model's header.
@@ -142,6 +159,23 @@ steps:
       descriptor: build/stage/described.json
       descriptor_out: build/datapackage.json
       carry_created_from: build/published/sec.submissions.datapackage.json
+
+  # ── Measure & Check: the two declared joins, on the published file ──────────────
+  # Records how many companies have a row in each table, and refuses a build whose join
+  # matches nothing. `arc lake check` runs these again on the tables the lake serves.
+  - name: measure_joins
+    measure: measures/joins.sql
+    depends_on: [build/submissions.parquet, build/edgar.parquet, build/edgar_gleif.parquet]
+
+  - name: check_join_edgar
+    check: checks/join_edgar.sql
+    depends_on: [build/submissions.parquet, build/edgar.parquet]
+    risk: no company's CIK matches SEC's company-ticker table
+
+  - name: check_join_edgar_gleif
+    check: checks/join_edgar_gleif.sql
+    depends_on: [build/submissions.parquet, build/edgar_gleif.parquet]
+    risk: no company's CIK matches a CIK in the crosswalk to Legal Entity Identifiers
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate

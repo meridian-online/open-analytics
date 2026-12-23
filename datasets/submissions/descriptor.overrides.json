@@ -60,7 +60,7 @@
     "cik"
   ],
   "x-joins": {
-    "$comment": "How to join this table to the two others here that carry a CIK. These are not `schema.foreignKeys`: each table is built from a source of its own on a day of its own, so neither holds every CIK of the other.",
+    "$comment": "How to join this table to the two others here that carry a CIK. These are not `schema.foreignKeys`: each table is built from a source of its own on a day of its own, so neither holds every CIK of the other. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record) and guarded by `check_join_edgar` and `check_join_edgar_gleif`.",
     "joins": [
       {
         "name": "edgar",
@@ -96,7 +96,8 @@
         "cardinality": "Partial: many companies have no LEI, and that table also covers funds and other filers left out here. Its `tier` says how sure each match is.",
         "evidence": "`key` is the Central Index Key as SEC writes it without leading zeros, so an integer CIK written as text equals it exactly."
       }
-    ]
+    ],
+    "verifiedBy": "Protocol steps `measure_joins`, `check_join_edgar` and `check_join_edgar_gleif` measure and check each join against the build's published Parquet and the fetched copy of the other table on every Run."
   },
   "fields": {
     "cik": {
