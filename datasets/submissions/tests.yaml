@@ -14,8 +14,9 @@
     build/published/sec.submissions.datapackage.json: testdata/published/sec.submissions.datapackage.json
     fetch_submissions: testdata/submissions.zip
   checks:
-    # The eight companies and nothing else: a company with a ticker, two with a company
-    # word and no ticker, and one kept only by companies_reviewed.csv among them.
+    # The eight companies and nothing else. Two are kept only by companies_reviewed.csv:
+    # Hugoton Royalty Trust (862022) has no company word, and Volkswagen (839772) has one
+    # only as its first word, which does not count.
     - >-
       SELECT cik FROM submissions_out EXCEPT
       SELECT * FROM (VALUES (10), (15357), (320193), (839772), (862022), (1406868), (1542261), (1652044))

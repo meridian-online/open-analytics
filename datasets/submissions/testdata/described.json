@@ -17,7 +17,7 @@
       "title": "Meridian"
     }
   ],
-  "created": "2026-12-23T11:30:11Z",
+  "created": "2026-12-23T11:52:45Z",
   "description": "The companies that file with the U.S. Securities and Exchange Commission (SEC): one row per company, with its Central Index Key (CIK), name, four-digit Standard Industrial Classification (SIC) code and that code's description, tickers and exchanges, SEC's entity type and filer category, state or country of incorporation, fiscal year end and the date of its latest filing. Look up a company's SIC code by name, ticker or CIK, or list the companies under a code. It holds companies only. SEC's file also carries the people who file ownership reports and does not mark them, so Meridian keeps a filer only when it has a SIC code, acts as an issuer of securities and has a name that reads as a company's; some companies are left out by that rule, and it is not a register of every company SEC has a record of. Most of the companies no longer file: last_filing_date shows which do. Street addresses and phone numbers are left out. SEC rebuilds its file every night and Meridian refreshes this dataset fortnightly, so it can be up to two weeks behind; release gives the date of the file it was built from. Source: U.S. Securities and Exchange Commission, EDGAR submissions data. SEC does not endorse this dataset or Meridian, and does not guarantee the data's accuracy.",
   "homepage": "https://meridian.online/datasets/sec/submissions",
   "keywords": [
@@ -37,9 +37,9 @@
   "name": "submissions",
   "resources": [
     {
-      "bytes": 1973233,
+      "bytes": 1973068,
       "format": "parquet",
-      "hash": "sha256:7cfda03e610b0550625b55161b2c9b2d664840b38b5c343b05b888a377c7dfd7",
+      "hash": "sha256:78d0ceabdf1e83d947ffce6f42a9fefcc5fc5b7b5bdb50343689fc4145646e14",
       "mediatype": "application/vnd.apache.parquet",
       "name": "submissions",
       "path": "https://openlake.meridian.online/sec/submissions.parquet",
@@ -159,7 +159,7 @@
                 "other"
               ],
               "open": true,
-              "rows": 64126
+              "rows": 64125
             },
             "x-finetype-label": "representation.text.word",
             "x-finetype-nominated": true

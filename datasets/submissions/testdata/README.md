@@ -8,7 +8,7 @@ ZIPs in the shape of SEC's `submissions.zip`, each file dated 2026-12-23. **No f
 - `submissions_bad_sic.zip`: Apple's SIC code has three digits.
 - `submissions_no_name.zip`: Apple has a ticker and no name.
 - `submissions_no_filers.zip`: only the overflow file and `placeholder.txt`.
-- `staged_with_person.parquet`: Apple's row and an invented person's, for the check on the exported file.
+- `staged_with_person.parquet`: Apple's row and an invented person's (`BANK SAMPLE Q`, whose only company word is in the surname's place), for the check on the exported file.
 - `published/sec.submissions.datapackage.json`: stands in for the lake's copy of the descriptor, which the stamp step carries `created` from. The lake does not hold the table yet, so it holds the resource's name alone; the first publish replaces it with the lake's.
 - `lake_descriptors.json`: stands in for the bundle of every table the lake holds, which the label check before publish compares this build against. It is the same bundle as `../../ourairports/testdata/lake_descriptors.json`.
 - `lake_descriptors_none.json`: a lake holding no other table, for the tests that let `describe` run on the fixture's few rows.
