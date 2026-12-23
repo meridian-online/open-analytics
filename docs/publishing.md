@@ -343,6 +343,10 @@ All six descriptors record `x-finetype-version` 0.6.71, the version of the `fine
 
 An `arc` built from source links the DuckDB library it is given, and that library must be able to load extensions: `emit_descriptors` loads `ducklake`. DuckDB's own release library can.
 
+## Companies that file with the SEC
+
+`datasets/submissions` (`sec/submissions`, see [its README](../datasets/submissions/README.md)) published for the first time on 2026-12-24, after its pull request and the one that added its join checks had merged. `arc run --force` with no credential fetched SEC's file of 2026-12-23 and built 64,121 rows from its 998,452 filers on DuckDB 2.0.1, with finetype's 0.6.69 extension. The names the build left out, and the short names whose only company word is `MINING`, were read on the publisher's machine; nothing was added to `companies_reviewed.csv`. Then `arc run --publish` with the credential exported in a subshell committed snapshot 49 to the live lake (run `20261223-234053-1b04bf80`, `sec.submissions +64121 ~0 -0`). The readable copy served at `sec/submissions.parquet` is 1,981,106 bytes (`sha256:2b170a9e68da5ee703849e05bfa309a2c3dd776084f604f52f704c4631acc941`), and it and the catalogue matched origin at the edge under `scripts/check_edge.py`. The descriptor records `x-finetype-version` 0.6.72, the `finetype` binary that labelled the table. The build used an `arc` at revision `44be252`, which syncs an extracted archive to disk once, not after every file: with it, the unzip no longer takes hours on a Mac.
+
 ## What is left
 
 - **Every open Protocol has moved.** edgar_gleif was the last, on 2026-11-17 (see its section above). Each publishes by `arc run` alone, on DuckDB 2.0, and the engine check holds its footers to that pin.
