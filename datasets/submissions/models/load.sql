@@ -16,10 +16,10 @@
 --   3. It is not one of the filers SEC and filing agents made to test EDGAR.
 --   4. Its name does not read as a person's. SEC writes a person as LAST FIRST M, but not
 --      always with a middle initial, so the test is the other way round: a name is kept
---      only if it holds a company word (company_words.csv), or the filer has a ticker, or a
---      person has read the name and listed it in companies_reviewed.csv. Any other name is
---      left out, and so is a filer with none. CO is a company word except as the first
---      word, where SEC writes a surname.
+--      only if a word after the first is a company word (company_words.csv), or the filer
+--      has a ticker, or the name has been read and listed in companies_reviewed.csv. The
+--      first word does not count because SEC writes a surname there, and BANK, BRANDS and
+--      HOLDING are surnames. Any other name is left out, and so is a filer with none.
 --
 -- No row, name or CIK of a dropped filer is kept in a table: the source is read into
 -- temporary tables. The names clause 4 dropped are written to build/names_to_review.csv,
@@ -112,8 +112,8 @@ CREATE OR REPLACE TEMP TABLE judged AS
 WITH named AS (
   SELECT
     *,
-    string_split(regexp_replace(trim(regexp_replace(strip_accents(upper(company_name)), '[^A-Z0-9]+', ' ', 'g')),
-                                '^CO ', ''), ' ') AS name_words
+    string_split(trim(regexp_replace(strip_accents(upper(company_name)), '[^A-Z0-9]+', ' ', 'g')), ' ')[2:]
+      AS later_words
   FROM filers
 ),
 words AS (
@@ -132,12 +132,12 @@ SELECT
          AND len(list_filter(n.forms, lambda f: NOT list_contains(i.not_issuer, f))) = 0
       THEN 'not_an_issuer'
     WHEN regexp_matches(n.company_name,
-           '(?i)swat\s*c?n?test|smoketest|^gtest\d|\btest(ing)? (co|llc)( |$)|^form id test$|^test case\d|^change applicant name$')
+           '(?i)swat\s*c?n?test|smoketest|^gtest\d|\btest(ing)? (co|llc)( |$)|^form id test$|^test case\d|^change applicant name$|^company name one\b')
       THEN 'edgar_test'
     WHEN n.company_name IS NULL
       THEN 'name_not_a_company'
     WHEN len(n.tickers) = 0
-         AND NOT list_has_any(n.name_words, w.company_words)
+         AND NOT list_has_any(n.later_words, w.company_words)
          AND v.cik IS NULL
       THEN 'name_not_a_company'
     ELSE 'kept'

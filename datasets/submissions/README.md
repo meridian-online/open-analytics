@@ -17,7 +17,7 @@ SEC gives a CIK to everyone who files, including the people who report trades in
 1. **It has a SIC code** other than `0000`.
 2. **It acts as an issuer of securities:** it has a ticker, or SEC's issuer-transactions flag, or its recent filings hold a form outside a list of those a person can file or that do not show an issuer (ownership reports, tender offers and proxy contests by others, and the like). The list is `not_issuer_forms` in the model.
 3. **It is not a test filer**, of the kind SEC and filing agents make to try EDGAR.
-4. **Its name reads as a company's.** SEC writes a person's name as `LAST FIRST M`, but some have no middle initial or a full middle name, and a few people have a SIC code and an issuer's form. So a name is kept only when one of its words is in `company_words.csv` (`INC`, `BANK`, `HOLDINGS`), or the filer has a ticker, or the filer is in `companies_reviewed.csv`, a list of organisations whose names have been read one by one. `company_words.csv` was read word by word on 2026-12-23 to take out words that are also given names or surnames, such as `ASPEN` and `SOLANA`; do not add one. `CO` does not count as a first word, where SEC writes a surname.
+4. **Its name reads as a company's.** SEC writes a person's name as `LAST FIRST M`, but some have no middle initial or a full middle name, and a few people have a SIC code and an issuer's form. So a name is kept only when a word after the first is in `company_words.csv` (`INC`, `BANK`, `HOLDINGS`), or the filer has a ticker, or the filer is in `companies_reviewed.csv`, a list of organisations whose names have been read one by one. The first word does not count because SEC writes a surname there, and `BANK` and `BRANDS` are surnames. `company_words.csv` was read word by word on 2026-12-23 to take out words that are also given names, such as `ASPEN` and `SOLANA`; do not add one.
 
 Anything else is left out, so the rule errs towards losing a company over keeping a person. `check_companies_only` holds the exported file to the SIC and name clauses again before it is described. The file has neither the forms nor the issuer flag, so the issuer clause is tested by the load and the tests alone.
 
@@ -28,9 +28,9 @@ The build of SEC's file of 2026-12-23:
 | In SEC's file | 998,452 |
 | Left out: no SIC code, or `0000` | 930,445 |
 | Left out: does not act as an issuer | 3,825 |
-| Left out: test filer | 22 |
+| Left out: test filer | 23 |
 | Left out: name does not read as a company's | 34 |
-| **Kept** | **64,126** |
+| **Kept** | **64,125** |
 | Kept, with a ticker | 6,919 |
 
 `measure_filer_counts` records these for every run.
@@ -107,7 +107,7 @@ SEC says information on its site is public and can be copied or distributed with
 
 ## Tests
 
-`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and thirteen invented filers the rule leaves out, the checks before publish over the full table's descriptor, an exported file with a person's row, and five refusals, each a ZIP with one change.
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and fourteen invented filers the rule leaves out, the checks before publish over the full table's descriptor, an exported file with a person's row, and five refusals, each a ZIP with one change.
 
 ## Publish
 
