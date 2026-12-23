@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "resources": {
+    "submissions": {
+      "company_name": {
+        "label": "representation.text.entity_name",
+        "why": "The company's name in EDGAR, labelled as sec/company_tickers_exchange labels its company_name."
+      },
+      "sic": {
+        "label": "representation.identifier.numeric_code",
+        "why": "A four-digit code of SEC's industry classification. finetype has no label for SIC, and the digits alone read as several others, a year among them."
+      },
+      "sic_description": {
+        "label": "representation.text.plain_text",
+        "why": "SEC's text for the SIC code."
+      },
+      "tickers": {
+        "label": "representation.text.plain_text",
+        "why": "A comma-separated list of tickers, which the ticker label's pattern for a single symbol would refuse."
+      },
+      "exchanges": {
+        "label": "representation.text.plain_text",
+        "why": "A comma-separated list of exchanges."
+      },
+      "entity_type": {
+        "label": "representation.text.word",
+        "why": "One of SEC's three words for a filer's type."
+      },
+      "filer_category": {
+        "label": "representation.text.plain_text",
+        "why": "SEC's phrases for a filer's size and status, several to a value."
+      },
+      "state_of_incorporation": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "SEC's own two-character code, which covers countries and provinces as well as US states, so neither the state label nor the country one is true of it."
+      },
+      "state_of_incorporation_description": {
+        "label": "representation.text.plain_text",
+        "why": "SEC's text for the code."
+      },
+      "fiscal_year_end": {
+        "label": "representation.identifier.numeric_code",
+        "why": "A month and day as four digits, MMDD. It is not a date, having no year, and reads as a year or a number when inferred."
+      },
+      "last_filing_date": {
+        "label": "datetime.date.iso",
+        "why": "A date column."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The date of SEC's file, stored as text and labelled as every table's release is here."
+      },
+      "corpus": {
+        "label": "representation.text.plain_text",
+        "why": "A derived search field, free text by construction."
+      }
+    }
+  }
+}

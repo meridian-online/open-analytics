@@ -1,0 +1,230 @@
+# The cdc/icd_10_cm Protocol's tests, run by `arc test` from this folder (see README.md).
+#
+# codes.zip and tabular.zip hold 21 rows of NCHS's files and the parts of its tabular
+# list that place them, under NCHS's member names, so the extract steps run for real; each
+# refusal has a zip with one change (testdata/README.md).
+# Every test gives emit_descriptors' two files fixtures, so none reads the network. The
+# tests over the fixture's rows use a lake that holds no other table; the one that uses
+# described.json, the descriptor a full build wrote, is held to the whole lake bundle.
+#
+# The shared code-list checks in ../../contracts/code_list/ run on every test that gets
+# past load; each rule's own refusal is proven in contracts/tests.yaml.
+
+- name: the fixture builds the code list
+  risk: a code publishes under the wrong parent, chapter or block, with text NCHS did not write, or marked billable when it is a heading
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes.zip
+    fetch_tabular: testdata/tabular.zip
+  checks:
+    # Every row of the order file, in its place in the ladder. A seventh character after
+    # NCHS's X padding sits under the longest code in the file (T07XXXA under T07).
+    - >-
+      SELECT code, code_display, level, depth, parent_code, category_code, billable, chapter, block
+      FROM icd_10_cm_out
+      EXCEPT
+      SELECT * FROM (VALUES
+        ('A00', 'A00', 'category', 0, NULL, 'A00', false, 1, 'A00-A09'),
+        ('A000', 'A00.0', 'subdivision_1', 1, 'A00', 'A00', true, 1, 'A00-A09'),
+        ('A001', 'A00.1', 'subdivision_1', 1, 'A00', 'A00', true, 1, 'A00-A09'),
+        ('A009', 'A00.9', 'subdivision_1', 1, 'A00', 'A00', true, 1, 'A00-A09'),
+        ('B20', 'B20', 'category', 0, NULL, 'B20', true, 1, 'B20'),
+        ('QA0', 'QA0', 'category', 0, NULL, 'QA0', false, 17, 'QA0-QA1'),
+        ('QA00', 'QA0.0', 'subdivision_1', 1, 'QA0', 'QA0', false, 17, 'QA0-QA1'),
+        ('QA001', 'QA0.01', 'subdivision_2', 2, 'QA00', 'QA0', false, 17, 'QA0-QA1'),
+        ('QA0010', 'QA0.010', 'subdivision_3', 3, 'QA001', 'QA0', false, 17, 'QA0-QA1'),
+        ('QA00101', 'QA0.0101', 'subdivision_4', 4, 'QA0010', 'QA0', true, 17, 'QA0-QA1'),
+        ('QA00102', 'QA0.0102', 'subdivision_4', 4, 'QA0010', 'QA0', true, 17, 'QA0-QA1'),
+        ('S00', 'S00', 'category', 0, NULL, 'S00', false, 19, 'S00-S09'),
+        ('S000', 'S00.0', 'subdivision_1', 1, 'S00', 'S00', false, 19, 'S00-S09'),
+        ('S0000', 'S00.00', 'subdivision_2', 2, 'S000', 'S00', false, 19, 'S00-S09'),
+        ('S0000XA', 'S00.00XA', 'subdivision_3', 3, 'S0000', 'S00', true, 19, 'S00-S09'),
+        ('S0000XD', 'S00.00XD', 'subdivision_3', 3, 'S0000', 'S00', true, 19, 'S00-S09'),
+        ('S0000XS', 'S00.00XS', 'subdivision_3', 3, 'S0000', 'S00', true, 19, 'S00-S09'),
+        ('T07', 'T07', 'category', 0, NULL, 'T07', false, 19, 'T07'),
+        ('T07XXXA', 'T07.XXXA', 'subdivision_1', 1, 'T07', 'T07', true, 19, 'T07'),
+        ('T07XXXD', 'T07.XXXD', 'subdivision_1', 1, 'T07', 'T07', true, 19, 'T07'),
+        ('T07XXXS', 'T07.XXXS', 'subdivision_1', 1, 'T07', 'T07', true, 19, 'T07'))
+    # None lost.
+    - SELECT * FROM (SELECT count(*) AS n FROM icd_10_cm_out) WHERE n <> 21
+    # NCHS's text as printed, its titles, and the description in context.
+    - >-
+      SELECT 1 WHERE NOT EXISTS (
+        SELECT 1 FROM icd_10_cm_out
+        WHERE code = 'S0000XD'
+          AND description = 'Unspecified superficial injury of scalp, subsequent encounter'
+          AND short_description = 'Unspecified superficial injury of scalp, subs encntr'
+          AND description_full = 'Superficial injury of head › Superficial injury of scalp › Unspecified superficial injury of scalp › Unspecified superficial injury of scalp, subsequent encounter'
+          AND corpus = lower(description_full)
+          AND chapter_title = 'Injury, poisoning and certain other consequences of external causes (S00-T88)'
+          AND block_title = 'Injuries to the head (S00-S09)'
+          AND order_number = 16)
+    # The fiscal year, and the date the zip records for the order file.
+    - SELECT code FROM icd_10_cm_out WHERE release IS DISTINCT FROM '2027/2026-06-03' OR text_source IS DISTINCT FROM 'nchs'
+    # Every fiscal year in the manifest is one year, and the overrides name it: both
+    # fetched files are sources, and the credit names the release.
+    - >-
+      WITH mf AS (SELECT content FROM read_text('../icd_10_cm/arcform.yaml')),
+           years AS (
+             SELECT unnest(list_concat(
+               regexp_extract_all(content, 'ICD10CM/([0-9]{4})/', 1),
+               regexp_extract_all(content, 'icd10cm-[a-z_-]+-([0-9]{4})', 1))) AS y
+             FROM mf),
+           year AS (SELECT count(DISTINCT y) AS n, any_value(y) AS y FROM years),
+           urls AS (SELECT unnest(regexp_extract_all(content, 'url:\s*(https://ftp\.cdc\.gov/\S+)', 1)) AS url FROM mf),
+           ov AS (SELECT content FROM read_text('../icd_10_cm/descriptor.overrides.json'))
+      SELECT 'the manifest names more than one year' AS err FROM year WHERE n <> 1
+      UNION ALL
+      SELECT 'expected two NCHS fetches' FROM (SELECT count(*) AS n FROM urls) WHERE n <> 2
+      UNION ALL
+      SELECT 'not a source: ' || url FROM urls, ov WHERE NOT contains(ov.content, '"path": "' || url || '"')
+      UNION ALL
+      SELECT 'the credit names another release' FROM year, ov
+      WHERE NOT contains(json_extract_string(ov.content, '$.description'),
+        'ICD-10-CM fiscal year ' || y || ' release (in effect from 1 October ' || (y::INTEGER - 1) || ')')
+    # What CDC's reuse terms ask of a copy is in the description every reader gets.
+    - >-
+      WITH d AS (SELECT json_extract_string(content, '$.description') AS t
+                 FROM read_text('../icd_10_cm/descriptor.overrides.json'))
+      SELECT need FROM d, (VALUES
+        ('Source: CDC, National Center for Health Statistics'),
+        ('does not imply endorsement by CDC, the Department of Health and Human Services (HHS) or the US Government'),
+        ('exactly as NCHS publishes them'),
+        ('are not official ICD-10-CM'),
+        ('free from CDC at https://www.cdc.gov/nchs/icd/icd-10-cm/files.html')) AS n(need)
+      WHERE t IS NULL OR NOT contains(t, need)
+
+- name: the full table's descriptor passes every check before publish
+  risk: the table disagrees with another published table under one label, and the publish step is the first to say so
+  fixtures:
+    describe: testdata/described.json
+    build/lake_descriptors.json: testdata/lake_descriptors.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes.zip
+    fetch_tabular: testdata/tabular.zip
+  checks:
+    - SELECT package FROM contract_label_involving WHERE package <> 'icd_10_cm'
+
+- name: a line that does not hold the layout is refused
+  risk: NCHS moves a field and codes or text load from the wrong columns
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes_bad_line.zip
+    fetch_tabular: testdata/tabular.zip
+  expect:
+    fails_with: "NCHS order file line does not hold the layout: 00002 A00.0"
+
+- name: a missing line is refused
+  risk: a line lost from the middle of the order file drops a code unseen
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes_gap.zip
+    fetch_tabular: testdata/tabular.zip
+  expect:
+    fails_with: "NCHS order numbers do not run from 1 to the line count: 20 lines, numbers 1 to 21"
+
+- name: a cut-off order file is refused
+  risk: a short download publishes a list that stops early
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes_cut_off.zip
+    fetch_tabular: testdata/tabular.zip
+  expect:
+    fails_with: "NCHS order and codes files disagree on 1 billable code(s), such as T07XXXS"
+
+- name: a repeated code is refused
+  risk: two rows share the key other data joins on
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes_repeated.zip
+    fetch_tabular: testdata/tabular.zip
+  expect:
+    fails_with: "NCHS order file repeats a code: 21 lines, 20 codes"
+
+- name: a header with no codes under it is refused
+  risk: a heading publishes with its codes missing
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes_header_alone.zip
+    fetch_tabular: testdata/tabular.zip
+  expect:
+    fails_with: "NCHS header has no codes under it: T07"
+
+- name: a billable code with codes under it is refused
+  risk: a heading publishes as valid on a claim
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes_billable_parent.zip
+    fetch_tabular: testdata/tabular.zip
+  expect:
+    fails_with: "NCHS billable code has codes under it: A00"
+
+- name: a code with no category is refused
+  risk: a code publishes at the top of the ladder as if it were a category
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes_no_category.zip
+    fetch_tabular: testdata/tabular_no_a00.zip
+  expect:
+    fails_with: "NCHS code has no three-character category in the order file: A00"
+
+- name: a tabular list of another year is refused
+  risk: codes publish under another year's chapters and blocks
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes.zip
+    fetch_tabular: testdata/tabular_other_year.zip
+  expect:
+    fails_with: "NCHS files are of different years: order 2027, codes 2027, tabular 2026"
+
+- name: a category the tabular list does not place is refused
+  risk: a code publishes with no chapter or block
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes.zip
+    fetch_tabular: testdata/tabular_no_t07.zip
+  expect:
+    fails_with: "NCHS tabular list and order file do not agree on 1 category(ies), such as T07"
+
+- name: a category in two blocks is refused
+  risk: a code publishes under whichever block was read first
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes.zip
+    fetch_tabular: testdata/tabular_two_blocks.zip
+  expect:
+    fails_with: "NCHS tabular list and order file do not agree on 1 category(ies), such as B20"
+
+- name: a title with an undecoded entity is refused
+  risk: a title publishes with &amp; where NCHS prints &
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes.zip
+    fetch_tabular: testdata/tabular_entity.zip
+  expect:
+    fails_with: "NCHS tabular list and order file do not agree on 1 category(ies), such as S00"
+
+- name: a file with no recorded date is refused
+  risk: the table publishes with a broken release
+  fixtures:
+    build/lake_descriptors.json: testdata/lake_descriptors_none.json
+    build/published/cdc.icd_10_cm.datapackage.json: testdata/published/cdc.icd_10_cm.datapackage.json
+    fetch_codes: testdata/codes.zip
+    fetch_tabular: testdata/tabular.zip
+    build/nchs/codes/icd10cm-code-descriptions-2027/icd10cm-order-2027.txt: testdata/icd10cm-order-2027.txt
+    build/nchs/codes/icd10cm-code-descriptions-2027/icd10cm-codes-2027.txt: testdata/icd10cm-codes-2027.txt
+    build/nchs_dates.json: testdata/nchs_dates_null.json
+  expect:
+    fails_with: "holds no one ISO date for icd10cm-code-descriptions-2027/icd10cm-order-2027.txt: null"

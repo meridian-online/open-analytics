@@ -1,0 +1,97 @@
+{
+  "$comment": "finetype drift contract for sec/submissions, checked by the in-engine finetype_validate@1 gate. finetype_validate MELTS every column to VARCHAR, so this contract uses ONLY the string-surviving JSON-Schema keywords. ENFORCED: the shapes descriptor.overrides.json publishes on the codes, the closed sets of entity types and exchanges, and `minLength`/`maxLength` envelopes with headroom on the texts. NOT ENFORCED, by design: that every row is a company, which load.sql and check_companies_only hold; NULLs (invisible to finetype_validate); object-level `required` (documentation only). Written against the full build of 2026-12-23: a pass-through on those rows, a fail-closed tripwire for drift, such as an exchange SEC has not named before.",
+  "$id": "finetype://submissions.parquet",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "sec/submissions",
+  "type": "object",
+  "required": [
+    "cik",
+    "company_name",
+    "sic",
+    "entity_type",
+    "release",
+    "corpus"
+  ],
+  "properties": {
+    "cik": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "pattern": "^[0-9]+$"
+    },
+    "company_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "sic": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 4,
+      "pattern": "^[0-9]{4}$"
+    },
+    "sic_description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "tickers": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^[A-Z0-9.-]+(,[A-Z0-9.-]+)*$"
+    },
+    "exchanges": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^(CBOE|NYSE|Nasdaq|OTC|TXSE)(,(CBOE|NYSE|Nasdaq|OTC|TXSE))*$"
+    },
+    "entity_type": {
+      "type": "string",
+      "enum": [
+        "operating",
+        "investment",
+        "other"
+      ]
+    },
+    "filer_category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "state_of_incorporation": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 2,
+      "pattern": "^[A-Z0-9]{2}$"
+    },
+    "state_of_incorporation_description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "fiscal_year_end": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 4,
+      "pattern": "^(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "last_filing_date": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 10
+    },
+    "release": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 10,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "corpus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    }
+  }
+}

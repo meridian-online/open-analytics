@@ -17,6 +17,7 @@
     "geoboundaries": "Datasets issued by geoBoundaries, the open database of political administrative boundaries kept by William & Mary's geoLab.",
     "mhclg": "Datasets issued by the Ministry of Housing, Communities and Local Government.",
     "abs": "Datasets issued by the Australian Bureau of Statistics.",
+    "cdc": "Datasets issued by the Centers for Disease Control and Prevention.",
     "welsh_government": "Datasets issued by the Welsh Government."
   },
   "namespaces": {
@@ -107,6 +108,11 @@
       "issuer": "Australian Bureau of Statistics",
       "claimed": false
     },
+    "cdc": {
+      "kind": "held",
+      "issuer": "Centers for Disease Control and Prevention",
+      "claimed": false
+    },
     "welsh_government": {
       "kind": "held",
       "issuer": "Welsh Government",
@@ -132,6 +138,7 @@
     "geoboundaries",
     "mhclg",
     "abs",
+    "cdc",
     "welsh_government",
     "main",
     "source",
@@ -192,7 +199,7 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/edgar/arcform.yaml",
-      "dependents": ["analyses/naive_match_trap/arcform.yaml", "datasets/edgar_gleif/arcform.yaml"]
+      "dependents": ["analyses/naive_match_trap/arcform.yaml", "datasets/edgar_gleif/arcform.yaml", "datasets/submissions/arcform.yaml"]
     },
     {
       "uid": "c4e4a53c-1163-4a49-9629-73f444254f06",
@@ -218,7 +225,7 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/edgar_gleif/arcform.yaml",
-      "dependents": ["analyses/naive_match_trap/arcform.yaml"]
+      "dependents": ["analyses/naive_match_trap/arcform.yaml", "datasets/submissions/arcform.yaml"]
     },
     {
       "uid": "54c62eca-deae-45a0-b55a-8aea44226698",
@@ -539,6 +546,26 @@
       "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
       "doi": null,
       "protocol": "datasets/poa_2021_outlines/arcform.yaml"
+    },
+    {
+      "uid": "1fc2f570-7c1e-457b-b143-5dbb2a05fd09",
+      "schema": "cdc",
+      "name": "icd_10_cm",
+      "title": "ICD-10-CM — U.S. Diagnosis Codes",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/icd_10_cm/arcform.yaml"
+    },
+    {
+      "uid": "1300136b-a3b3-4083-9891-cb35b9fa6c5c",
+      "schema": "sec",
+      "name": "submissions",
+      "title": "Companies that file with the SEC, with their SIC codes",
+      "aliases": [],
+      "catalog": "https://openlake.meridian.online/catalog/open.ducklake",
+      "doi": null,
+      "protocol": "datasets/submissions/arcform.yaml"
     },
     {
       "uid": "a35bbd06-c8be-4957-b8c4-ee7216536098",

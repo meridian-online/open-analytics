@@ -500,6 +500,7 @@ jobs:
           - { name: gleif, dir: datasets/gleif }
           - { name: hcpcs, dir: datasets/hcpcs }
           - { name: hts, dir: datasets/hts }
+          - { name: icd_10_cm, dir: datasets/icd_10_cm }
           - { name: imd_england, dir: datasets/imd_england }
           - { name: naics, dir: datasets/naics }
           - { name: naics_2017_to_2022, dir: datasets/naics_2017_to_2022, shares: datasets/naics/code_list }
@@ -515,6 +516,7 @@ jobs:
           - { name: schedule_b_2021_to_2022, dir: datasets/schedule_b_2021_to_2022 }
           - { name: soc_2018, dir: datasets/soc_2018 }
           - { name: soc_2020, dir: datasets/soc_2020 }
+          - { name: submissions, dir: datasets/submissions }
           - { name: unlocode, dir: datasets/unlocode }
           - { name: wimd, dir: datasets/wimd }
           - { name: zcta, dir: datasets/zcta }

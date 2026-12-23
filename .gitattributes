@@ -1,1 +1,2 @@
 datasets/hcpcs/testdata/*.txt -text
+datasets/icd_10_cm/testdata/*.txt -text
