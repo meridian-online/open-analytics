@@ -336,6 +336,12 @@ Each readable copy and the catalogue matched origin at the edge under `scripts/c
 
 All six descriptors record `x-finetype-version` 0.6.71, the version of the `finetype` binary that labelled the tables. The 0.6.69 extension validated their rows and labelled nothing.
 
+## ICD-10-CM
+
+`datasets/icd_10_cm` (`cdc/icd_10_cm`) published for the first time on 2026-12-23, after its pull request merged. `arc run --force` with no credential ran the Protocol on `main` with `arc` at `ARC_REV`, DuckDB 2.0.1 and finetype's 0.6.69 binary and extension, and published `cdc.icd_10_cm +98403 ~0 -0` into `build/lake/`. CDC's folder held fiscal year 2027 and no update to it. Then `arc run --publish` with the credential exported in a subshell committed snapshot 48 to the live lake (run `20261223-203000-0b5b8050`, `cdc.icd_10_cm +98403 ~0 -0`), creating the `cdc` schema. The readable copy served at `cdc/icd_10_cm.parquet` is 3,932,734 bytes (`sha256:eea8f98c5099f7342bd2bf5f017572ef31c39bee5eee0851ba5d90c28b4d4a87`), and its descriptor carries CDC's credit and the line that hosting implies no endorsement. It and the catalogue matched origin at the edge under `scripts/check_edge.py`, and `lake.yml` completed green after the publish.
+
+An `arc` built from source links the DuckDB library it is given, and that library must be able to load extensions: `emit_descriptors` loads `ducklake`. DuckDB's own release library can.
+
 ## What is left
 
 - **Every open Protocol has moved.** edgar_gleif was the last, on 2026-11-17 (see its section above). Each publishes by `arc run` alone, on DuckDB 2.0, and the engine check holds its footers to that pin.
