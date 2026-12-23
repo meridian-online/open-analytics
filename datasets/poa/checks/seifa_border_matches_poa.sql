@@ -3,8 +3,8 @@
 -- compared. Returns each area that disagrees.
 SELECT p.poa_code, p.states AS states_from_mesh_blocks, s.state AS state_in_seifa,
        s.crosses_state_border AS crosses_in_seifa
-FROM poa_2021_out p
-JOIN seifa_poa_2021_out s USING (poa_code)
+FROM read_parquet('build/poa_2021.parquet') p
+JOIN read_parquet('build/seifa_poa_2021.parquet') s USING (poa_code)
 WHERE s.crosses_state_border IS NOT NULL
   AND s.crosses_state_border <> p.crosses_state_border
 ORDER BY p.poa_code;
