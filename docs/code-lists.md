@@ -366,7 +366,7 @@ Against USITC's `2026HTSRev22` and Census's Schedule B `2026/2026-07-27`:
 
 Against CMS's HCPCS file for October 2026 (`2026-10/2026-09-23`), on 2026-11-02: `cms/hcpcs`, 8,770 rows; no D codes in CMS's file; 42 codes whose cross-references were CPT codes; 15 descriptions with CPT numbers redacted.
 
-Against CMS's HCPCS file for January 2027 (`2027-01/2026-11-12`), built locally on 2026-11-16 and not yet published: 8,929 rows, 1,362 of them terminated; no D codes; 42 codes whose cross-references were CPT codes; 16 descriptions with CPT numbers redacted. finetype's sample moved two labels on this file, `short_description` from plain text to an entity name and `betos` from an identifier to `unknown`, which the same extension did not do on October's; both are nominated with the labels they had.
+Against CMS's HCPCS file for January 2027 (`2027-01/2026-11-12`), built locally on 2026-11-16 and not yet published: 8,929 rows, 1,362 of them terminated; no D codes; 42 codes whose cross-references were CPT codes; 16 descriptions with CPT numbers redacted. finetype's sample moved two labels on this file, `short_description` from plain text to an entity name and `betos` from an identifier to `unknown`, which it did not do on October's; both are nominated with the labels they had.
 
 Against openFDA's NDC file of 2026-10-30, on 2026-11-02: `fda/ndc`, 339,885 rows: 5,395 labelers, 115,367 products and 219,123 packages, from 116,528 finished listings.
 
