@@ -518,6 +518,7 @@ jobs:
           - { name: soc_2020, dir: datasets/soc_2020 }
           - { name: submissions, dir: datasets/submissions }
           - { name: unlocode, dir: datasets/unlocode }
+          - { name: wimd, dir: datasets/wimd }
           - { name: zcta, dir: datasets/zcta }
           - { name: zcta_2020_outlines, dir: datasets/zcta_2020_outlines }
     steps:

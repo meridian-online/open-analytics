@@ -1,0 +1,805 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "contributors": [
+    {
+      "path": "https://www.gov.wales",
+      "roles": [
+        "author"
+      ],
+      "title": "Welsh Government"
+    },
+    {
+      "path": "https://meridian.online",
+      "roles": [
+        "publisher",
+        "wrangler"
+      ],
+      "title": "Meridian"
+    }
+  ],
+  "created": "2026-12-23T11:23:28Z",
+  "description": "The Welsh Index of Multiple Deprivation (WIMD) 2025, the official measure of relative deprivation for small areas in Wales, from the Welsh Government: one row per 2021 Lower layer Super Output Area (LSOA), 1,917 in all, with its rank, decile, quintile, quartile and deprivation group on the index, its rank and decile on each of the eight domains, and its rank on each of eight sub-domains. Rank 1 and decile 1 are the most deprived. The index is relative: it orders Wales's small areas against each other in this edition, it does not measure how deprived an area is or identify deprived people, and it is not comparable with the indices of England, Scotland or Northern Ireland. lsoa_code matches lsoa21_code in ons/postcodes_gb, so a postcode in Wales can be given the deprivation of the area it falls in. Meridian prepared this table from two StatsWales datasets; the Welsh Government does not endorse it. Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.",
+  "homepage": "https://meridian.online/datasets/welsh_government/wimd",
+  "keywords": [
+    "deprivation",
+    "geography",
+    "statistics",
+    "reference",
+    "UK"
+  ],
+  "licenses": [
+    {
+      "name": "OGL-UK-3.0",
+      "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "title": "Open Government Licence v3.0",
+      "x-attribution": "Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.",
+      "x-changes": "Meridian prepared this table from two StatsWales datasets: their values turned from one a line into one row per LSOA, the columns named, the local authority added from StatsWales' list of areas, the lines for local authorities (which carry no value) and each domain's quintile, quartile and deprivation group left out, a release column added, and the rows sorted by LSOA code. Every rank and decile is as published."
+    }
+  ],
+  "name": "wimd",
+  "resources": [
+    {
+      "bytes": 93908,
+      "format": "parquet",
+      "hash": "sha256:a08cfaa1a0812839d4c49514ef828c64927fa845c2c686a2c164323d5ec63967",
+      "mediatype": "application/vnd.apache.parquet",
+      "name": "wimd",
+      "path": "https://openlake.meridian.online/welsh_government/wimd.parquet",
+      "schema": {
+        "fields": [
+          {
+            "constraints": {
+              "maxLength": 9,
+              "minLength": 9,
+              "pattern": "^W01[0-9]{6}$"
+            },
+            "description": "The code of the 2021 Lower layer Super Output Area (LSOA), the Office for National Statistics' small area of about 1,600 people in Wales: W01 and six digits (W01000003). Unique, and the column to join on: it matches lsoa21_code in ons/postcodes_gb, and the 2021 LSOA code in any other data. It does not match 2011 LSOA codes where an area was split or merged for 2021.",
+            "name": "lsoa_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "description": "The LSOA's name in English as the Welsh Government lists it, a local place name with a number where a place has several LSOAs (Rhyl West 2). It is not the Office for National Statistics' name for the area, which is its local authority's name, a number and a letter. One name for each lsoa_code.",
+            "name": "lsoa_name",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength"
+            ],
+            "x-finetype-label": "geography.location.region",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 9,
+              "minLength": 9,
+              "pattern": "^W06[0-9]{6}$"
+            },
+            "description": "The code of the local authority the LSOA is in, one of Wales's 22: W06 and six digits (W06000001). It matches local_authority_code in ons/postcodes_gb.",
+            "name": "local_authority_code",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "description": "The name of that local authority in English as StatsWales lists it (Isle of Anglesey). One name for each local_authority_code.",
+            "name": "local_authority",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength"
+            ],
+            "x-finetype-enum-domain": {
+              "cohesion": 0.7269999980926514,
+              "distinct": 22,
+              "domain": [
+                "Blaenau Gwent",
+                "Bridgend",
+                "Caerphilly",
+                "Cardiff",
+                "Carmarthenshire",
+                "Ceredigion",
+                "Conwy",
+                "Denbighshire",
+                "Flintshire",
+                "Gwynedd",
+                "Isle of Anglesey",
+                "Merthyr Tydfil",
+                "Monmouthshire",
+                "Neath Port Talbot",
+                "Newport",
+                "Pembrokeshire",
+                "Powys",
+                "Rhondda Cynon Taf",
+                "Swansea",
+                "Torfaen",
+                "Vale of Glamorgan",
+                "Wrexham"
+              ],
+              "open": true,
+              "rows": 1917
+            },
+            "x-finetype-label": "geography.location.region",
+            "x-finetype-nominated": true
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Welsh Index of Multiple Deprivation (WIMD) among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. The index combines eight domains with these weights: Income 22%, Employment 20%, Health 15%, Education 14%, Access to Services 10%, Housing 9%, Community Safety 5% and Physical Environment 5%. Unique. A rank is relative to the other areas in this edition: it does not say how deprived an area is, and the gap between two ranks is not a measure of the difference between them.",
+            "name": "wimd_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the index, from wimd_rank: 1 is the most deprived 10% of LSOAs (ranks 1 to 191) and 10 the least deprived 10%.",
+            "name": "wimd_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 5,
+              "minimum": 1
+            },
+            "description": "The fifth of Wales's LSOAs the area falls in on the index, from wimd_rank: 1 is the most deprived 20% of LSOAs (ranks 1 to 382) and 5 the least deprived 20%.",
+            "name": "wimd_quintile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 4,
+              "minimum": 1
+            },
+            "description": "The quarter of Wales's LSOAs the area falls in on the index, from wimd_rank: 1 is the most deprived 25% of LSOAs (ranks 1 to 479) and 4 the least deprived 25%.",
+            "name": "wimd_quartile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 5,
+              "minimum": 1
+            },
+            "description": "The Welsh Government's deprivation group for the area, from wimd_rank. The groups are smaller at the more deprived end, where areas differ most: 1 is the most deprived 10% (ranks 1 to 191), 2 the next 10% (192 to 382), 3 the next 10% (383 to 574), 4 the next 20% (575 to 958) and 5 the least deprived 50% (959 to 1,917).",
+            "name": "wimd_group",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Income domain, 22% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+            "name": "income_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the Income domain, from income_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+            "name": "income_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Employment domain, 20% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+            "name": "employment_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the Employment domain, from employment_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+            "name": "employment_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Health domain, 15% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+            "name": "health_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the Health domain, from health_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+            "name": "health_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Education domain, 14% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+            "name": "education_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the Education domain, from education_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+            "name": "education_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Access to Services domain, 10% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. The domain combines the physical_access and digital_access sub-domains.",
+            "name": "access_to_services_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the Access to Services domain, from access_to_services_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+            "name": "access_to_services_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Housing domain, 9% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. The domain combines the housing_availability and housing_conditions sub-domains. A few LSOAs share a rank.",
+            "name": "housing_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the Housing domain, from housing_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+            "name": "housing_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Community Safety domain, 5% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+            "name": "community_safety_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the Community Safety domain, from community_safety_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+            "name": "community_safety_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the Physical Environment domain, 5% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. The domain combines the air_quality, flood_risk, green_space and noise_pollution sub-domains.",
+            "name": "physical_environment_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 10,
+              "minimum": 1
+            },
+            "description": "The tenth of Wales's LSOAs the area falls in on the Physical Environment domain, from physical_environment_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+            "name": "physical_environment_decile",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the physical access sub-domain of the Access to Services domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+            "name": "physical_access_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the digital access sub-domain of the Access to Services domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. 955 LSOAs share the last rank, 1,917, which the Welsh Government gives to every area with none of the deprivation this sub-domain measures, so it is not a place in an order.",
+            "name": "digital_access_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the housing availability sub-domain of the Housing domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+            "name": "housing_availability_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the housing conditions sub-domain of the Housing domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+            "name": "housing_conditions_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the air quality sub-domain of the Physical Environment domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+            "name": "air_quality_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the flood risk sub-domain of the Physical Environment domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. 284 LSOAs share the last rank, 1,917, which the Welsh Government gives to every area with none of the deprivation this sub-domain measures, so it is not a place in an order.",
+            "name": "flood_risk_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the green space sub-domain of the Physical Environment domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+            "name": "green_space_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maximum": 1917,
+              "minimum": 1
+            },
+            "description": "The LSOA's rank on the noise pollution sub-domain of the Physical Environment domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+            "name": "noise_pollution_rank",
+            "type": "integer",
+            "x-curated-constraints": [
+              "maximum",
+              "minimum"
+            ],
+            "x-finetype-display": {
+              "number": ",d"
+            },
+            "x-finetype-label": "representation.numeric.integer_number",
+            "x-finetype-nominated": true,
+            "x-finetype-unsupported-constraints": {
+              "pattern": "^-?[0-9]+$"
+            }
+          },
+          {
+            "constraints": {
+              "maxLength": 4,
+              "minLength": 4,
+              "pattern": "^[0-9]{4}$"
+            },
+            "description": "The edition of the Welsh Index of Multiple Deprivation the row is from, 2025, as text. One value for every row.",
+            "name": "release",
+            "type": "string",
+            "x-curated-constraints": [
+              "maxLength",
+              "minLength",
+              "pattern"
+            ],
+            "x-finetype-label": "representation.identifier.alphanumeric_id",
+            "x-finetype-nominated": true
+          }
+        ],
+        "primaryKey": [
+          "lsoa_code"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "path": "https://www.gov.wales/welsh-index-multiple-deprivation-2025",
+      "title": "Welsh Index of Multiple Deprivation: 2025 - Welsh Government"
+    },
+    {
+      "path": "https://api.stats.gov.wales/v2/9706edd9-73ad-4902-bb12-7ccd7038626e/data?format=csv",
+      "title": "Welsh Index of Multiple Deprivation (WIMD) 2025: index and domain ranks and groups, for Lower layer Super Output Areas (LSOA) - StatsWales, Welsh Government"
+    },
+    {
+      "path": "https://api.stats.gov.wales/v2/8a91ae81-3372-4b32-ac16-c22e42044866/data?format=csv",
+      "title": "Welsh Index of Multiple Deprivation (WIMD) 2025 sub-domain ranks, for Lower layer Super Output Areas (LSOA) - StatsWales, Welsh Government"
+    },
+    {
+      "path": "https://api.stats.gov.wales/v2/9706edd9-73ad-4902-bb12-7ccd7038626e/filters",
+      "title": "The areas of the first dataset, each LSOA under its local authority - StatsWales, Welsh Government"
+    }
+  ],
+  "title": "Welsh Index of Multiple Deprivation 2025, by LSOA",
+  "x-finetype-version": "0.6.71",
+  "x-meridian-notes": [
+    "Rank 1 is the most deprived and rank 1,917 the least, on the index and on every domain and sub-domain. For most uses wimd_rank, wimd_decile or wimd_group is the column to take.",
+    "The index is relative. It says which areas are more deprived than others in Wales, not how deprived an area is; not everyone in a deprived area is deprived, and an area that is not deprived is not necessarily affluent.",
+    "Do not rank Welsh areas against those of mhclg.imd_england. The Welsh Government says the four nations' indices cannot be compared directly: their areas, indicators, methods and dates differ.",
+    "To describe a larger area, count its LSOAs in the most deprived 10%, 20% or 50% of Wales, as the Welsh Government's own deprivation profiles do. Do not average their ranks.",
+    "To attach deprivation to a postcode in Wales, join lsoa_code to lsoa21_code in ons.postcodes_gb. Postcodes in England and Scotland have no row here; England's index is mhclg.imd_england.",
+    "wimd_rank is unique. On some domains and sub-domains LSOAs share a rank, and on digital_access_rank and flood_risk_rank many share the last one, so those rank columns are not keys."
+  ]
+}
