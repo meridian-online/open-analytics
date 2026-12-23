@@ -18,6 +18,9 @@
 # does. The 2017 edition is not
 # hosted: its codes are checked by their shape, and its titles ride on the crosswalk.
 #
+# THE JOIN. The descriptor declares a join to census/naics_2022, so the Run also fetches
+# that table's published copy from the open lake and checks that every 2022 code is in it.
+#
 # TESTS. tests.yaml beside this file holds the Protocol's tests, which `arc test` runs
 # against the cut-down Census workbooks in testdata/, with no network and no publish.
 #
@@ -69,6 +72,15 @@ steps:
     with:
       url: https://www.census.gov/naics/2022NAICS/2022_NAICS_Descriptions.xlsx
       out: build/naics_desc.xlsx
+      headers:
+        User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
+
+  # ── Fetch: published census/naics_2022, for the declared join ───────────────────
+  - name: fetch_naics_2022
+    op: http_fetch@1
+    with:
+      url: https://openlake.meridian.online/census/naics_2022.parquet
+      out: build/naics_2022.parquet
       headers:
         User-Agent: "Meridian Protocol (open-analytics; research@meridian.online)"
 
@@ -218,12 +230,18 @@ steps:
     depends_on: [contract_crosswalk]
     risk: crosswalk mixes rows from more than one release
 
-  # ── Measure: the declared join to census/naics_2022 ─────────────────────────────
-  # The join's coverage, measured against the code list built in this Run. That every
-  # to_code is in the list is held by check_crosswalk_to_code_in_list, above.
+  # ── Measure & Check: the declared join to census/naics_2022 ─────────────────────
+  # The contract above holds each to_code to the list built in this Run, from Census's
+  # workbook. These two hold it to the table a reader joins to, the lake's published copy.
+  # `arc lake check` runs them again on the two tables the lake serves.
   - name: measure_naics_join
     measure: measures/naics_join.sql
-    depends_on: [build/naics_2017_to_2022.parquet, naics]
+    depends_on: [build/naics_2017_to_2022.parquet, build/naics_2022.parquet]
+
+  - name: check_naics_join
+    check: checks/naics_join.sql
+    depends_on: [build/naics_2017_to_2022.parquet, build/naics_2022.parquet]
+    risk: crosswalk points to a 2022 code that the published census/naics_2022 does not hold as a national industry
 
   # ── Validate: GATE the built Parquet against the self-derived finetype contract ─
   - name: validate
