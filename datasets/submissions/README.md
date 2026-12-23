@@ -17,9 +17,9 @@ SEC gives a CIK to everyone who files, including the people who report trades in
 1. **It has a SIC code** other than `0000`.
 2. **It acts as an issuer of securities:** it has a ticker, or SEC's issuer-transactions flag, or its recent filings hold a form outside a list of those a person can file or that do not show an issuer (ownership reports, tender offers and proxy contests by others, and the like). The list is `not_issuer_forms` in the model.
 3. **It is not a test filer**, of the kind SEC and filing agents make to try EDGAR.
-4. **Its name reads as a company's.** SEC writes a person's name as `LAST FIRST M`, but some have no middle initial or a full middle name, and a few people have a SIC code and an issuer's form. So a name of two or more words is kept only when one of them is in `company_words.csv` (`INC`, `BANK`, `HOLDINGS`), or the filer has a ticker, or the filer is in `companies_reviewed.csv`, a list of organisations whose names a person has read.
+4. **Its name reads as a company's.** SEC writes a person's name as `LAST FIRST M`, but some have no middle initial or a full middle name, and a few people have a SIC code and an issuer's form. So a name is kept only when one of its words is in `company_words.csv` (`INC`, `BANK`, `HOLDINGS`), or the filer has a ticker, or the filer is in `companies_reviewed.csv`, a list of organisations whose names have been read one by one. A word that could be a person's name, such as `ASPEN` or `AMERICA`, is not in `company_words.csv`, and `CO` does not count as a first word, where SEC writes a surname.
 
-Anything else is left out, so the rule errs towards losing a company over keeping a person. `check_companies_only` holds the exported file to the rule again before it is described.
+Anything else is left out, so the rule errs towards losing a company over keeping a person. `check_companies_only` holds the exported file to the SIC and name clauses again before it is described. The file has neither the forms nor the issuer flag, so the issuer clause is tested by the load and the tests alone.
 
 The build of SEC's file of 2026-12-23:
 
@@ -27,10 +27,10 @@ The build of SEC's file of 2026-12-23:
 |---|---|
 | In SEC's file | 998,452 |
 | Left out: no SIC code, or `0000` | 930,445 |
-| Left out: does not act as an issuer | 3,802 |
+| Left out: does not act as an issuer | 3,825 |
 | Left out: test filer | 22 |
-| Left out: name does not read as a company's | 35 |
-| **Kept** | **64,148** |
+| Left out: name does not read as a company's | 34 |
+| **Kept** | **64,126** |
 | Kept, with a ticker | 6,919 |
 
 `measure_filer_counts` records these for every run.
@@ -97,9 +97,9 @@ All 25 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` ope
 
 ## Joins
 
-`cik` joins [`sec/company_tickers_exchange`](../edgar) as an integer, and [`library/edgar_lei`](../edgar_gleif) as text against `key`, where `key_type` is `cik`. Neither join is complete. Measured on 2026-12-23, 6,832 of the 7,944 companies with a ticker there have a row here (the other 1,112 have no SIC code), and 24,101 of the companies here have a row in `library/edgar_lei`.
+`cik` joins [`sec/company_tickers_exchange`](../edgar) as an integer, and [`library/edgar_lei`](../edgar_gleif) as text against `key`, where `key_type` is `cik`. Neither join is complete. Measured on 2026-12-23, 6,832 of the 7,944 companies with a ticker there have a row here (the other 1,112 have no SIC code), and 24,088 of the companies here have a row in `library/edgar_lei`.
 
-**What fails the run.** A ZIP that lists no filers; a CIK that is missing, not a number, repeated or not the one its file is named for; a SIC code that is not four digits; a filer with a ticker and no name; a row in the exported file that the company-only rule leaves out; an exchange or entity type SEC has not used before.
+**What fails the run.** A ZIP that lists no filers; a CIK that is missing, not a number, repeated or not the one its file is named for; a SIC code that is not four digits; a filer with a ticker and no name; a row in the exported file with no SIC code or with a name that does not read as a company's; an exchange or entity type SEC has not used before.
 
 ## Licence
 
@@ -107,7 +107,7 @@ SEC says information on its site is public and can be copied or distributed with
 
 ## Tests
 
-`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and eight invented filers the rule leaves out, the checks before publish over the full table's descriptor, an exported file with a person's row, and five refusals, each a ZIP with one change.
+`tests.yaml` holds the Protocol's tests, which `arc test` runs from this folder with the fixtures in `testdata/` (see `testdata/README.md`): a pass case over eight companies and twelve invented filers the rule leaves out, the checks before publish over the full table's descriptor, an exported file with a person's row, and five refusals, each a ZIP with one change.
 
 ## Publish
 

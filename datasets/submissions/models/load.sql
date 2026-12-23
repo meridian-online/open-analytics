@@ -15,10 +15,11 @@
 --      show it issuing securities. An amendment (/A) counts as its form.
 --   3. It is not one of the filers SEC and filing agents made to test EDGAR.
 --   4. Its name does not read as a person's. SEC writes a person as LAST FIRST M, but not
---      always with a middle initial, so the test is the other way round: a name of two or
---      more words is kept only if one is a company word (company_words.csv), or the filer
---      has a ticker, or a person has read the name and listed it in
---      companies_reviewed.csv. Any other name is left out, and so is a filer with none.
+--      always with a middle initial, so the test is the other way round: a name is kept
+--      only if it holds a company word (company_words.csv), or the filer has a ticker, or a
+--      person has read the name and listed it in companies_reviewed.csv. Any other name is
+--      left out, and so is a filer with none. CO is a company word except as the first
+--      word, where SEC writes a surname.
 --
 -- No row, name or CIK of a dropped filer is kept in a table: the source is read into
 -- temporary tables. The names clause 4 dropped are written to build/names_to_review.csv,
@@ -101,7 +102,7 @@ SELECT CASE WHEN (SELECT count(*) FROM filers) <> (SELECT count(*) FROM members)
 CREATE OR REPLACE TEMP TABLE not_issuer_forms AS
 SELECT unnest([
   '3', '4', '5', '144',
-  'SC 13D', 'SC 13G', 'SCHEDULE 13D', 'SCHEDULE 13G', '13F-HR', '13F-NR',
+  'SC 13D', 'SC 13G', 'SCHEDULE 13D', 'SCHEDULE 13G', '13F-HR', '13F-NT',
   'SC TO-T', 'SC TO-C', 'SC 14D9',
   'ID', 'D', 'REGDEX', 'X-17A-5', 'TA-1', 'MA-I', 'U-12-IA', 'U-12-IB',
   'DFAN14A', 'DEFC14A', 'PREC14A', 'PRRN14A', 'DEFN14A', 'PREN14A', 'DFRN14A'
@@ -111,10 +112,8 @@ CREATE OR REPLACE TEMP TABLE judged AS
 WITH named AS (
   SELECT
     *,
-    list_filter(
-      string_split(regexp_replace(strip_accents(upper(company_name)), '[^A-Z0-9]+', ' ', 'g'), ' '),
-      lambda word: word <> ''
-    ) AS name_words
+    string_split(regexp_replace(trim(regexp_replace(strip_accents(upper(company_name)), '[^A-Z0-9]+', ' ', 'g')),
+                                '^CO ', ''), ' ') AS name_words
   FROM filers
 ),
 words AS (
@@ -138,7 +137,6 @@ SELECT
     WHEN n.company_name IS NULL
       THEN 'name_not_a_company'
     WHEN len(n.tickers) = 0
-         AND len(n.name_words) > 1
          AND NOT list_has_any(n.name_words, w.company_words)
          AND v.cik IS NULL
       THEN 'name_not_a_company'

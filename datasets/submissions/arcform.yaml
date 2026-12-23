@@ -14,7 +14,8 @@
 # COMPANIES ONLY. SEC's file also holds the people who file ownership reports, and does not
 # mark them. models/load.sql keeps a filer only when it has a SIC code, acts as an issuer
 # and has a name that reads as a company's; check_companies_only holds the exported file to
-# that again; and measure_filer_counts records the counts kept and dropped. See the README.
+# the SIC code and the name again; and measure_filer_counts records the counts kept and
+# dropped. See the README.
 #
 # ONE WRITER PER FILE. The export and describe work on build/stage/; stamp_descriptor
 # alone writes the published build/submissions.parquet and build/datapackage.json.
@@ -86,7 +87,7 @@ steps:
 
   # ── Guard: only companies in the exported Parquet ───────────────────────────────
   # The rule is applied in load.sql; this holds the file that is described and published
-  # to it again, before anything is stamped.
+  # to its SIC and name clauses again, before anything is stamped.
   - name: check_companies_only
     check: models/check_companies_only.sql
     depends_on: [build/stage/submissions.parquet, company_words.csv, companies_reviewed.csv]
