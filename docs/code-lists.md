@@ -106,7 +106,7 @@ A code-list Protocol is a directory under `datasets/`, named after the dataset, 
 2. **Shared SQL, only where a source quirk is shared.** For the two lists here, `outline` runs `datasets/hts/outline/models/outline.sql`, HTS directly and Schedule B by running the `datasets/hts/outline` Protocol as a step (see "When SQL is shared").
 3. **`load`**, a `models/load.sql` of the list's own. It reads the issuer's file, builds the ladder with a parent one level up for every row, the text and `description_full`, and the release, and fails the run with DuckDB's `error()` on any condition that would publish a wrong release or a wrong text.
 4. **`package`** (`models/package.sql`) adds `corpus` in its place after `text_source` and hands off the terminal table.
-5. **Export**: `parquet_export@1`, zstd, `order_by: code`, so the bytes before stamping are reproducible. (Schedule B's published file is not reproducible after stamping: see Known gaps.)
+5. **Export**: `parquet_export@1`, zstd, `order_by: code`, so the bytes before stamping are reproducible.
 6. **`describe`**: `datapackage_describe@1` emits the descriptor from the Parquet, with the nominations and overrides applied.
 7. **`emit_descriptors`**: every published table's descriptor from the lake, into `build/lake_descriptors.json` (see "Before the publish" in [`docs/publishing.md`](publishing.md#before-the-publish)).
 8. **`stamp_descriptor`**: writes the finished descriptor into the Parquet's footer, and to `build/datapackage.json`, keeping the lake's `created` when the file is the one the lake already serves.
@@ -387,7 +387,6 @@ Against ONS's SOC 2020 (Volume 1 `2020/2026-08-27`, coding index `v14/2026-08-27
 ## Known gaps
 
 - **finetype's `hs_code` pattern lacks the chapter and heading forms.** It admits 6, 8 and 10 digits but not the 2-digit chapter or 4-digit heading, so `describe` widens it and each dataset's overrides declare the shape `code` holds. This needs fixing in finetype.
-- **Schedule B's published file is not reproducible byte for byte.** `describe` gives the `sitc` column a different `x-finetype-locale` from one run to the next. The stamped footer carries the descriptor, so the published Parquet's bytes and hash, and the descriptor's, change between runs over the same data. The data bytes before stamping do not move.
 - **finetype's `ndc` pattern lacks the labeler and product forms.** It admits the ten-digit hyphenated layouts and eleven digits, which are the package forms, so `describe` widens it for `fda/ndc`'s `code` and `code_display`, and the overrides declare the shapes each holds.
 - **The NDC refresh is not scheduled.** Each refresh is `arc run --force` and then `arc run --publish`, run by hand, as for every Protocol-built dataset, so the fortnightly cadence holds only as long as someone runs it.
 - **`describe` records pattern-fit from before an override.** A field whose pattern an override replaces still reports how finetype's own pattern fitted.
