@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "resources": {
+    "icd_10_cm": {
+      "code": {
+        "label": "identity.medical.icd10",
+        "why": "ICD-10-CM codes without the dot, three to seven characters. Nominated so the label does not move with the sample, which holds mostly seven-character codes."
+      },
+      "code_display": {
+        "label": "identity.medical.icd10",
+        "why": "The same codes with their dot, nominated with code."
+      },
+      "parent_code": {
+        "label": "identity.medical.icd10",
+        "why": "The code one level up, nominated with code. NULL on categories."
+      },
+      "category_code": {
+        "label": "identity.medical.icd10",
+        "why": "The three-character ICD-10-CM category, nominated with code."
+      },
+      "level": {
+        "label": "representation.text.word",
+        "why": "The closed set category and subdivision_1 to subdivision_4, labelled as the other code lists label their levels."
+      },
+      "depth": {
+        "label": "representation.numeric.integer_number",
+        "why": "The level as a number, 0 to 4, labelled as the other code lists label theirs. The sample can read values this small as a boolean or a word."
+      },
+      "release": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "The fiscal year and the file's date, such as '2027/2026-06-03': an identifier for the snapshot, labelled as the other code lists label theirs."
+      },
+      "text_source": {
+        "label": "representation.text.word",
+        "why": "The one value nchs, labelled as the other code lists label theirs."
+      },
+      "description": {
+        "label": "representation.text.plain_text",
+        "why": "NCHS's long description, free text."
+      },
+      "description_full": {
+        "label": "representation.text.plain_text",
+        "why": "The description with those above it in front, labelled with description."
+      },
+      "corpus": {
+        "label": "representation.text.plain_text",
+        "why": "The lowered, accent-stripped description_full the search reads, labelled with it."
+      },
+      "short_description": {
+        "label": "representation.text.plain_text",
+        "why": "NCHS's abbreviated description, free text, labelled as cms/hcpcs labels its own. Nominated so the label does not move with the sample."
+      },
+      "chapter": {
+        "label": "representation.numeric.integer_number",
+        "why": "NCHS's chapter number, 1 to 22. Inferred, it is this label at low confidence."
+      },
+      "chapter_title": {
+        "label": "representation.text.plain_text",
+        "why": "NCHS's chapter titles, free text of 22 distinct values. Inferred, it is `unknown`."
+      },
+      "block": {
+        "label": "representation.identifier.alphanumeric_id",
+        "why": "NCHS's identifier for a block, a category or a range of them, such as 'B20' or 'A00-A09'. finetype has no type for a range of ICD-10 codes. Inferred, it is `unknown`."
+      },
+      "block_title": {
+        "label": "representation.text.plain_text",
+        "why": "NCHS's block titles, free text. Inferred, it is `unknown`."
+      }
+    }
+  }
+}
