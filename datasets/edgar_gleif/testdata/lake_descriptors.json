@@ -12689,6 +12689,365 @@
     "title": "SEC EDGAR — Company Tickers",
     "x-finetype-version": "0.6.69"
   },
+  "sec.submissions": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.sec.gov/",
+        "roles": [
+          "author"
+        ],
+        "title": "U.S. Securities and Exchange Commission"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-23T23:48:14Z",
+    "description": "The companies that file with the U.S. Securities and Exchange Commission (SEC): one row per company, with its Central Index Key (CIK), name, four-digit Standard Industrial Classification (SIC) code and that code's description, tickers and exchanges, SEC's entity type and filer category, state or country of incorporation, fiscal year end and the date of its latest filing. Look up a company's SIC code by name, ticker or CIK, or list the companies under a code. It holds companies only. SEC's file also carries the people who file ownership reports and does not mark them, so Meridian keeps a filer only when it has a SIC code, acts as an issuer of securities and has a name that reads as a company's; some companies are left out by that rule, and it is not a register of every company SEC has a record of. Most of the companies no longer file: last_filing_date shows which do. Street addresses and phone numbers are left out. SEC rebuilds its file every night and Meridian refreshes this dataset fortnightly, so it can be up to two weeks behind; release gives the date of the file it was built from. Source: U.S. Securities and Exchange Commission, EDGAR submissions data. SEC does not endorse this dataset or Meridian, and does not guarantee the data's accuracy.",
+    "homepage": "https://meridian.online/datasets/sec/submissions",
+    "keywords": [
+      "companies",
+      "industry",
+      "classification",
+      "reference",
+      "US"
+    ],
+    "licenses": [
+      {
+        "name": "other-pd",
+        "path": "https://www.sec.gov/about/privacy-information",
+        "title": "Public information, free to copy and distribute (U.S. Securities and Exchange Commission)"
+      }
+    ],
+    "name": "submissions",
+    "resources": [
+      {
+        "bytes": 1981106,
+        "format": "parquet",
+        "hash": "sha256:2b170a9e68da5ee703849e05bfa309a2c3dd776084f604f52f704c4631acc941",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "submissions",
+        "path": "https://openlake.meridian.online/sec/submissions.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {},
+              "description": "SEC's Central Index Key: the number that identifies the company in EDGAR, as an integer with no leading zeros (Apple is 320193). Unique. Join sec/company_tickers_exchange on it, or library/edgar_lei's key after writing it as text.",
+              "name": "cik",
+              "type": "integer",
+              "x-finetype-confidence": 0.85,
+              "x-finetype-label": "representation.identifier.numeric_code",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 200,
+                "minLength": 2
+              },
+              "description": "The company's name as EDGAR holds it, with runs of spaces closed up. Older names are in capitals and some end in a state or country between slashes, such as /DE/.",
+              "name": "company_name",
+              "type": "string",
+              "x-finetype-label": "representation.text.entity_name",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^[0-9]{4}$"
+              },
+              "description": "The four-digit Standard Industrial Classification code SEC assigned the company, such as 7372, as text so a leading zero is kept.",
+              "name": "sic",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.numeric_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "SEC's description of the SIC code, such as Services-Prepackaged Software. Where SEC leaves it off a filer, it is taken from another filer with the same code; it is NULL when no filer has one.",
+              "name": "sic_description",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "The company's ticker symbols, in SEC's order, separated by commas with no spaces (GOOGL,GOOG); NULL when it has none.",
+              "name": "tickers",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "The exchanges the company's securities are listed on, each once in alphabetical order, separated by commas: CBOE, NYSE, Nasdaq, OTC or TXSE. NULL when SEC names none. The order does not match that of tickers.",
+              "name": "exchanges",
+              "type": "string",
+              "x-finetype-enum-domain": {
+                "cohesion": 0.3639999926090241,
+                "distinct": 11,
+                "domain": [
+                  "CBOE",
+                  "CBOE,NYSE",
+                  "CBOE,NYSE,Nasdaq,OTC",
+                  "NYSE",
+                  "NYSE,Nasdaq",
+                  "NYSE,Nasdaq,OTC",
+                  "NYSE,OTC",
+                  "Nasdaq",
+                  "Nasdaq,OTC",
+                  "OTC",
+                  "TXSE"
+                ],
+                "open": true,
+                "rows": 6788
+              },
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "operating",
+                  "investment",
+                  "other"
+                ]
+              },
+              "description": "SEC's own type for the filer: operating, investment or other. Companies that no longer file are often other.",
+              "name": "entity_type",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 3,
+                "domain": [
+                  "investment",
+                  "operating",
+                  "other"
+                ],
+                "open": true,
+                "rows": 64121
+              },
+              "x-finetype-label": "representation.text.word",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "SEC's filer category, by size and reporting status, such as Large accelerated filer; a company in several has them separated by a semicolon and a space. NULL when SEC gives none, as for most companies that no longer file.",
+              "name": "filer_category",
+              "type": "string",
+              "x-finetype-enum-domain": {
+                "cohesion": 0.17599999904632568,
+                "distinct": 17,
+                "domain": [
+                  "Accelerated filer",
+                  "Accelerated filer; Emerging growth company",
+                  "Accelerated filer; Smaller reporting company",
+                  "Accelerated filer; Smaller reporting company; Emerging growth company",
+                  "Emerging growth company",
+                  "Large Accelerated",
+                  "Large Accelerated; Well Known Seasoned Issuer",
+                  "Large accelerated filer",
+                  "Large accelerated filer; Smaller reporting company",
+                  "Non-accelerated filer",
+                  "Non-accelerated filer; Emerging growth company",
+                  "Non-accelerated filer; Smaller reporting company",
+                  "Non-accelerated filer; Smaller reporting company; Emerging growth company",
+                  "Smaller Reporting Accelerated",
+                  "Smaller reporting accelerated filer",
+                  "Smaller reporting company",
+                  "Smaller reporting company; Emerging growth company"
+                ],
+                "open": true,
+                "rows": 14967
+              },
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 2,
+                "minLength": 2,
+                "pattern": "^[A-Z0-9]{2}$"
+              },
+              "description": "Where the company is incorporated, as SEC's two-character code: a US state's postal abbreviation, or SEC's own code for a province or country (E9 is the Cayman Islands). These are not ISO 3166 codes. NULL when SEC has none.",
+              "name": "state_of_incorporation",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "SEC's text for state_of_incorporation: the name of a province or country, or the same two letters for a US state.",
+              "name": "state_of_incorporation_description",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$"
+              },
+              "description": "The last day of the company's fiscal year as month and day, MMDD: 1231 is 31 December. NULL when SEC has none.",
+              "name": "fiscal_year_end",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.numeric_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The date of the latest filing in EDGAR under the company's CIK, whoever made it: an insider's ownership report on the company counts.",
+              "format": "%Y-%m-%d",
+              "name": "last_filing_date",
+              "type": "date",
+              "x-finetype-display": {
+                "time": "%Y-%m-%d"
+              },
+              "x-finetype-label": "datetime.date.iso",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maxLength": 10,
+                "minLength": 10,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 10,
+                "minLength": 10,
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "description": "The date SEC built the file this table was read from, such as 2026-12-23. The same on every row.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "The name, tickers, SIC code and SIC description in lower case with accents removed: a derived text to search, not a source field.",
+              "name": "corpus",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "cik"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.sec.gov/search-filings/edgar-application-programming-interfaces",
+        "title": "EDGAR application programming interfaces, U.S. Securities and Exchange Commission"
+      },
+      {
+        "path": "https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip",
+        "title": "Bulk submissions file (submissions.zip), U.S. Securities and Exchange Commission"
+      }
+    ],
+    "title": "Companies that file with the SEC, with their SIC codes",
+    "x-finetype-version": "0.6.72",
+    "x-joins": {
+      "$comment": "How to join this table to the two others here that carry a CIK. These are not `schema.foreignKeys`: each table is built from a source of its own on a day of its own, so neither holds every CIK of the other. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record) and guarded by `check_join_edgar` and `check_join_edgar_gleif`.",
+      "joins": [
+        {
+          "cardinality": "One to many, and partial: only a listed company has a ticker, a company with several securities has several rows there, and some filers there have no SIC code and so no row here.",
+          "compareAs": "exact",
+          "description": "The company's listed securities, one row per ticker. Join `cik` to `edgar.cik`; both are integers.",
+          "evidence": "Both tables carry SEC's own Central Index Key, from two files SEC publishes.",
+          "fields": [
+            "cik"
+          ],
+          "name": "edgar",
+          "package": "https://meridian.online/datasets/sec/company_tickers_exchange/datapackage.json",
+          "reference": {
+            "fields": [
+              "cik"
+            ],
+            "resource": "edgar"
+          }
+        },
+        {
+          "cardinality": "Partial: many companies have no LEI, and that table also covers funds and other filers left out here. Its `tier` says how sure each match is.",
+          "compareAs": "text",
+          "description": "The company's Legal Entity Identifier. Join `cik`, written as text, to `edgar_gleif.key`, on the rows whose `key_type` is `cik`; fund series there have keys of another shape (S000012345), which no CIK equals.",
+          "evidence": "`key` is the Central Index Key as SEC writes it without leading zeros, so an integer CIK written as text equals it exactly.",
+          "fields": [
+            "cik"
+          ],
+          "name": "edgar_gleif",
+          "package": "https://meridian.online/datasets/library/edgar_lei/datapackage.json",
+          "reference": {
+            "fields": [
+              "key"
+            ],
+            "resource": "edgar_gleif"
+          }
+        }
+      ],
+      "verifiedBy": "Protocol steps `measure_joins`, `check_join_edgar` and `check_join_edgar_gleif` measure and check each join against the build's published Parquet and the fetched copy of the other table on every Run."
+    },
+    "x-meridian-notes": [
+      "The data is as of the date in its release column. SEC rebuilds its file every night; Meridian refreshes this dataset fortnightly, in place under the same name, so it can be up to two weeks behind.",
+      "Companies only. A person who files ownership reports has a CIK too, and SEC does not mark which filers are people. A filer is kept when it has a SIC code other than 0000, acts as an issuer (a ticker, SEC's issuer-transactions flag, or a recent filing of a kind a person does not make) and has a name that reads as a company's. The rule errs towards leaving a filer out, so a CIK that is missing here can still be a company.",
+      "The SIC code is the one SEC assigned the filer. It belongs to an older classification than the Census Bureau's NAICS, with codes of SEC's own: do not join the two on the code.",
+      "sic is text, so a leading zero is kept: 0100 is agricultural production of crops.",
+      "cik is an integer with no leading zeros. SEC pads it to ten digits in web addresses and file names (CIK0000320193); strip the zeros before joining.",
+      "A company with several securities has them all in tickers, separated by commas. sec/company_tickers_exchange has one row per ticker, and is the table to join a ticker column to."
+    ]
+  },
   "unece.unlocode": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
     "contributors": [
