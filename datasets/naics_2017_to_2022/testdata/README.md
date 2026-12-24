@@ -9,7 +9,7 @@ Cut-down copies of the two Census workbooks the Protocol fetches, downloaded on 
 
 `naics_2022.parquet` stands in for `fetch_naics_2022`, the open lake's readable copy of `census/naics_2022`: its rows for the 30 codes in `naics_descriptions.xlsx`, cut with DuckDB from the copy served on 2026-12-24.
 
-The lake fixtures are from the open lake as it stood on 2026-12-22, emitted with `python scripts/emit_descriptor.py --all --bundle <file>`, from the repository root, and need regenerating when a table they hold is republished with different declarations:
+The lake fixtures are from the open lake as it stood on 2026-12-24, emitted with `python scripts/emit_descriptor.py --all --bundle <file>`, from the repository root, and need regenerating when a table they hold is republished with different declarations:
 
 | Fixture | Stands in for | Kept |
 |---|---|---|

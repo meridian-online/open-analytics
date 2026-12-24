@@ -35,7 +35,7 @@
     # Every ticker, in SEC's order, and each exchange once.
     - >-
       SELECT * FROM submissions_out
-      WHERE cik = 1652044 AND (tickers NOT LIKE 'GOOGL,GOOG%' OR exchanges <> 'Nasdaq' OR sic <> '7370')
+      WHERE cik = 1652044 AND (tickers IS NULL OR tickers NOT LIKE 'GOOGL,GOOG%' OR exchanges IS DISTINCT FROM 'Nasdaq' OR sic IS DISTINCT FROM '7370')
     # SEC's <br> between categories is a semicolon.
     - >-
       SELECT * FROM submissions_out
@@ -48,7 +48,7 @@
     - SELECT * FROM submissions_out WHERE cik = 1542261 AND fiscal_year_end IS NOT NULL
     - SELECT * FROM submissions_out WHERE '' IN (sic_description, tickers, exchanges, filer_category, state_of_incorporation, state_of_incorporation_description, fiscal_year_end)
     # The release is the date on the ZIP's files.
-    - SELECT release FROM submissions_out WHERE release <> '2026-12-23'
+    - SELECT release FROM submissions_out WHERE release IS DISTINCT FROM '2026-12-23'
     # Each declared join's coverage is recorded: Apple and Alphabet have tickers in the
     # fixture, Alphabet four of them, and Apple, Alphabet and Volkswagen have a CIK row in the crosswalk.
     - >-
