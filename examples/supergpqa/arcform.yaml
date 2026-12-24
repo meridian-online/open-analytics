@@ -47,8 +47,7 @@
 #
 # WHY THE URL IS PINNED BY REVISION AND BY HASH, and what that pin is worth: the same
 # as ../scienceqa/arcform.yaml, which states it at length. On a real transfer the
-# `sha256:` fails closed; on a shared-cache HIT it is not consulted, because arcform's
-# fetch cache is keyed by URL. Provenance, not an integrity gate.
+# `sha256:` fails closed, and from arc 0.3.0 it is checked on a shared-cache hit too.
 #
 # Produces: build/supergpqa.parquet + datapackage.json
 name: supergpqa

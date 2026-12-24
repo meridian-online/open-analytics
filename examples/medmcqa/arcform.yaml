@@ -58,20 +58,16 @@
 # `SELECT row_number() OVER () AS id, question AS text FROM data_frame`, so `question`
 # is the column whose map anybody comparing against that gallery is looking at.
 #
-# THE EMBEDDING EXTENSION IS NOT FETCHED, AND THAT IS THE ONE THING THIS PROTOCOL DOES
-# NOT DO FROM A URL. `text_embed@1` names a loadable DuckDB extension the Protocol
-# puts on disk; it never downloads or installs one. This manifest pins no URL for that
-# artifact today, so `vendor/subtoken.duckdb_extension` is git-ignored and README.md
-# says how to install and place it. The step refuses in milliseconds, naming the file it
-# looked for, when it is absent — it does not reach for one. When the extension has a
-# URL, this becomes an `http_fetch@1` step like the one above it and nothing else here
-# moves.
+# THE EMBEDDING EXTENSION IS NOT FETCHED BY THE RUN, and it is the one input here that
+# is not. `text_embed@1` names a loadable DuckDB extension the Protocol puts on disk; it
+# never downloads or installs one. `vendor/subtoken.duckdb_extension` is git-ignored, and
+# README.md gives the command that copies it from DuckDB's community repository. Absent,
+# the step refuses in milliseconds naming the file it looked for.
 #
 # WHY THE URL IS PINNED BY REVISION AND BY HASH, and what that pin is worth: the same
 # as ../scienceqa/arcform.yaml, which states it at length. The URL addresses a
 # 40-character commit revision rather than a default branch. On a real transfer the
-# `sha256:` fails closed; on a shared-cache HIT it is not consulted, because arcform's
-# fetch cache is keyed by URL. Provenance, not an integrity gate.
+# `sha256:` fails closed, and from arc 0.3.0 it is checked on a shared-cache hit too.
 #
 # Produces: build/medmcqa.parquet + datapackage.json
 name: medmcqa

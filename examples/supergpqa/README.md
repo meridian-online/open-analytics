@@ -47,7 +47,7 @@ duckdb -noheader -list -c "INSTALL subtoken FROM community; SELECT install_path 
 
 Keep the file name `subtoken.duckdb_extension`: DuckDB derives the extension's entry point from it, so a renamed copy does not load. [meridian-online/subtoken](https://github.com/meridian-online/subtoken) says how to build it yourself.
 
-`vendor/` is git-ignored. Absent, the run stops in milliseconds naming the file it looked for, before `uv` is spawned. When that artifact has a URL, step 4 below becomes an `http_fetch@1` like step 1 and nothing else in the manifest moves.
+`vendor/` is git-ignored. Absent, the run stops in milliseconds naming the file it looked for, before `uv` is spawned.
 
 ## Reproducibility
 

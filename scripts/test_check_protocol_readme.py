@@ -29,8 +29,8 @@ the check is written at:
     the command string rather than read back from the checker;
   * a manifest whose only `command:` is inside a COMMENT — the check must NOT report a
     shell step, which is what separates parsing the document from grepping the file.
-    `grep -c 'command:' datasets/edgar_gleif/arcform.yaml` is 4 with no `command:` step
-    in it, and a criterion built on that grep is why this case exists;
+    `grep -c 'command:' datasets/edgar_gleif/arcform.yaml` is not 0, with no `command:`
+    step in it, and a criterion built on that grep is why this case exists;
   * a README with NO block, with TWO blocks, and a manifest with no README at all —
     each a refusal rather than a skip, because a check that quietly examines nothing
     passes loudest exactly when a Protocol ships undocumented;

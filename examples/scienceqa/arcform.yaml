@@ -64,9 +64,8 @@
 # revision is pinned as well as the bytes. On a real transfer `http_fetch`'s
 # `sha256:` fails closed — corrupt a pin against an empty cache and the run stops,
 # naming both hashes, checked here the same way ../movies/arcform.yaml documents.
-# On a shared-cache HIT it is not consulted at all: the cache is keyed by URL, so a
-# manifest declaring `sha256: 0000…0` against an already-warm cache builds to exit 0.
-# Treat the pin as provenance, not as an integrity gate that holds on every machine.
+# From arc 0.3.0 the pin is checked on a shared-cache hit too; an earlier arc reused the
+# cached bytes without consulting it.
 #
 # Produces: build/scienceqa.parquet + datapackage.json
 name: scienceqa
