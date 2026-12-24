@@ -60,7 +60,7 @@ A level is a position in the ladder, not a code length. NCHS pads a short code w
 
 Chapters and blocks are columns, not rows: a block such as `A00-A09` is not a code other data carries. They come from NCHS's tabular list, which puts every category in one chapter and one block (22 chapters and 285 blocks). It also prints twelve headings that group blocks and hold no category of their own, such as `C00-C96`; those are not carried.
 
-A code's second character is a digit in all but two categories, `QA0` and `QA1`, which NCHS added for fiscal year 2027. A check elsewhere that expects a digit there will refuse them.
+A code's second character is a digit in all but two categories, `QA0`, which NCHS added for fiscal year 2026, and `QA1`, added for fiscal year 2027. A check elsewhere that expects a digit there will refuse them.
 
 ## The release
 
@@ -69,7 +69,8 @@ A code's second character is a digit in all but two categories, `QA0` and `QA1`,
 NCHS puts each fiscal year in a folder of its own, and arc does not substitute a param into an operator's `with:`, so a new year changes `arcform.yaml` (the two URLs, the three members and `load`'s `depends_on`) and `descriptor.overrides.json` (the two sources, and the release in the credit). `tests.yaml` fails when they disagree. This README's credit and counts change too.
 
 - **When to publish a year.** NCHS posts a year's files in June and they take effect on 1 October. Publish on or after that day. Nothing in the Protocol checks the date.
-- **April updates.** In some years NCHS adds codes on 1 April, in a folder of its own (`2026-update`, with files named for the date). `load` reads only a file named for a year, so it refuses one of these until a person decides how `release` should name it. Fiscal year 2027 had none on 2026-12-23.
+- **April updates.** In some years NCHS changes codes on 1 April, in a folder of its own (`2026-update`, with files named for the date). `load` reads only files named as the October release's are (`icd10cm-order-2027.txt`), so it refuses an April update until a person decides how `release` should name one.
+- **April 2027.** An update to fiscal year 2027 takes effect on 1 April 2027, and this table does not have it. It adds two billable codes, `L30.81` (Chronic dermatitis following topical steroid use) and `L30.89` (Other specified dermatitis), and makes `L30.8` a heading, so from that day the table lacks both codes and still marks `L30.8` as billable. On 2026-12-24 the code files were on [CMS's ICD-10 page](https://www.cms.gov/medicare/coding-billing/icd-10-codes), named `icd10cm_order_2027.txt` and `icd10cm_codes_2027.txt`, and NCHS had posted no folder for them.
 
 ## What stops a run
 
