@@ -337,9 +337,15 @@ Each readable copy and the catalogue matched origin at the edge under `scripts/c
 
 All six descriptors record `x-finetype-version` 0.6.71, the version of the `finetype` binary that labelled the tables. The 0.6.69 extension validated their rows and labelled nothing.
 
+## ICD-10-CM
+
+`datasets/icd_10_cm` (`cdc/icd_10_cm`) published for the first time on 2026-12-23, after its pull request merged. `arc run --force` with no credential ran the Protocol on `main` with `arc` at `ARC_REV`, DuckDB 2.0.1 and finetype's 0.6.69 binary and extension, and published `cdc.icd_10_cm +98403 ~0 -0` into `build/lake/`. CDC's folder held fiscal year 2027 and no update to it. Then `arc run --publish` with the credential exported in a subshell committed snapshot 48 to the live lake (run `20261223-203000-0b5b8050`, `cdc.icd_10_cm +98403 ~0 -0`), creating the `cdc` schema. The readable copy served at `cdc/icd_10_cm.parquet` is 3,932,734 bytes (`sha256:eea8f98c5099f7342bd2bf5f017572ef31c39bee5eee0851ba5d90c28b4d4a87`), and its descriptor carries CDC's credit and the line that hosting implies no endorsement. It and the catalogue matched origin at the edge under `scripts/check_edge.py`, and `lake.yml` completed green after the publish.
+
+An `arc` built from source links the DuckDB library it is given, and that library must be able to load extensions: `emit_descriptors` loads `ducklake`. DuckDB's own release library can.
+
 ## WIMD
 
-`datasets/wimd` (`welsh_government/wimd`) published for the first time on 2026-12-24 (snapshot and run times are UTC on 2026-12-23), after its pull request merged. `arc run --force` with no credential ran the Protocol on DuckDB 2.0.1 with finetype's 0.6.69 extension and published 1,917 rows into `build/lake/`. Then `arc run --publish` with the credential exported in a subshell committed snapshot 50 to the live lake (run `20261223-235900-27af0ec0`, `welsh_government.wimd +1917 ~0 -0`), creating the `welsh_government` schema. The readable copy served at `welsh_government/wimd.parquet` is 127,271 bytes (`sha256:622de2a2df6d316f16e4a5b4c2d5489ea8a863dd93e992741cb5c438c7706f1d`). It and the catalogue matched origin at the edge under `scripts/check_edge.py`, and all 1,917 codes join to `lsoa21_code` in `ons/postcodes_gb`.
+`datasets/wimd` (`welsh_government/wimd`) published for the first time on 2026-12-24 (snapshot and run times are UTC on 2026-12-23), after its pull request merged. `arc run --force` with no credential ran the Protocol on DuckDB 2.0.1 with finetype's 0.6.69 extension and published 1,917 rows into `build/lake/`. Then `arc run --publish` with the credential exported in a subshell committed snapshot 50 to the live lake (run `20261223-235900-27af0ec0`, `welsh_government.wimd +1917 ~0 -0`), creating the `welsh_government` schema. The readable copy served at `welsh_government/wimd.parquet` is 127,271 bytes (`sha256:622de2a2df6d316f16e4a5b4c2d5489ea8a863dd93e992741cb5c438c7706f1d`). It and the catalogue matched origin at the edge under `scripts/check_edge.py`, `lake.yml` completed green after the publish, and all 1,917 codes join to `lsoa21_code` in `ons/postcodes_gb`.
 
 The descriptor records `x-finetype-version` 0.6.72, the version of the `finetype` binary on `PATH`. Every label is nominated, so no label came from inference.
 
