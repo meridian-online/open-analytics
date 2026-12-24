@@ -2249,6 +2249,441 @@
       "codeList": "bls/soc_2018"
     }
   },
+  "cdc.icd_10_cm": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.cdc.gov/nchs/",
+        "roles": [
+          "author"
+        ],
+        "title": "CDC, National Center for Health Statistics"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-23T20:30:48Z",
+    "description": "ICD-10-CM, the International Classification of Diseases, 10th Revision, Clinical Modification: the diagnosis codes used in the United States, from the release files of CDC's National Center for Health Statistics (NCHS). One row per code: every code valid on a claim, and every category and subdivision heading above them, with a parent for each row below a category and NCHS's chapter and block on every row. billable says which codes can be used on a claim. Source: CDC, National Center for Health Statistics, ICD-10-CM fiscal year 2027 release (in effect from 1 October 2026). Hosting the list here does not imply endorsement by CDC, the Department of Health and Human Services (HHS) or the US Government. Codes and descriptions are exactly as NCHS publishes them. Meridian added the code with its dot, the hierarchy (level, depth, parent_code, category_code and description_full), the chapter and block beside each code, release, text_source and corpus; these are not official ICD-10-CM. ICD-10-CM is free from CDC at https://www.cdc.gov/nchs/icd/icd-10-cm/files.html.",
+    "homepage": "https://meridian.online/datasets/cdc/icd_10_cm",
+    "keywords": [
+      "classification",
+      "healthcare",
+      "diagnosis",
+      "billing",
+      "reference",
+      "US"
+    ],
+    "licenses": [
+      {
+        "name": "other-pd",
+        "path": "https://www.cdc.gov/other/agencymaterials.html",
+        "title": "Public domain (CDC, National Center for Health Statistics)"
+      }
+    ],
+    "name": "icd_10_cm",
+    "resources": [
+      {
+        "bytes": 3932734,
+        "format": "parquet",
+        "hash": "sha256:eea8f98c5099f7342bd2bf5f017572ef31c39bee5eee0851ba5d90c28b4d4a87",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "icd_10_cm",
+        "path": "https://openlake.meridian.online/cdc/icd_10_cm.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 7,
+                "minLength": 3,
+                "pattern": "^[A-Z][0-9A-Z][0-9A-Z][0-9A-Z]{0,4}$"
+              },
+              "description": "The ICD-10-CM code without its dot, as claims carry it and as NCHS's code files print it (A000, S0000XA): three to seven characters. Join other data on this column.",
+              "name": "code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "identity.medical.icd10",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 8,
+                "minLength": 3,
+                "pattern": "^[A-Z][0-9A-Z][0-9A-Z](\\.[0-9A-Z]{1,4})?$"
+              },
+              "description": "The code with a dot after its third character, the form NCHS's tabular list prints (A00.0, S00.00XA). A three-character code has no dot. Added by Meridian from code.",
+              "name": "code_display",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "identity.medical.icd10",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "category",
+                  "subdivision_1",
+                  "subdivision_2",
+                  "subdivision_3",
+                  "subdivision_4"
+                ]
+              },
+              "description": "Meridian's column, not part of official ICD-10-CM. The row's position in the ladder: category (three characters), then subdivision_1 to subdivision_4, one step further below the category each time. It is not the code's length: NCHS pads some short codes with X before a seventh character, so T07XXXA is directly under T07 and is a subdivision_1.",
+              "name": "level",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 0.800000011920929,
+                "distinct": 5,
+                "domain": [
+                  "category",
+                  "subdivision_1",
+                  "subdivision_2",
+                  "subdivision_3",
+                  "subdivision_4"
+                ],
+                "open": true,
+                "rows": 98403
+              },
+              "x-finetype-label": "representation.text.word",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "Meridian's column, not part of official ICD-10-CM. The level as a number: 0 for a category, up to 4.",
+              "name": "depth",
+              "type": "integer",
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 6,
+                "minLength": 3,
+                "pattern": "^[A-Z][0-9A-Z][0-9A-Z][0-9A-Z]{0,3}$"
+              },
+              "description": "Meridian's column, not part of official ICD-10-CM. The code of the row one level up: the longest code in NCHS's file that begins this one (S0000XA is under S0000). NULL on categories.",
+              "name": "parent_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "identity.medical.icd10",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "NCHS's long description of the code or heading, exactly as its order file prints it.",
+              "name": "description",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "Meridian's column, not part of official ICD-10-CM. NCHS's descriptions of the rows above this one, from the category down, then its own, joined with ' › '.",
+              "name": "description_full",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 15,
+                "minLength": 15,
+                "pattern": "^[0-9]{4}/[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "description": "The NCHS release the row was built from: the fiscal year, which starts on 1 October of the year before, and the date NCHS's zip records for the order file, joined by '/'. The fiscal year 2027 file is 2027/2026-06-03. Added by Meridian.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "nchs"
+                ]
+              },
+              "description": "Whose text description is: nchs on every row. Added by Meridian.",
+              "name": "text_source",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 1,
+                "domain": [
+                  "nchs"
+                ],
+                "open": true,
+                "rows": 98403
+              },
+              "x-finetype-label": "representation.text.word",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "Meridian's column, not part of official ICD-10-CM. Lowercased, accent-stripped description_full: a derived free-text search field, not a source attribute.",
+              "name": "corpus",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "Whether the code is valid on a HIPAA-covered transaction such as a claim, from the flag in NCHS's order file: true where NCHS prints 1, false where it prints 0, a heading with more specific codes under it.",
+              "falseValues": [
+                "false",
+                "no",
+                "off",
+                "False",
+                "No",
+                "Off",
+                "FALSE",
+                "NO",
+                "OFF",
+                "disabled",
+                "Disabled",
+                "DISABLED",
+                "inactive",
+                "Inactive",
+                "INACTIVE"
+              ],
+              "name": "billable",
+              "trueValues": [
+                "true",
+                "yes",
+                "on",
+                "True",
+                "Yes",
+                "On",
+                "TRUE",
+                "YES",
+                "ON",
+                "enabled",
+                "Enabled",
+                "ENABLED",
+                "active",
+                "Active",
+                "ACTIVE"
+              ],
+              "type": "boolean",
+              "x-finetype-confidence": 0.9153,
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 2,
+                "domain": [
+                  "false",
+                  "true"
+                ],
+                "open": true,
+                "rows": 98403
+              },
+              "x-finetype-label": "representation.boolean.terms"
+            },
+            {
+              "constraints": {
+                "maxLength": 60,
+                "minLength": 1
+              },
+              "description": "NCHS's short description, at most 60 characters, exactly as printed, abbreviations included.",
+              "name": "short_description",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "NCHS's order number: the row's place in tabular order, the order of the official document, which is not always alphabetical order. NCHS uses it to read a range of codes. NCHS renumbers with each release, so do not use it as a key.",
+              "name": "order_number",
+              "type": "integer",
+              "x-finetype-confidence": 1.0,
+              "x-finetype-display": {
+                "number": "d"
+              },
+              "x-finetype-label": "representation.identifier.increment",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 3,
+                "minLength": 3,
+                "pattern": "^[A-Z][0-9A-Z][0-9A-Z]$"
+              },
+              "description": "Meridian's column, not part of official ICD-10-CM. The three-character category the row belongs to, for rolling codes up. On a category it is the row's own code.",
+              "name": "category_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "identity.medical.icd10",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The number of the chapter, 1 to 22, that NCHS's tabular list files the row's category in. Placed on each row by Meridian.",
+              "name": "chapter",
+              "type": "integer",
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "NCHS's title of the chapter, exactly as its tabular list prints it, with the range of categories it covers in brackets.",
+              "name": "chapter_title",
+              "type": "string",
+              "x-finetype-enum-domain": {
+                "cohesion": 0.27300000190734863,
+                "distinct": 22,
+                "domain": [
+                  "Certain conditions originating in the perinatal period (P00-P96)",
+                  "Certain infectious and parasitic diseases (A00-B99)",
+                  "Codes for special purposes (U00-U85)",
+                  "Congenital malformations, deformations, chromosomal abnormalities, and genetic disorders (Q00-QA1)",
+                  "Diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism (D50-D89)",
+                  "Diseases of the circulatory system (I00-I99)",
+                  "Diseases of the digestive system (K00-K95)",
+                  "Diseases of the ear and mastoid process (H60-H95)",
+                  "Diseases of the eye and adnexa (H00-H59)",
+                  "Diseases of the genitourinary system (N00-N99)",
+                  "Diseases of the musculoskeletal system and connective tissue (M00-M99)",
+                  "Diseases of the nervous system (G00-G99)",
+                  "Diseases of the respiratory system (J00-J99)",
+                  "Diseases of the skin and subcutaneous tissue (L00-L99)",
+                  "Endocrine, nutritional and metabolic diseases (E00-E89)",
+                  "External causes of morbidity (V00-Y99)",
+                  "Factors influencing health status and contact with health services (Z00-Z99)",
+                  "Injury, poisoning and certain other consequences of external causes (S00-T88)",
+                  "Mental, Behavioral and Neurodevelopmental disorders (F01-F99)",
+                  "Neoplasms (C00-D49)",
+                  "Pregnancy, childbirth and the puerperium (O00-O9A)",
+                  "Symptoms, signs and abnormal clinical and laboratory findings, not elsewhere classified (R00-R99)"
+                ],
+                "open": true,
+                "rows": 98403
+              },
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 7,
+                "minLength": 3,
+                "pattern": "^[A-Z][0-9A-Z][0-9A-Z](-[A-Z][0-9A-Z][0-9A-Z])?$"
+              },
+              "description": "The block NCHS's tabular list files the row's category in, by NCHS's own identifier: the range of categories it covers (A00-A09), or the category where the block holds one (B20). Placed on each row by Meridian.",
+              "name": "block",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "NCHS's title of the block, exactly as its tabular list prints it, with its range in brackets.",
+              "name": "block_title",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "code"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.cdc.gov/nchs/icd/icd-10-cm/files.html",
+        "title": "ICD-10-CM files — CDC, National Center for Health Statistics"
+      },
+      {
+        "path": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/icd10cm-code-descriptions-2027.zip",
+        "title": "ICD-10-CM fiscal year 2027 code descriptions — CDC, National Center for Health Statistics"
+      },
+      {
+        "path": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/icd10cm-table-and-index-2027.zip",
+        "title": "ICD-10-CM fiscal year 2027 tabular list (chapters and blocks) — CDC, National Center for Health Statistics"
+      }
+    ],
+    "title": "ICD-10-CM — U.S. Diagnosis Codes",
+    "x-finetype-version": "0.6.69",
+    "x-meridian-code-list": {
+      "levels": [
+        "category",
+        "subdivision_1",
+        "subdivision_2",
+        "subdivision_3",
+        "subdivision_4"
+      ]
+    },
+    "x-meridian-notes": [
+      "Source: CDC, National Center for Health Statistics, ICD-10-CM fiscal year 2027 release (in effect from 1 October 2026).",
+      "Hosting the list here does not imply endorsement by CDC, the Department of Health and Human Services (HHS) or the US Government. ICD-10-CM is free from CDC at https://www.cdc.gov/nchs/icd/icd-10-cm/files.html.",
+      "Codes and descriptions are exactly as NCHS publishes them. Meridian added the code with its dot, the hierarchy (level, depth, parent_code, category_code and description_full), the chapter and block beside each code, release, text_source and corpus; these are not official ICD-10-CM.",
+      "Filter on billable for the codes valid on a claim. The other rows are headings, which claims cannot carry: A00 is a heading, and A000 a code under it. code has no dot, as claims carry it, and code_display has it (A00.0)."
+    ]
+  },
   "census.acs_zcta": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
     "contributors": [
@@ -12254,6 +12689,365 @@
     "title": "SEC EDGAR — Company Tickers",
     "x-finetype-version": "0.6.69"
   },
+  "sec.submissions": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.sec.gov/",
+        "roles": [
+          "author"
+        ],
+        "title": "U.S. Securities and Exchange Commission"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-23T23:48:14Z",
+    "description": "The companies that file with the U.S. Securities and Exchange Commission (SEC): one row per company, with its Central Index Key (CIK), name, four-digit Standard Industrial Classification (SIC) code and that code's description, tickers and exchanges, SEC's entity type and filer category, state or country of incorporation, fiscal year end and the date of its latest filing. Look up a company's SIC code by name, ticker or CIK, or list the companies under a code. It holds companies only. SEC's file also carries the people who file ownership reports and does not mark them, so Meridian keeps a filer only when it has a SIC code, acts as an issuer of securities and has a name that reads as a company's; some companies are left out by that rule, and it is not a register of every company SEC has a record of. Most of the companies no longer file: last_filing_date shows which do. Street addresses and phone numbers are left out. SEC rebuilds its file every night and Meridian refreshes this dataset fortnightly, so it can be up to two weeks behind; release gives the date of the file it was built from. Source: U.S. Securities and Exchange Commission, EDGAR submissions data. SEC does not endorse this dataset or Meridian, and does not guarantee the data's accuracy.",
+    "homepage": "https://meridian.online/datasets/sec/submissions",
+    "keywords": [
+      "companies",
+      "industry",
+      "classification",
+      "reference",
+      "US"
+    ],
+    "licenses": [
+      {
+        "name": "other-pd",
+        "path": "https://www.sec.gov/about/privacy-information",
+        "title": "Public information, free to copy and distribute (U.S. Securities and Exchange Commission)"
+      }
+    ],
+    "name": "submissions",
+    "resources": [
+      {
+        "bytes": 1981106,
+        "format": "parquet",
+        "hash": "sha256:2b170a9e68da5ee703849e05bfa309a2c3dd776084f604f52f704c4631acc941",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "submissions",
+        "path": "https://openlake.meridian.online/sec/submissions.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {},
+              "description": "SEC's Central Index Key: the number that identifies the company in EDGAR, as an integer with no leading zeros (Apple is 320193). Unique. Join sec/company_tickers_exchange on it, or library/edgar_lei's key after writing it as text.",
+              "name": "cik",
+              "type": "integer",
+              "x-finetype-confidence": 0.85,
+              "x-finetype-label": "representation.identifier.numeric_code",
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 200,
+                "minLength": 2
+              },
+              "description": "The company's name as EDGAR holds it, with runs of spaces closed up. Older names are in capitals and some end in a state or country between slashes, such as /DE/.",
+              "name": "company_name",
+              "type": "string",
+              "x-finetype-label": "representation.text.entity_name",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^[0-9]{4}$"
+              },
+              "description": "The four-digit Standard Industrial Classification code SEC assigned the company, such as 7372, as text so a leading zero is kept.",
+              "name": "sic",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.numeric_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "SEC's description of the SIC code, such as Services-Prepackaged Software. Where SEC leaves it off a filer, it is taken from another filer with the same code; it is NULL when no filer has one.",
+              "name": "sic_description",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "The company's ticker symbols, in SEC's order, separated by commas with no spaces (GOOGL,GOOG); NULL when it has none.",
+              "name": "tickers",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "The exchanges the company's securities are listed on, each once in alphabetical order, separated by commas: CBOE, NYSE, Nasdaq, OTC or TXSE. NULL when SEC names none. The order does not match that of tickers.",
+              "name": "exchanges",
+              "type": "string",
+              "x-finetype-enum-domain": {
+                "cohesion": 0.3639999926090241,
+                "distinct": 11,
+                "domain": [
+                  "CBOE",
+                  "CBOE,NYSE",
+                  "CBOE,NYSE,Nasdaq,OTC",
+                  "NYSE",
+                  "NYSE,Nasdaq",
+                  "NYSE,Nasdaq,OTC",
+                  "NYSE,OTC",
+                  "Nasdaq",
+                  "Nasdaq,OTC",
+                  "OTC",
+                  "TXSE"
+                ],
+                "open": true,
+                "rows": 6788
+              },
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "enum": [
+                  "operating",
+                  "investment",
+                  "other"
+                ]
+              },
+              "description": "SEC's own type for the filer: operating, investment or other. Companies that no longer file are often other.",
+              "name": "entity_type",
+              "type": "string",
+              "x-curated-constraints": [
+                "enum"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 1.0,
+                "distinct": 3,
+                "domain": [
+                  "investment",
+                  "operating",
+                  "other"
+                ],
+                "open": true,
+                "rows": 64121
+              },
+              "x-finetype-label": "representation.text.word",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "SEC's filer category, by size and reporting status, such as Large accelerated filer; a company in several has them separated by a semicolon and a space. NULL when SEC gives none, as for most companies that no longer file.",
+              "name": "filer_category",
+              "type": "string",
+              "x-finetype-enum-domain": {
+                "cohesion": 0.17599999904632568,
+                "distinct": 17,
+                "domain": [
+                  "Accelerated filer",
+                  "Accelerated filer; Emerging growth company",
+                  "Accelerated filer; Smaller reporting company",
+                  "Accelerated filer; Smaller reporting company; Emerging growth company",
+                  "Emerging growth company",
+                  "Large Accelerated",
+                  "Large Accelerated; Well Known Seasoned Issuer",
+                  "Large accelerated filer",
+                  "Large accelerated filer; Smaller reporting company",
+                  "Non-accelerated filer",
+                  "Non-accelerated filer; Emerging growth company",
+                  "Non-accelerated filer; Smaller reporting company",
+                  "Non-accelerated filer; Smaller reporting company; Emerging growth company",
+                  "Smaller Reporting Accelerated",
+                  "Smaller reporting accelerated filer",
+                  "Smaller reporting company",
+                  "Smaller reporting company; Emerging growth company"
+                ],
+                "open": true,
+                "rows": 14967
+              },
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 2,
+                "minLength": 2,
+                "pattern": "^[A-Z0-9]{2}$"
+              },
+              "description": "Where the company is incorporated, as SEC's two-character code: a US state's postal abbreviation, or SEC's own code for a province or country (E9 is the Cayman Islands). These are not ISO 3166 codes. NULL when SEC has none.",
+              "name": "state_of_incorporation",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "SEC's text for state_of_incorporation: the name of a province or country, or the same two letters for a US state.",
+              "name": "state_of_incorporation_description",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])$"
+              },
+              "description": "The last day of the company's fiscal year as month and day, MMDD: 1231 is 31 December. NULL when SEC has none.",
+              "name": "fiscal_year_end",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.numeric_code",
+              "x-finetype-nominated": true
+            },
+            {
+              "description": "The date of the latest filing in EDGAR under the company's CIK, whoever made it: an insider's ownership report on the company counts.",
+              "format": "%Y-%m-%d",
+              "name": "last_filing_date",
+              "type": "date",
+              "x-finetype-display": {
+                "time": "%Y-%m-%d"
+              },
+              "x-finetype-label": "datetime.date.iso",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "maxLength": 10,
+                "minLength": 10,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 10,
+                "minLength": 10,
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "description": "The date SEC built the file this table was read from, such as 2026-12-23. The same on every row.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 65536,
+                "minLength": 1
+              },
+              "description": "The name, tickers, SIC code and SIC description in lower case with accents removed: a derived text to search, not a source field.",
+              "name": "corpus",
+              "type": "string",
+              "x-finetype-label": "representation.text.plain_text",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "cik"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.sec.gov/search-filings/edgar-application-programming-interfaces",
+        "title": "EDGAR application programming interfaces, U.S. Securities and Exchange Commission"
+      },
+      {
+        "path": "https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip",
+        "title": "Bulk submissions file (submissions.zip), U.S. Securities and Exchange Commission"
+      }
+    ],
+    "title": "Companies that file with the SEC, with their SIC codes",
+    "x-finetype-version": "0.6.72",
+    "x-joins": {
+      "$comment": "How to join this table to the two others here that carry a CIK. These are not `schema.foreignKeys`: each table is built from a source of its own on a day of its own, so neither holds every CIK of the other. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record) and guarded by `check_join_edgar` and `check_join_edgar_gleif`.",
+      "joins": [
+        {
+          "cardinality": "One to many, and partial: only a listed company has a ticker, a company with several securities has several rows there, and some filers there have no SIC code and so no row here.",
+          "compareAs": "exact",
+          "description": "The company's listed securities, one row per ticker. Join `cik` to `edgar.cik`; both are integers.",
+          "evidence": "Both tables carry SEC's own Central Index Key, from two files SEC publishes.",
+          "fields": [
+            "cik"
+          ],
+          "name": "edgar",
+          "package": "https://meridian.online/datasets/sec/company_tickers_exchange/datapackage.json",
+          "reference": {
+            "fields": [
+              "cik"
+            ],
+            "resource": "edgar"
+          }
+        },
+        {
+          "cardinality": "Partial: many companies have no LEI, and that table also covers funds and other filers left out here. Its `tier` says how sure each match is.",
+          "compareAs": "text",
+          "description": "The company's Legal Entity Identifier. Join `cik`, written as text, to `edgar_gleif.key`, on the rows whose `key_type` is `cik`; fund series there have keys of another shape (S000012345), which no CIK equals.",
+          "evidence": "`key` is the Central Index Key as SEC writes it without leading zeros, so an integer CIK written as text equals it exactly.",
+          "fields": [
+            "cik"
+          ],
+          "name": "edgar_gleif",
+          "package": "https://meridian.online/datasets/library/edgar_lei/datapackage.json",
+          "reference": {
+            "fields": [
+              "key"
+            ],
+            "resource": "edgar_gleif"
+          }
+        }
+      ],
+      "verifiedBy": "Protocol steps `measure_joins`, `check_join_edgar` and `check_join_edgar_gleif` measure and check each join against the build's published Parquet and the fetched copy of the other table on every Run."
+    },
+    "x-meridian-notes": [
+      "The data is as of the date in its release column. SEC rebuilds its file every night; Meridian refreshes this dataset fortnightly, in place under the same name, so it can be up to two weeks behind.",
+      "Companies only. A person who files ownership reports has a CIK too, and SEC does not mark which filers are people. A filer is kept when it has a SIC code other than 0000, acts as an issuer (a ticker, SEC's issuer-transactions flag, or a recent filing of a kind a person does not make) and has a name that reads as a company's. The rule errs towards leaving a filer out, so a CIK that is missing here can still be a company.",
+      "The SIC code is the one SEC assigned the filer. It belongs to an older classification than the Census Bureau's NAICS, with codes of SEC's own: do not join the two on the code.",
+      "sic is text, so a leading zero is kept: 0100 is agricultural production of crops.",
+      "cik is an integer with no leading zeros. SEC pads it to ten digits in web addresses and file names (CIK0000320193); strip the zeros before joining.",
+      "A company with several securities has them all in tickers, separated by commas. sec/company_tickers_exchange has one row per ticker, and is the table to join a ticker column to."
+    ]
+  },
   "unece.unlocode": {
     "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
     "contributors": [
@@ -13540,6 +14334,811 @@
     "x-meridian-notes": [
       "The duty rates are USITC's text as it prints it, not numbers: \"26.4%\", \"1¢/kg\" and \"Free (BH,CL,CO,…)\" are kept as written, with their units and programme codes.",
       "A rate shown here is not always the whole duty: provisions in chapter 99 of the schedule can add duties to a line. A line's footnotes point to some of them, so read chapter 99 before taking a rate as the duty owed."
+    ]
+  },
+  "welsh_government.wimd": {
+    "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+    "contributors": [
+      {
+        "path": "https://www.gov.wales",
+        "roles": [
+          "author"
+        ],
+        "title": "Welsh Government"
+      },
+      {
+        "path": "https://meridian.online",
+        "roles": [
+          "publisher",
+          "wrangler"
+        ],
+        "title": "Meridian"
+      }
+    ],
+    "created": "2026-12-23T23:59:47Z",
+    "description": "The Welsh Index of Multiple Deprivation (WIMD) 2025, the official measure of relative deprivation for small areas in Wales, from the Welsh Government: one row per 2021 Lower layer Super Output Area (LSOA), 1,917 in all, with its rank, decile, quintile, quartile and deprivation group on the index, its rank and decile on each of the eight domains, and its rank on each of eight sub-domains. Rank 1 and decile 1 are the most deprived. The index is relative: it orders Wales's small areas against each other in this edition, it does not measure how deprived an area is or identify deprived people, and it is not comparable with the indices of England, Scotland or Northern Ireland. lsoa_code matches lsoa21_code in ons/postcodes_gb, so a postcode in Wales can be given the deprivation of the area it falls in. Meridian prepared this table from two StatsWales datasets; the Welsh Government does not endorse it. Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.",
+    "homepage": "https://meridian.online/datasets/welsh_government/wimd",
+    "keywords": [
+      "deprivation",
+      "geography",
+      "statistics",
+      "reference",
+      "UK"
+    ],
+    "licenses": [
+      {
+        "name": "OGL-UK-3.0",
+        "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        "title": "Open Government Licence v3.0",
+        "x-attribution": "Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.",
+        "x-changes": "Meridian prepared this table from two StatsWales datasets: their values turned from one a line into one row per LSOA, the columns named, the local authority added from StatsWales' list of areas, the lines for local authorities (which carry no value) and each domain's quintile, quartile and deprivation group left out, a release column added, and the rows sorted by LSOA code. Every rank and decile is as published."
+      }
+    ],
+    "name": "wimd",
+    "resources": [
+      {
+        "bytes": 127271,
+        "format": "parquet",
+        "hash": "sha256:622de2a2df6d316f16e4a5b4c2d5489ea8a863dd93e992741cb5c438c7706f1d",
+        "mediatype": "application/vnd.apache.parquet",
+        "name": "wimd",
+        "path": "https://openlake.meridian.online/welsh_government/wimd.parquet",
+        "schema": {
+          "fields": [
+            {
+              "constraints": {
+                "maxLength": 9,
+                "minLength": 9,
+                "pattern": "^W01[0-9]{6}$"
+              },
+              "description": "The code of the 2021 Lower layer Super Output Area (LSOA), the Office for National Statistics' small area of about 1,600 people in Wales: W01 and six digits (W01000003). Unique, and the column to join on: it matches lsoa21_code in ons/postcodes_gb, and the 2021 LSOA code in any other data. It does not match 2011 LSOA codes where an area was split or merged for 2021.",
+              "name": "lsoa_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "description": "The LSOA's name in English as the Welsh Government lists it, a local place name with a number where a place has several LSOAs (Rhyl West 2). It is not the Office for National Statistics' name for the area, which is its local authority's name, a number and a letter. One name for each lsoa_code.",
+              "name": "lsoa_name",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 9,
+                "minLength": 9,
+                "pattern": "^W06[0-9]{6}$"
+              },
+              "description": "The code of the local authority the LSOA is in, one of Wales's 22: W06 and six digits (W06000001). It matches local_authority_code in ons/postcodes_gb.",
+              "name": "local_authority_code",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maxLength": 100,
+                "minLength": 1
+              },
+              "description": "The name of that local authority in English as StatsWales lists it (Isle of Anglesey). One name for each local_authority_code.",
+              "name": "local_authority",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength"
+              ],
+              "x-finetype-enum-domain": {
+                "cohesion": 0.7269999980926514,
+                "distinct": 22,
+                "domain": [
+                  "Blaenau Gwent",
+                  "Bridgend",
+                  "Caerphilly",
+                  "Cardiff",
+                  "Carmarthenshire",
+                  "Ceredigion",
+                  "Conwy",
+                  "Denbighshire",
+                  "Flintshire",
+                  "Gwynedd",
+                  "Isle of Anglesey",
+                  "Merthyr Tydfil",
+                  "Monmouthshire",
+                  "Neath Port Talbot",
+                  "Newport",
+                  "Pembrokeshire",
+                  "Powys",
+                  "Rhondda Cynon Taf",
+                  "Swansea",
+                  "Torfaen",
+                  "Vale of Glamorgan",
+                  "Wrexham"
+                ],
+                "open": true,
+                "rows": 1917
+              },
+              "x-finetype-label": "geography.location.region",
+              "x-finetype-nominated": true
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Welsh Index of Multiple Deprivation (WIMD) among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. The index combines eight domains with these weights: Income 22%, Employment 20%, Health 15%, Education 14%, Access to Services 10%, Housing 9%, Community Safety 5% and Physical Environment 5%. Unique. A rank is relative to the other areas in this edition: it does not say how deprived an area is, and the gap between two ranks is not a measure of the difference between them.",
+              "name": "wimd_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the index, from wimd_rank: 1 is the most deprived 10% of LSOAs (ranks 1 to 191) and 10 the least deprived 10%.",
+              "name": "wimd_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 5,
+                "minimum": 1
+              },
+              "description": "The fifth of Wales's LSOAs the area falls in on the index, from wimd_rank: 1 is the most deprived 20% of LSOAs (ranks 1 to 382) and 5 the least deprived 20%.",
+              "name": "wimd_quintile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 4,
+                "minimum": 1
+              },
+              "description": "The quarter of Wales's LSOAs the area falls in on the index, from wimd_rank: 1 is the most deprived 25% of LSOAs (ranks 1 to 479) and 4 the least deprived 25%.",
+              "name": "wimd_quartile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 5,
+                "minimum": 1
+              },
+              "description": "The Welsh Government's deprivation group for the area, from wimd_rank. The groups are smaller at the more deprived end, where areas differ most: 1 is the most deprived 10% (ranks 1 to 191), 2 the next 10% (192 to 382), 3 the next 10% (383 to 574), 4 the next 20% (575 to 958) and 5 the least deprived 50% (959 to 1,917).",
+              "name": "wimd_group",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Income domain, 22% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+              "name": "income_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the Income domain, from income_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "income_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Employment domain, 20% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+              "name": "employment_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the Employment domain, from employment_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "employment_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Health domain, 15% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+              "name": "health_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the Health domain, from health_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "health_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Education domain, 14% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+              "name": "education_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the Education domain, from education_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "education_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Access to Services domain, 10% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. The domain combines the physical_access and digital_access sub-domains.",
+              "name": "access_to_services_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the Access to Services domain, from access_to_services_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "access_to_services_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Housing domain, 9% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. The domain combines the housing_availability and housing_conditions sub-domains. A few LSOAs share a rank.",
+              "name": "housing_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the Housing domain, from housing_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "housing_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Community Safety domain, 5% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+              "name": "community_safety_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the Community Safety domain, from community_safety_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "community_safety_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the Physical Environment domain, 5% of the index, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. The domain combines the air_quality, flood_risk, green_space and noise_pollution sub-domains.",
+              "name": "physical_environment_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 10,
+                "minimum": 1
+              },
+              "description": "The tenth of Wales's LSOAs the area falls in on the Physical Environment domain, from physical_environment_rank: 1 is the most deprived 10% of LSOAs and 10 the least deprived 10%.",
+              "name": "physical_environment_decile",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the physical access sub-domain of the Access to Services domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+              "name": "physical_access_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the digital access sub-domain of the Access to Services domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. 955 LSOAs share the last rank, 1,917, which the Welsh Government gives to every area with none of the deprivation this sub-domain measures, so it is not a place in an order.",
+              "name": "digital_access_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the housing availability sub-domain of the Housing domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+              "name": "housing_availability_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the housing conditions sub-domain of the Housing domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+              "name": "housing_conditions_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the air quality sub-domain of the Physical Environment domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. A few LSOAs share a rank.",
+              "name": "air_quality_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the flood risk sub-domain of the Physical Environment domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least. 284 LSOAs share the last rank, 1,917, which the Welsh Government gives to every area with none of the deprivation this sub-domain measures, so it is not a place in an order.",
+              "name": "flood_risk_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the green space sub-domain of the Physical Environment domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+              "name": "green_space_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maximum": 1917,
+                "minimum": 1
+              },
+              "description": "The LSOA's rank on the noise pollution sub-domain of the Physical Environment domain, among Wales's 1,917 LSOAs: 1 is the most deprived and 1,917 the least.",
+              "name": "noise_pollution_rank",
+              "type": "integer",
+              "x-curated-constraints": [
+                "maximum",
+                "minimum"
+              ],
+              "x-finetype-display": {
+                "number": ",d"
+              },
+              "x-finetype-label": "representation.numeric.integer_number",
+              "x-finetype-nominated": true,
+              "x-finetype-unsupported-constraints": {
+                "pattern": "^-?[0-9]+$"
+              }
+            },
+            {
+              "constraints": {
+                "maxLength": 4,
+                "minLength": 4,
+                "pattern": "^[0-9]{4}$"
+              },
+              "description": "The edition of the Welsh Index of Multiple Deprivation the row is from, 2025, as text. One value for every row.",
+              "name": "release",
+              "type": "string",
+              "x-curated-constraints": [
+                "maxLength",
+                "minLength",
+                "pattern"
+              ],
+              "x-finetype-label": "representation.identifier.alphanumeric_id",
+              "x-finetype-nominated": true
+            }
+          ],
+          "primaryKey": [
+            "lsoa_code"
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "path": "https://www.gov.wales/welsh-index-multiple-deprivation-2025",
+        "title": "Welsh Index of Multiple Deprivation: 2025 - Welsh Government"
+      },
+      {
+        "path": "https://api.stats.gov.wales/v2/9706edd9-73ad-4902-bb12-7ccd7038626e/data?format=csv",
+        "title": "Welsh Index of Multiple Deprivation (WIMD) 2025: index and domain ranks and groups, for Lower layer Super Output Areas (LSOA) - StatsWales, Welsh Government"
+      },
+      {
+        "path": "https://api.stats.gov.wales/v2/8a91ae81-3372-4b32-ac16-c22e42044866/data?format=csv",
+        "title": "Welsh Index of Multiple Deprivation (WIMD) 2025 sub-domain ranks, for Lower layer Super Output Areas (LSOA) - StatsWales, Welsh Government"
+      },
+      {
+        "path": "https://api.stats.gov.wales/v2/9706edd9-73ad-4902-bb12-7ccd7038626e/filters",
+        "title": "The areas of the first dataset, each LSOA under its local authority - StatsWales, Welsh Government"
+      }
+    ],
+    "title": "Welsh Index of Multiple Deprivation 2025, by LSOA",
+    "x-finetype-version": "0.6.72",
+    "x-meridian-notes": [
+      "Rank 1 is the most deprived and rank 1,917 the least, on the index and on every domain and sub-domain. For most uses wimd_rank, wimd_decile or wimd_group is the column to take.",
+      "The index is relative. It says which areas are more deprived than others in Wales, not how deprived an area is; not everyone in a deprived area is deprived, and an area that is not deprived is not necessarily affluent.",
+      "Do not rank Welsh areas against those of mhclg.imd_england. The Welsh Government says the four nations' indices cannot be compared directly: their areas, indicators, methods and dates differ.",
+      "To describe a larger area, count its LSOAs in the most deprived 10%, 20% or 50% of Wales, as the Welsh Government's own deprivation profiles do. Do not average their ranks.",
+      "To attach deprivation to a postcode in Wales, join lsoa_code to lsoa21_code in ons.postcodes_gb. Postcodes in England and Scotland have no row here; England's index is mhclg.imd_england.",
+      "wimd_rank is unique. On some domains and sub-domains LSOAs share a rank, and on digital_access_rank and flood_risk_rank many share the last one, so those rank columns are not keys."
     ]
   }
 }

@@ -337,6 +337,14 @@ Each readable copy and the catalogue matched origin at the edge under `scripts/c
 
 All six descriptors record `x-finetype-version` 0.6.71, the version of the `finetype` binary that labelled the tables. The 0.6.69 extension validated their rows and labelled nothing.
 
+## WIMD
+
+`datasets/wimd` (`welsh_government/wimd`) published for the first time on 2026-12-24 (snapshot and run times are UTC on 2026-12-23), after its pull request merged. `arc run --force` with no credential ran the Protocol on DuckDB 2.0.1 with finetype's 0.6.69 extension and published 1,917 rows into `build/lake/`. Then `arc run --publish` with the credential exported in a subshell committed snapshot 50 to the live lake (run `20261223-235900-27af0ec0`, `welsh_government.wimd +1917 ~0 -0`), creating the `welsh_government` schema. The readable copy served at `welsh_government/wimd.parquet` is 127,271 bytes (`sha256:622de2a2df6d316f16e4a5b4c2d5489ea8a863dd93e992741cb5c438c7706f1d`). It and the catalogue matched origin at the edge under `scripts/check_edge.py`, and all 1,917 codes join to `lsoa21_code` in `ons/postcodes_gb`.
+
+The descriptor records `x-finetype-version` 0.6.72, the version of the `finetype` binary on `PATH`. Every label is nominated, so no label came from inference.
+
+An `arc` built with `cargo install` may not find `libduckdb` at launch on macOS. Set `DYLD_FALLBACK_LIBRARY_PATH` to the folder holding it, directly on the command or through `/usr/bin/env`'s arguments: a shell or `env` started from `/usr/bin` or `/bin` drops the variable if it is only inherited.
+
 ## What is left
 
 - **Every open Protocol has moved.** edgar_gleif was the last, on 2026-11-17 (see its section above). Each publishes by `arc run` alone, on DuckDB 2.0, and the engine check holds its footers to that pin.
