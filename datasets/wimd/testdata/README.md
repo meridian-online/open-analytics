@@ -24,7 +24,7 @@ The 28 LSOAs are:
 
 | Fixture | Stands in for | Kept |
 |---|---|---|
-| `lake_descriptors.json` | `emit_descriptors`' `all`, the bundle of every published table's descriptor | The same bundle as `../../../scripts/testdata/lake_descriptors.json`. The lake does not hold `welsh_government.wimd` yet, so the bundle has no entry for it |
-| `published/welsh_government.wimd.datapackage.json` | `emit_descriptors`' `out`, the table's descriptor as the lake holds it, which the stamp carries `created` from | A placeholder that names the one resource, with no `hash` or `created`, since the lake holds no copy. A real run writes no file here on a first publish; `arc test` needs every output of a fixtured step. Replace it with the lake's copy after the first publish |
+| `lake_descriptors.json` | `emit_descriptors`' `all`, the bundle of every published table's descriptor | The same bundle as `../../../scripts/testdata/lake_descriptors.json`. The bundle holds `welsh_government.wimd`'s own entry |
+| `published/welsh_government.wimd.datapackage.json` | `emit_descriptors`' `out`, the table's descriptor as the lake holds it, which the stamp carries `created` from | The lake's copy, as a run wrote it after the first publish on 2026-12-24 |
 | `lake_descriptors_none.json` | `emit_descriptors`' `all`, in the first pass case, which lets `describe` run on the fixture's rows | An empty object: a lake holding no other table, so label agreement compares the build with nothing but itself |
 | `described.json` | `describe`, in the last pass case | The descriptor `describe` wrote for the full table (1,917 rows) in a run against StatsWales' files on 2026-12-23, copied from `build/stage/described.json`. Copy it again after a change to `descriptor.overrides.json` or `nominations.finetype.json` and a full run |
