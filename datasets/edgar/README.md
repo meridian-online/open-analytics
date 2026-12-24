@@ -77,7 +77,7 @@ The last step publishes `sec.company_tickers_exchange` into the open lake (<http
 
 ## Run
 
-Needs the `arc` binary, `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`), plus `curl` for the fetch: `arc run`.
+Needs the `arc` binary, `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`.
 
 ## The step list
 

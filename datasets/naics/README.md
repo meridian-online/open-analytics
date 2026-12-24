@@ -36,7 +36,7 @@ The last step publishes `census.naics_2022` into the open lake (<https://openlak
 
 ## Run
 
-Needs the `arc` binary, `duckdb` (with the `excel` extension), `uv` (for the checks), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`), plus `curl` for the fetch: `arc run`.
+Needs the `arc` binary, `duckdb` (with the `excel` extension), `uv` (for the checks), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`.
 
 ## The step list
 

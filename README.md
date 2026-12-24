@@ -26,7 +26,7 @@ Meridian's own analyses of public data, each a Protocol with its charts and repo
 
 ## Ask a dataset what it is
 
-Every dataset at its current address carries its own description; the frozen flat files from before the move do not. Each Protocol's last step stamps the descriptor into the Parquet it just built, and all eighteen current objects were published through that step; on 2026-11-18 the query below returned the descriptor for each. `check_descriptors.py` prints how many of the published resources carry their own description on every run, and the stamp's own behaviour is covered on every pull request. What nothing here covers is a Protocol run end to end, because no workflow runs `arc run`.
+Every dataset at its current address carries its own description; the frozen flat files from before the move do not. Each Protocol's last step stamps the descriptor into the Parquet it just built, and every table in the lake was published through that step; on 2026-12-24 each of the 39 readable copies carried its descriptor. `check_descriptors.py` prints how many of the published resources carry their own description on every run, and the stamp's own behaviour is covered on every pull request. What nothing here covers is a Protocol run end to end, because no workflow runs `arc run`.
 
 A stamped dataset carries its description **inside the file**, in the Parquet
 footer, so a URL is the only thing you need to know about it — no second file, no
@@ -74,11 +74,11 @@ The emitter needs `duckdb` and `pyyaml`, and no credential; `--all --bundle FILE
 | NAICS 2017 to 2022 concordance | 1,150 | Public domain | [U.S. Census Bureau](https://www.census.gov/naics/) | [naics_2017_to_2022.parquet](https://openlake.meridian.online/census/naics_2017_to_2022.parquet) |
 | NAICS 2022 index — business descriptions coded to industries | 20,373 | Public domain | [U.S. Census Bureau](https://www.census.gov/naics/) | [naics_2022_titles.parquet](https://openlake.meridian.online/census/naics_2022_titles.parquet) |
 | EDGAR ↔ GLEIF — company-to-LEI crosswalk | 0.2M | CC0-1.0 | SEC + GLEIF | [edgar_lei.parquet](https://openlake.meridian.online/library/edgar_lei.parquet) |
-| HTS — Harmonized Tariff Schedule of the United States | 42,036 | Public domain | [USITC](https://hts.usitc.gov/) | [hts.parquet](https://openlake.meridian.online/usitc/hts.parquet) |
+| HTS — Harmonized Tariff Schedule of the United States | 42,050 | Public domain | [USITC](https://hts.usitc.gov/) | [hts.parquet](https://openlake.meridian.online/usitc/hts.parquet) |
 | Schedule B — U.S. Export Classification Codes | 16,727 | Public domain | [U.S. Census Bureau](https://www.census.gov/foreign-trade/schedules/b/index.html) | [schedule_b.parquet](https://openlake.meridian.online/census/schedule_b.parquet) |
 | Schedule B 2021 to 2022 obsolete-to-new table | 3,043 | Public domain | [U.S. Census Bureau](https://www.census.gov/foreign-trade/schedules/b/index.html) | [schedule_b_2021_to_2022.parquet](https://openlake.meridian.online/census/schedule_b_2021_to_2022.parquet) |
 | FIPS — U.S. State and County Codes | 3,301 | Public domain | [U.S. Census Bureau](https://www.census.gov/library/reference/code-lists/ansi.html) | [fips.parquet](https://openlake.meridian.online/census/fips.parquet) |
-| OurAirports — Airports with ICAO codes | 10,734 | Public domain | [OurAirports](https://ourairports.com/data/) | [ourairports.parquet](https://openlake.meridian.online/library/ourairports.parquet) |
+| OurAirports — Airports with ICAO codes | 10,762 | Public domain | [OurAirports](https://ourairports.com/data/) | [ourairports.parquet](https://openlake.meridian.online/library/ourairports.parquet) |
 | HCPCS Level II — Healthcare Common Procedure Coding System | 8,770 | Public domain | [CMS](https://www.cms.gov/medicare/coding-billing/healthcare-common-procedure-system) | [hcpcs.parquet](https://openlake.meridian.online/cms/hcpcs.parquet) |
 | NDC Directory — National Drug Code | 340K | CC0-1.0 | [FDA](https://www.fda.gov/drugs/drug-approvals-and-databases/national-drug-code-directory) | [ndc.parquet](https://openlake.meridian.online/fda/ndc.parquet) |
 | SOC 2018 — Standard Occupational Classification (U.S.) | 1,447 | Public domain | [BLS](https://www.bls.gov/soc/2018/home.htm) | [soc_2018.parquet](https://openlake.meridian.online/bls/soc_2018.parquet) |
@@ -110,7 +110,7 @@ The emitter needs `duckdb` and `pyyaml`, and no credential; `--all --bundle FILE
 The **Rows** figures are counted from the published objects themselves on every
 run of the checks below, not maintained by hand.
 
-HTS, Schedule B, HCPCS Level II, the NDC directory and ICD-10-CM are code lists: every level of their hierarchy is a row with its parent, and all five lead with the same ten core columns, which `scripts/check_code_list.py` holds them to. [`docs/code-lists.md`](docs/code-lists.md) is the guide for building the next one: the contract, how a code-list Protocol is laid out, how its release is recorded, and the decisions behind each list.
+FIPS, HCPCS Level II, HTS, ICD-10-CM, NAICS 2022, the NDC directory, OurAirports, Schedule B, SOC 2018, SOC 2020 and UN/LOCODE are code lists: every level of their hierarchy is a row with its parent, and all of them lead with the same ten core columns, which `scripts/check_code_list.py` holds them to. [`docs/code-lists.md`](docs/code-lists.md) is the guide for building the next one: the contract, how a code-list Protocol is laid out, how its release is recorded, and the decisions behind each list.
 
 The ZCTA, British postcode, deprivation and Postal Area tables are postcode reference data: plain tables to join a postcode column to. [`docs/postcode-reference-data.md`](docs/postcode-reference-data.md) says how they join, what is left out (Northern Ireland's postcodes, Scotland's deprivation index and Canada's forward sortation areas among them) and why.
 
@@ -230,7 +230,7 @@ a `command:` step rewrites it into one that names the step, and editing a `comma
 step's command line changes the fingerprint printed in its row — the line is never
 printed — so the README is regenerated in the same commit. The manifest is parsed
 as YAML rather than scanned — `grep -c 'command:' datasets/edgar_gleif/arcform.yaml`
-returns 4 for a file with no `command:` step in it. Its `examined N of M` line counts
+does not return 0, though the file has no `command:` step in it. Its `examined N of M` line counts
 every `arcform.yaml` in the repository, and lists the ones it held to no README and why,
 so a run that covers a subset cannot read as full coverage.
 
@@ -267,8 +267,8 @@ the reference implementation whether these packages load at all. Data Package v2
 Table Schema field object is a fifteen-branch `oneOf`, one branch per type, each giving
 `constraints` its own properties set, so a keyword beside the wrong `type` is a
 whole-package refusal rather than surplus a reader skips — which is why the reference-implementation
-job exists and is strict with an empty rejections list. All eight descriptors shipped here are now
-accepted by `frictionless==5.19.0`, validating the engine correction. It attributes
+job exists and is strict with an empty rejections list. Every descriptor the lake serves is
+accepted by `frictionless==5.19.0`, which the lake check runs over each. It attributes
 each refusal to the field that drew it by re-offering that field on its own, because
 `frictionless` names no field in its note and raises the same sentence for every `date`
 column; a note the fields do not account for is reported against the package rather
@@ -328,11 +328,6 @@ Found a data error? **[Report it](../../issues/new?template=data-error.yml)** �
 corrections are published in place.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a fix, and what a source's licence has to allow.
-
-## What's coming here
-
-- Per-dataset build recipes: the pipeline that turns each official source
-  release into the published Parquet, so every byte is reproducible.
 
 ## License
 

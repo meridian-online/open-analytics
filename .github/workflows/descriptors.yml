@@ -63,7 +63,7 @@
 #
 # `protocol-readme-self-test` and `protocol-readme` read `arcform.yaml` as YAML and hold
 # each README's step list to its manifest. The manifest is PARSED, never grepped:
-# `grep -c 'command:' datasets/edgar_gleif/arcform.yaml` is 4 with no `command:` step.
+# `grep -c 'command:' datasets/edgar_gleif/arcform.yaml` is not 0, with no `command:` step.
 #
 # `arc-manifest-load-self-test` and `arc-manifest-load` ask `arc` itself.
 # `scripts/arc_manifest_load` links `arc`'s spec loader, `arc::spec::Manifest::load`, at
