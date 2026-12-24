@@ -125,7 +125,7 @@ What those steps do, in phases:
    the registered LEI. The crosswalk replaces those filers' name matches with the
    registration, so the figure is the matcher's precision where the answer is known, not
    a measurement of the published name-matched rows.
-5. **tier** — combine `authoritative` ∪ `confirmed` ∪ `candidate`; a deterministic
+5. **tier** — combine `authoritative` ∪ `confirmed` ∪ `candidate` ∪ `ambiguous`; a deterministic
    edge always wins over a name match for the same key.
 6. **package** — enrich from the sources, stamp `as_of`, and materialise the terminal edge
    table. An edge's `legal_name`, `jurisdiction` and `reg_status` come from the lake's

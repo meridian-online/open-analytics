@@ -39,13 +39,11 @@
 # their types instead. This is the same move datasets/edgar makes for company_name and
 # corpus, and for the same reason.
 #
-# THE EMBEDDING EXTENSION IS NOT FETCHED, and it is the one input here that does not
-# arrive from a URL. `text_embed@1` names a loadable DuckDB extension the Protocol
-# puts on disk; it never downloads or installs one, and this manifest pins no URL for
-# that artifact today, so `vendor/subtoken.duckdb_extension` is git-ignored and
-# README.md says how to install and place it. Absent, the step refuses in milliseconds
-# naming the file it looked for. When the artifact has a URL this becomes an
-# `http_fetch@1` step and nothing else here moves.
+# THE EMBEDDING EXTENSION IS NOT FETCHED BY THE RUN, and it is the one input here that
+# is not. `text_embed@1` names a loadable DuckDB extension the Protocol puts on disk; it
+# never downloads or installs one. `vendor/subtoken.duckdb_extension` is git-ignored, and
+# README.md gives the command that copies it from DuckDB's community repository. Absent,
+# the step refuses in milliseconds naming the file it looked for.
 #
 # WHY THE URL IS PINNED BY REVISION AND BY HASH, and what that pin is worth: the same
 # as ../scienceqa/arcform.yaml, which states it at length. On a real transfer the

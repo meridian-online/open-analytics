@@ -113,4 +113,4 @@ The last step publishes `census.naics_2022_titles` into the open lake (<https://
 
 ## Run
 
-Needs the `arc` binary at a revision with `arc test` (arcform main from `c57f7bf`, the `ARC_REV` in `.github/workflows/descriptors.yml`, since every Protocol sets `on_descriptor_change`; no tagged release has it yet), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's two workbooks takes under a minute; the tests take under two minutes.
+Needs `arc` built from arcform's `main` at the `ARC_REV` in `.github/workflows/descriptors.yml`, since the Protocol uses `run_protocol@1`, which arc 0.3.0 does not have; `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's two workbooks takes under a minute; the tests take under two minutes.
