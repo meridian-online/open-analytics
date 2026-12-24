@@ -12,8 +12,8 @@
 --   * the tabular list (icd10cm-tabular_-<year>.xml), for the chapter and block NCHS
 --     files each three-character category under, and their titles.
 --
--- A code's second character is a digit in all but the categories NCHS added for fiscal
--- year 2027, QA0 and QA1, so a letter is admitted there.
+-- A code's second character is a digit in all but two categories, QA0 (which NCHS added
+-- for fiscal year 2026) and QA1 (2027), so a letter is admitted there.
 --
 -- Codes and descriptions are NCHS's, unchanged. The ladder is Meridian's reading of the
 -- codes: a row's parent is the longest code in the file that begins it. NCHS pads a

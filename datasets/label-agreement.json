@@ -3145,7 +3145,7 @@
         "icd_10_cm.code_display": "^[A-Z][0-9A-Z][0-9A-Z](\\.[0-9A-Z]{1,4})?$",
         "icd_10_cm.parent_code": "^[A-Z][0-9A-Z][0-9A-Z][0-9A-Z]{0,3}$"
       },
-      "reason": "cdc/icd_10_cm holds ICD-10-CM codes in four columns that are different things: `code` is any code on the list without its dot, three to seven characters; `code_display` is the same code with a dot after its third character, so up to eight; `parent_code` is a code with others under it, which has at most six; and `category_code` is the three-character category. Each declares the shape it holds. None takes finetype's own ICD-10 pattern, which admits only dotted codes, no chapter 22 code (U00 to U85) and no letter as the second character, as in the categories QA0 and QA1 that NCHS's fiscal year 2027 release added."
+      "reason": "cdc/icd_10_cm holds ICD-10-CM codes in four columns that are different things: `code` is any code on the list without its dot, three to seven characters; `code_display` is the same code with a dot after its third character, so up to eight; `parent_code` is a code with others under it, which has at most six; and `category_code` is the three-character category. Each declares the shape it holds. None takes finetype's own ICD-10 pattern, which admits only dotted codes, no chapter 22 code (U00 to U85) and no letter as the second character, as in the categories QA0 and QA1, which NCHS added for fiscal years 2026 and 2027."
     }
   ],
   "corrections": []
