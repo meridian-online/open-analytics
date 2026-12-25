@@ -58,11 +58,15 @@
 # `SELECT row_number() OVER () AS id, question AS text FROM data_frame`, so `question`
 # is the column whose map anybody comparing against that gallery is looking at.
 #
-# THE EMBEDDING EXTENSION IS NOT FETCHED BY THE RUN, and it is the one input here that
-# is not. `text_embed@1` names a loadable DuckDB extension the Protocol puts on disk; it
-# never downloads or installs one. `vendor/subtoken.duckdb_extension` is git-ignored, and
-# README.md gives the command that copies it from DuckDB's community repository. Absent,
-# the step refuses in milliseconds naming the file it looked for.
+# THE EMBEDDING STEP USES `embed-text`, NOT A HAND-PLACED EXTENSION FILE. `embed-text`
+# is a SQL catalogue operation backed by the vetted `subtoken` DuckDB extension. `arc`
+# installs `subtoken` from DuckDB's community repository itself and checks the build
+# against the SHA-256 pinned under `extensions:` below (`arc upgrade subtoken` pins the
+# build for your DuckDB version and platform). No file under `vendor/` is needed.
+# Because `embed-text` reads a table and writes a table, `corpus` loads the fetched
+# Parquet first and `export_embedded` writes the sorted Parquet that `umap_project@1`
+# reads. A missing question text gets a NULL vector rather than zeros, which
+# `umap_project@1` refuses.
 #
 # WHY THE URL IS PINNED BY REVISION AND BY HASH, and what that pin is worth: the same
 # as ../scienceqa/arcform.yaml, which states it at length. The URL addresses a
@@ -90,18 +94,28 @@ steps:
       headers:
         User-Agent: "Meridian Protocol (open-analytics demo; research@meridian.online)"
 
-  # The source is already Parquet and its columns are already scalars, so it is fed to
-  # the embedder as fetched. ../supergpqa/arcform.yaml has one more step than this at
-  # the same point, and the difference is its source being JSONL: `text_embed` reads
-  # Parquet, so that Protocol has to convert before it can embed and this one does not.
+  # `embed-text` reads a DuckDB table and writes one, so the fetched Parquet is loaded
+  # into `corpus` first, embedded in DuckDB via the vetted `subtoken` extension, and
+  # exported with `ORDER BY ALL` before `project_questions` reads it. `id` is distinct on
+  # all 182,822 rows and sorts first, so `ORDER BY ALL` pins the row order `umap_project`
+  # fits over.
+  - name: corpus
+    sql: models/corpus.sql
+    depends_on: [build/medmcqa.src.parquet]
+    produces: [corpus]
+
   - name: embed_questions
-    op: text_embed@1
+    sql: models/embed_questions.sql
+    extensions:
+      - subtoken
+
+  - name: export_embedded
+    op: parquet_export@1
     with:
-      input: build/medmcqa.src.parquet
-      text_column: question
-      extension: vendor/subtoken.duckdb_extension
-      out: build/medmcqa.embedded.parquet
-      vector_column: embedding
+      input: embed_questions
+      dest: build/medmcqa.embedded.parquet
+      compression: zstd
+      order_by: "ALL"
 
   # `metric: cosine`, not the default euclidean. The vectors this extension returns
   # are L2-normalised, so each one is a direction and the distance that reads it as
@@ -140,3 +154,7 @@ steps:
       parquet: build/medmcqa.parquet
       overrides: descriptor.overrides.json
       out: datapackage.json
+extensions:
+  subtoken:
+    v2.0.1:
+      osx_arm64: 521796c58f0911491b7e200c047b5bc8f55832430b2486aa86f1ff111a080cff

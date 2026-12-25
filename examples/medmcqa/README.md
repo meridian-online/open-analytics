@@ -34,36 +34,31 @@ cd examples/medmcqa && arc run
 
 A repository tag is not the licensor speaking, which is the finding [`../scienceqa/arcform.yaml`](../scienceqa/arcform.yaml) records against a mirror whose tag contradicted its own card body; and a code repository's licence is not a grant over data it links to, which is the finding [`../movies/arcform.yaml`](../movies/arcform.yaml) records against a BSD-3-Clause covering vega-datasets' infrastructure. Both apply here at once. So all three readings are written into the descriptor and none is relied on. Referencing a URL an end user may lawfully fetch is not redistribution and needs no grant; **treat the output as unlicensed third-party content** until someone has terms in writing from the licensor.
 
-## Before it will run: the embedding extension
+## The embedding extension
 
-`text_embed@1` names a loadable DuckDB extension the Protocol puts on disk. It never downloads or installs one — an artifact fetched invisibly would be a graph edge that does not appear in the graph — so it is the one input here that does not arrive from a URL. The extension is `subtoken`, published in DuckDB's community repository. A build loads only on the DuckDB release it was built for, so install it with the same `duckdb` CLI arc runs, which needs arc v0.2.2 or later and DuckDB 2.0, and copy the file DuckDB reports it installed:
+`embed_questions` runs arc's `embed-text` catalogue operation, backed by the vetted `subtoken` DuckDB extension ([meridian-online/subtoken](https://github.com/meridian-online/subtoken)). `arc` installs `subtoken` from DuckDB's community repository itself and checks the installed build against the SHA-256 pinned under `extensions:` in `arcform.yaml`, so no hand-placed file under `vendor/` is needed. Run `arc upgrade subtoken` to pin the build for your DuckDB version and platform.
 
-```sh
-mkdir -p vendor
-duckdb -noheader -list -c "INSTALL subtoken FROM community; SELECT install_path FROM duckdb_extensions() WHERE extension_name = 'subtoken'" | xargs -I{} cp {} vendor/
-```
-
-Keep the file name `subtoken.duckdb_extension`: DuckDB derives the extension's entry point from it, so a renamed copy does not load. [meridian-online/subtoken](https://github.com/meridian-online/subtoken) says how to build it yourself.
-
-`vendor/` is git-ignored. Absent, the run stops in milliseconds naming the file it looked for, before `uv` is spawned.
+Because `embed-text` reads a DuckDB table and writes a DuckDB table, `corpus` loads the fetched Parquet first and `export_embedded` writes the sorted `build/medmcqa.embedded.parquet` that `umap_project@1` reads. A missing question text gets a NULL vector (where the retired `text_embed@1` operator wrote zeros), which `umap_project@1` refuses; all 182,822 rows here carry a non-null question.
 
 ## Reproducibility
 
-Two cold runs — `rm -rf build && arc run` — produce a byte-identical export, sha256 `f820a057ca5b1df449fa5bfb08f697da6acdc9eb0f36133aea942e7abf1a2640`, the same comparison the other Protocols in this directory hold themselves to. Three things make the projection land in the same place twice: the seed is frozen in the operator's script rather than exposed in `arcform.yaml`, the thread count is pinned to one before numpy and numba load, and row order is pinned by reading each Parquet single-threaded with insertion order preserved. `ORDER BY ALL` on the export is a **total** order here — `id` is the source's UUID and all 182,822 are distinct — so this Protocol does not need the weaker tie-between-identical-rows argument [`../scienceqa/arcform.yaml`](../scienceqa/arcform.yaml) makes, and `models/load.sql` gates on that premise rather than asserting it.
+Two cold runs (`rm -rf build && arc run`) produce a byte-identical export, sha256 `9a2919692c05370880d11cdc43b53c916c8f80533679730c36ac21f3b3698785`, the same comparison the other Protocols in this directory hold themselves to. Three things make the projection land in the same place twice: the seed is frozen in the operator's script rather than exposed in `arcform.yaml`, the thread count is pinned to one before numpy and numba load, and row order is pinned by reading each Parquet single-threaded with insertion order preserved. `ORDER BY ALL` on **both** exports (`export_embedded` and `export_medmcqa`) is a **total** order here (`id` is the source's UUID and all 182,822 are distinct), so this Protocol pins both the row order `umap_project` fits over and the final export without needing the weaker tie-between-identical-rows argument [`../scienceqa/arcform.yaml`](../scienceqa/arcform.yaml) makes, and `models/load.sql` gates on that premise rather than asserting it.
 
 ## The step list
 
 <!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
 
-All 6 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
+All 8 steps are `sql:` models or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
 | # | Step | How it runs |
 |---|---|---|
 | 1 | `fetch_medmcqa` | `op: http_fetch@1` |
-| 2 | `embed_questions` | `op: text_embed@1` |
-| 3 | `project_questions` | `op: umap_project@1` |
-| 4 | `load` | `sql: models/load.sql` |
-| 5 | `export_medmcqa` | `op: parquet_export@1` |
-| 6 | `describe` | `op: datapackage_describe@1` |
+| 2 | `corpus` | `sql: models/corpus.sql` |
+| 3 | `embed_questions` | `sql: models/embed_questions.sql` |
+| 4 | `export_embedded` | `op: parquet_export@1` |
+| 5 | `project_questions` | `op: umap_project@1` |
+| 6 | `load` | `sql: models/load.sql` |
+| 7 | `export_medmcqa` | `op: parquet_export@1` |
+| 8 | `describe` | `op: datapackage_describe@1` |
 
 <!-- /protocol-steps -->

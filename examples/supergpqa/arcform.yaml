@@ -25,13 +25,11 @@
 # apart two of them are. There is no `neighbors` column and none can be recovered from
 # two coordinates.
 #
-# WHY THIS HAS TWO MORE STEPS THAN ../medmcqa. The source is JSONL and `text_embed`
-# reads Parquet, so the corpus is shaped and exported before it can be embedded. That
-# buys something beyond the format conversion: `models/corpus.sql` is where the
-# source's `options` array is flattened and where three facts about the data are
-# gated, and it runs SECOND — before the embed and the projection, which are the two
-# expensive steps. A Protocol that discovers its input is wrong after projecting
-# 26,529 vectors has spent the money for nothing.
+# WHY `corpus` SHAPES AND GATES BEFORE THE EMBED. The source is JSONL and `models/corpus.sql`
+# flattens its `options` array and runs three data and attribution gates at step 2,
+# before `embed_questions` and `project_questions`, which are the two expensive steps.
+# A Protocol that discovers its input is wrong after projecting 26,529 vectors has spent
+# the time for nothing.
 #
 # THE TYPES ARE DECLARED, NOT INFERRED. `read_json`'s auto-detection samples the file
 # and settles the schema from what it sees, so a column's type becomes a property of
@@ -39,11 +37,15 @@
 # their types instead. This is the same move datasets/edgar makes for company_name and
 # corpus, and for the same reason.
 #
-# THE EMBEDDING EXTENSION IS NOT FETCHED BY THE RUN, and it is the one input here that
-# is not. `text_embed@1` names a loadable DuckDB extension the Protocol puts on disk; it
-# never downloads or installs one. `vendor/subtoken.duckdb_extension` is git-ignored, and
-# README.md gives the command that copies it from DuckDB's community repository. Absent,
-# the step refuses in milliseconds naming the file it looked for.
+# THE EMBEDDING STEP USES `embed-text`, NOT A HAND-PLACED EXTENSION FILE. `embed-text`
+# is a SQL catalogue operation backed by the vetted `subtoken` DuckDB extension. `arc`
+# installs `subtoken` from DuckDB's community repository itself and checks the build
+# against the SHA-256 pinned under `extensions:` below (`arc upgrade subtoken` pins the
+# build for your DuckDB version and platform). No file under `vendor/` is needed.
+# Because `embed-text` reads a table and writes a table, `embed_questions` runs directly
+# on `corpus`, and `export_embedded` writes the sorted Parquet that `umap_project@1`
+# reads. A missing question text gets a NULL vector rather than zeros, which
+# `umap_project@1` refuses.
 #
 # WHY THE URL IS PINNED BY REVISION AND BY HASH, and what that pin is worth: the same
 # as ../scienceqa/arcform.yaml, which states it at length. On a real transfer the
@@ -80,27 +82,23 @@ steps:
     depends_on: [build/supergpqa.src.jsonl, descriptor.overrides.json]
     produces: [corpus]
 
+  - name: embed_questions
+    sql: models/embed_questions.sql
+    extensions:
+      - subtoken
+
   # ORDER BY ALL here, and not only on the final export. This file is what the
   # projection is fit over, and `umap_project` pins row order by reading its input
-  # single-threaded with insertion order preserved — which pins the fit to the order
+  # single-threaded with insertion order preserved, which pins the fit to the order
   # of THIS file. `uuid` is distinct on all 26,529 rows and sorts first, so the order
   # is total and the map lands in the same place on every run.
-  - name: export_corpus
+  - name: export_embedded
     op: parquet_export@1
     with:
-      input: corpus
-      dest: build/supergpqa.corpus.parquet
+      input: embed_questions
+      dest: build/supergpqa.embedded.parquet
       compression: zstd
       order_by: "ALL"
-
-  - name: embed_questions
-    op: text_embed@1
-    with:
-      input: build/supergpqa.corpus.parquet
-      text_column: question
-      extension: vendor/subtoken.duckdb_extension
-      out: build/supergpqa.embedded.parquet
-      vector_column: embedding
 
   # `metric: cosine`, not the default euclidean, for the reason ../medmcqa/arcform.yaml
   # gives: the vectors this extension returns are L2-normalised, so each is a direction
@@ -132,3 +130,7 @@ steps:
       parquet: build/supergpqa.parquet
       overrides: descriptor.overrides.json
       out: datapackage.json
+extensions:
+  subtoken:
+    v2.0.1:
+      osx_arm64: 521796c58f0911491b7e200c047b5bc8f55832430b2486aa86f1ff111a080cff

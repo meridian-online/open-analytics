@@ -94,7 +94,8 @@
       "description": "The 4 to 10 answer options the source offers, joined with ' || ' — the source's `options` array flattened to a single delimited string, because a list column is not a shape the export/describe pair in this directory has handled. The delimiter is ' || ' and not the ' | ' examples/scienceqa uses, because 31 of these 26,529 rows carry ' | ' inside an option and splitting on it would return the wrong options for those 31. models/corpus.sql stops the run if ' || ' ever appears inside an option."
     },
     "answer": {
-      "description": "The text of the correct option, as the source records it."
+      "description": "The text of the correct option, as the source records it.",
+      "constraints": {}
     },
     "answer_letter": {
       "description": "The correct option's letter, A through J. It selects `answer` out of `answer_options` on all 26,529 rows; models/corpus.sql stops the run if the letter and the text ever name different options."

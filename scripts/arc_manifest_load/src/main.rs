@@ -64,7 +64,7 @@ fn main() -> ExitCode {
         let shown = path.strip_prefix(&root).unwrap_or(path).display();
         let dir = path.parent().expect("a manifest path always has a parent");
         match Manifest::load(dir) {
-            Ok(manifest) => println!("loaded  {shown} ({} step(s))", manifest.steps.len()),
+            Ok(manifest) => println!("loaded  {shown} ({} step(s))", manifest.top_level_steps().len()),
             Err(error) => {
                 refused += 1;
                 eprintln!("REFUSED {shown}: {error}");
