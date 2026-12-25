@@ -31,16 +31,20 @@
       "description": "The question text. THIS is the column that was embedded and projected — the Embedding Atlas gallery's own generator for this dataset names it, as `SELECT row_number() OVER () AS id, question AS text FROM data_frame`."
     },
     "opa": {
-      "description": "Answer option A, under the source's own abbreviated name."
+      "description": "Answer option A, under the source's own abbreviated name.",
+      "constraints": {}
     },
     "opb": {
-      "description": "Answer option B, under the source's own abbreviated name."
+      "description": "Answer option B, under the source's own abbreviated name.",
+      "constraints": {}
     },
     "opc": {
-      "description": "Answer option C, under the source's own abbreviated name."
+      "description": "Answer option C, under the source's own abbreviated name.",
+      "constraints": {}
     },
     "opd": {
-      "description": "Answer option D, under the source's own abbreviated name."
+      "description": "Answer option D, under the source's own abbreviated name.",
+      "constraints": {}
     },
     "cop": {
       "description": "Correct option: 0-based index into opa/opb/opc/opd, as the source records it. Meaningless on its own without the four option columns — read answer_text instead. The source's `test` split sets this to -1 on every row; this Protocol builds `train`, where it is 0-3, and models/load.sql stops the run if a value outside 0-3 ever appears."
@@ -67,7 +71,8 @@
       "description": "A fingerprint of the exact feature matrix and knobs the UMAP fit consumed, the same value on every row. Two exports carrying the same value came from one fit and their coordinates are comparable; two carrying different values are two maps, and a position in one says nothing about a position in the other."
     },
     "answer_text": {
-      "description": "The text of the correct option, joined here from `cop` so a reader does not have to index the four option columns by hand."
+      "description": "The text of the correct option, joined here from `cop` so a reader does not have to index the four option columns by hand.",
+      "constraints": {}
     }
   }
 }

@@ -1,15 +1,15 @@
--- MedMCQA's `validation` split, with its map coordinates, into a shape a dashboard
+-- MedMCQA's `train` split, with its map coordinates, into a shape a dashboard
 -- can read.
 --
 -- The input is not the fetched file: it is what `umap_project` wrote, which is the
 -- fetched file's columns plus `embedding`, `projection_x`, `projection_y` and
 -- `projection_fit_id`. Two things happen here and nothing else.
 --
---   • `embedding` is DROPPED. It is a FLOAT[256] per row — 182,822 x 256 floats, about
---     187 MB of vectors — and no chart in the analysis surface reads a vector column.
---     What a map needs is the two coordinates the vectors were reduced to, and those
---     survive. An analyst who wants the vectors themselves runs the Protocol and
---     reads build/medmcqa.embedded.parquet, which is where they already are.
+--   • `embedding` is DROPPED. It is a FLOAT[] of 256 numbers per row (182,822 x 256
+--     floats, about 187 MB of vectors), and no chart in the analysis surface reads a
+--     vector column. What a map needs is the two coordinates the vectors were reduced
+--     to, and those survive. An analyst who wants the vectors themselves runs the
+--     Protocol and reads build/medmcqa.embedded.parquet, which is where they already are.
 --   • `answer_text` is ADDED, joined from `cop`. The source records the correct
 --     answer as an integer 0-3 indexing the four option columns, and an index alone
 --     means nothing to a chart-building surface without also reading four other
