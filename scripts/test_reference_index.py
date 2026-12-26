@@ -485,6 +485,90 @@ class ReferenceIndexSelfTest(unittest.TestCase):
             bit = (h1 + i * h2) % 256
             self.assertTrue(raw[bit >> 3] & (1 << (bit & 7)))
 
+        # Non-power-of-two golden vector (30 keys -> 304 bits, 2^64 % 304 != 0) pinning
+        # non-wrapping u128 arithmetic matching Brightfield's Rust BloomFilter::from_keys.
+        keys_30 = [f"KEY_{i:02d}" for i in range(30)]
+        bloom_30 = ri.build_bloom(keys_30)
+        self.assertEqual(bloom_30["num_bits"], 304)
+        self.assertEqual(
+            bloom_30["bits_b64"],
+            "KxHSb2TGK/ME6zWUPbTiQKG2Vf+PUBjX/0hCXIzhzDrI/XrHLi4=",
+        )
+        for k in keys_30:
+            self.assertTrue(ri.bloom_contains(bloom_30, k))
+
+    def test_sigv4_matches_official_aws_s3_put_object_vector(self) -> None:
+        # Official AWS S3 Signature Version 4 documentation test vector ("Example: PUT Object").
+        body = b"Welcome to Amazon S3."
+        payload_sha = hashlib.sha256(body).hexdigest()
+        self.assertEqual(
+            payload_sha,
+            "44ce7dd67c959e0d3524ffac1771dfbba87d2b6b4b4e99e42034a8b803f8b072",
+        )
+        headers = ri.sign_s3_headers(
+            method="PUT",
+            url="https://examplebucket.s3.amazonaws.com/test$file.text",
+            payload_sha256=payload_sha,
+            access_key_id="AKIAIOSFODNN7EXAMPLE",
+            secret_access_key="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+            region="us-east-1",
+            extra_headers={
+                "Date": "Fri, 24 May 2013 00:00:00 GMT",
+                "x-amz-storage-class": "REDUCED_REDUNDANCY",
+            },
+            now=datetime(2013, 5, 24, 0, 0, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(
+            headers["Authorization"],
+            "AWS4-HMAC-SHA256 "
+            "Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request, "
+            "SignedHeaders=date;host;x-amz-content-sha256;x-amz-date;x-amz-storage-class, "
+            "Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd",
+        )
+
+    def test_fails_closed_on_missing_meta_fields_missing_resource_and_empty_datasets(self) -> None:
+        # Empty datasets list is rejected by validate_index.
+        with self.assertRaisesRegex(ri.ValidationError, "at least one dataset"):
+            ri.validate_index(
+                {
+                    "version": 1,
+                    "generated_at": "2026-12-26T00:00:00Z",
+                    "catalog_url": "https://openlake.meridian.online/catalog/open.ducklake",
+                    "filters": {},
+                    "datasets": [],
+                }
+            )
+
+        # Missing meta.fields rows for a non-excluded table fails closed.
+        self.lake.add_table(
+            "census.fips",
+            "census/fips.parquet",
+            make_parquet(self.root / "p/fips_nofields.parquet", "SELECT '06001' AS code"),
+            [],
+        )
+        with self.assertRaisesRegex(ri.IndexError_, "census.fips: catalogue meta.fields has no rows"):
+            ri.build_index(str(self.lake.catalog), verbose=False)
+
+        # Fields present but none marked is_key = true fails closed.
+        self.lake.add_table(
+            "census.fips",
+            "census/fips.parquet",
+            make_parquet(self.root / "p/fips_nokey.parquet", "SELECT '06001' AS code"),
+            [{"name": "code", "type": "string", "is_key": False}],
+        )
+        with self.assertRaisesRegex(ri.IndexError_, "census.fips: catalogue meta.fields marks no column"):
+            ri.build_index(str(self.lake.catalog), verbose=False)
+
+        # Missing resources[0].path fails closed.
+        con = self.lake._connect()
+        con.execute(
+            "UPDATE l.meta.descriptors SET descriptor = ? WHERE table_name = 'census.fips'",
+            [json.dumps({"name": "fips", "resources": []})],
+        )
+        con.execute("DETACH l")
+        with self.assertRaisesRegex(ri.IndexError_, "census.fips: stored descriptor declares no resources"):
+            ri.build_index(str(self.lake.catalog), verbose=False)
+
     def test_build_schema_ordering_multikey_prefix_shared_and_byte_determinism(self) -> None:
         populate_standard_lake(self.lake, self.root)
         out1 = self.root / "idx1.json.gz"
@@ -728,6 +812,25 @@ class ReferenceIndexSelfTest(unittest.TestCase):
         self.assertEqual(r_drift.returncode, ri.EXIT_FAILED)
         self.assertIn("missing dataset(s): census/fips", r_drift.stderr)
 
+        # Corrupt attribution metadata -> verify catches it (exit 1).
+        local_idx = self.root / "attr-drift.json.gz"
+        raw_doc = ri.decode_index_gz(
+            self.lake.s3_objects["/meridian-open/catalog/reference-index.json.gz"]["body"]
+        )
+        for ds in raw_doc["datasets"]:
+            if ds["id"] == "ons/postcodes_gb":
+                ds["attribution"] = "Wrong attribution"
+        local_idx.write_bytes(ri.encode_index_gz(raw_doc))
+        r_attr = self._run_cli("verify", "--catalog", cat_url, "--file", str(local_idx), "--bypass-edge")
+        self.assertEqual(r_attr.returncode, ri.EXIT_FAILED)
+        self.assertIn("ons/postcodes_gb.attribution differs", r_attr.stderr)
+
+        # Missing local --file exits 2 cleanly with no traceback.
+        r_missing = self._run_cli("verify", "--catalog", cat_url, "--file", str(self.root / "no-such.json.gz"))
+        self.assertEqual(r_missing.returncode, ri.EXIT_ERROR)
+        self.assertIn("cannot read", r_missing.stderr)
+        self.assertNotIn("Traceback", r_missing.stderr)
+
         # Corrupt version in local file -> fails validation.
         bad = self.root / "bad.json.gz"
         bad.write_bytes(gzip.compress(json.dumps({"version": 99}).encode("utf-8"), mtime=0))
@@ -794,7 +897,26 @@ steps:
         self.assertEqual(marker.read_text(encoding="utf-8").strip(), "run --publish")
         self.assertNotIn("/meridian-open/catalog/reference-index.json.gz", self.lake.s3_objects)
 
-        # When arc succeeds, extra args are forwarded and reference-index.json.gz is uploaded automatically.
+        # Nonexistent --arc-bin fails cleanly with exit 2 and no traceback.
+        r_noarc = self._run_cli(
+            "publish-protocol",
+            str(proto_dir),
+            "--arc-bin",
+            str(self.root / "no-such-arc"),
+            "--endpoint-url",
+            self.lake.s3_endpoint,
+            "--quiet",
+            env_extra=creds,
+        )
+        self.assertEqual(r_noarc.returncode, ri.EXIT_ERROR)
+        self.assertIn("cannot run", r_noarc.stderr)
+        self.assertNotIn("Traceback", r_noarc.stderr)
+
+        # When arc succeeds, extra args are forwarded, reference-index.json.gz is uploaded
+        # automatically, and --check-edge verifies both the published dataset and the index.
+        self.lake.objects["/census/fips.parquet"] = make_parquet(
+            self.root / "p/fips_edge.parquet", "SELECT '06001' AS code"
+        )
         r_ok = self._run_cli(
             "publish-protocol",
             str(proto_dir),
@@ -802,17 +924,19 @@ steps:
             str(fake_arc),
             "--endpoint-url",
             self.lake.s3_endpoint,
+            "--check-edge",
             "--quiet",
             "--",
             "--param",
             "as_of=2026-12-27",
             env_extra=creds,
         )
-        self.assertEqual(r_ok.returncode, ri.EXIT_OK, r_ok.stderr)
+        self.assertEqual(r_ok.returncode, ri.EXIT_OK, r_ok.stdout + r_ok.stderr)
         self.assertEqual(
             marker.read_text(encoding="utf-8").strip(),
             "run --publish --param as_of=2026-12-27",
         )
+        self.assertIn("catalog/reference-index.json.gz: edge matches origin", r_ok.stdout)
         self.assertIn("/meridian-open/catalog/reference-index.json.gz", self.lake.s3_objects)
         # Verify the uploaded index matches the catalogue!
         r_ver = self._run_cli(

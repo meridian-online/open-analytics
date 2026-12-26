@@ -232,9 +232,10 @@ def build_bloom(
 ) -> dict[str, Any]:
     """Deterministic SHA-256 double-hashed Bloom filter (LSB-first bit layout).
 
-    Bit-for-bit identical to Brightfield's Rust `BloomFilter::from_keys` / `contains`:
-    `h1 = u64_le(sha256[0..8])`, `h2 = u64_le(sha256[8..16]) | 1`,
-    `bit_i = (h1 + i * h2) % num_bits`.
+    Bit-for-bit identical to Brightfield's Rust `BloomFilter::from_keys` / `contains`,
+    which widens `h1` and `h2` to `u128` (non-wrapping arithmetic) before taking the
+    modulus: `h1 = u64_le(sha256[0..8])`, `h2 = u64_le(sha256[8..16]) | 1`,
+    `bit_i = (u128(h1) + i * u128(h2)) % num_bits`.
     """
     unique = sorted(set(keys))
     n = max(len(unique), 1)
@@ -256,7 +257,7 @@ def build_bloom(
 
 
 def bloom_contains(filter_obj: dict[str, Any], key: str) -> bool:
-    """Test membership in an encoded `exact_bloom` or `prefix_bloom` dict."""
+    """Test membership in an encoded `exact_bloom` or `prefix_bloom` dict (non-wrapping u128 math)."""
     num_bits = int(filter_obj["num_bits"])
     num_hashes = int(filter_obj["num_hashes"])
     buf = base64.b64decode(filter_obj["bits_b64"])
@@ -502,12 +503,20 @@ def build_index(
         desc = lake.stored[table_name]
         resources = desc.get("resources") or []
         if not resources or not isinstance(resources[0], dict) or not isinstance(resources[0].get("path"), str):
-            continue
+            raise IndexError_(
+                f"{table_name}: stored descriptor declares no resources[0].path"
+            )
         url = str(resources[0]["path"])
         fields = fields_by_table.get(table_name) or []
+        if not fields:
+            raise IndexError_(
+                f"{table_name}: catalogue meta.fields has no rows for this table"
+            )
         key_fields = [f for f in fields if f.get("is_key")]
         if not key_fields:
-            continue
+            raise IndexError_(
+                f"{table_name}: catalogue meta.fields marks no column with is_key = true"
+            )
         try:
             pub = lake.publication(table_name, url)
         except LakeError as exc:
@@ -759,6 +768,8 @@ def validate_index(index: Any) -> None:
     datasets = index.get("datasets")
     if not isinstance(datasets, list):
         raise ValidationError("reference index datasets must be a JSON list")
+    if not datasets:
+        raise ValidationError("reference index must contain at least one dataset")
 
     ids: list[str] = []
     for ds in datasets:
@@ -1084,8 +1095,11 @@ def publish_index(
     sha256_hex = hashlib.sha256(gz_bytes).hexdigest()
 
     if out is not None:
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(gz_bytes)
+        try:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(gz_bytes)
+        except OSError as exc:
+            raise IndexError_(f"cannot write {out}: {exc}") from exc
 
     if dry_run:
         print(
@@ -1205,11 +1219,16 @@ def verify_index_against_catalogue(
         got, want = got_by_id[ds_id], want_by_id[ds_id]
         for field_name in (
             "table_name",
+            "title",
+            "description",
+            "homepage",
             "url",
             "sha256",
             "download_bytes",
             "row_count",
             "licence_spdx",
+            "licence_title",
+            "attribution",
             "has_geometry",
             "bundled",
             "keys",
@@ -1321,8 +1340,11 @@ def command_build(args: argparse.Namespace) -> int:
     )
     gz_bytes = encode_index_gz(index)
     out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(gz_bytes)
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(gz_bytes)
+    except OSError as exc:
+        raise IndexError_(f"cannot write {out}: {exc}") from exc
     sha = hashlib.sha256(gz_bytes).hexdigest()
     print(
         f"wrote {out}: {len(index['datasets'])} datasets, {len(index['filters'])} filters, "
@@ -1351,7 +1373,10 @@ def command_publish(args: argparse.Namespace) -> int:
 
 def command_verify(args: argparse.Namespace) -> int:
     if args.file is not None:
-        raw_bytes = Path(args.file).read_bytes()
+        try:
+            raw_bytes = Path(args.file).read_bytes()
+        except OSError as exc:
+            raise IndexError_(f"cannot read {args.file}: {exc}") from exc
         source = str(args.file)
     else:
         raw_bytes = fetch_url_bytes(args.url, bypass_edge=args.bypass_edge)
@@ -1396,7 +1421,10 @@ def command_publish_protocol(args: argparse.Namespace) -> int:
     arc_args = list(getattr(args, "arc_args", None) or [])
     cmd = [args.arc_bin, "run", "--publish", *arc_args]
     print(f"publish-protocol: running {' '.join(cmd)} in {cfg.protocol_dir}", flush=True)
-    proc = subprocess.run(cmd, cwd=str(cfg.protocol_dir), check=False)
+    try:
+        proc = subprocess.run(cmd, cwd=str(cfg.protocol_dir), check=False)
+    except OSError as exc:
+        raise IndexError_(f"cannot run {args.arc_bin!r}: {exc}") from exc
     if proc.returncode != 0:
         print(
             f"publish-protocol: arc run --publish failed (exit {proc.returncode}); "
@@ -1431,7 +1459,10 @@ def command_publish_protocol(args: argparse.Namespace) -> int:
             *cfg.dataset_addresses,
         ]
         print(f"publish-protocol: running {' '.join(edge_cmd)}", flush=True)
-        edge_proc = subprocess.run(edge_cmd, check=False)
+        try:
+            edge_proc = subprocess.run(edge_cmd, check=False)
+        except OSError as exc:
+            raise IndexError_(f"cannot run {check_edge_script}: {exc}") from exc
         if edge_proc.returncode != 0:
             return edge_proc.returncode
 
