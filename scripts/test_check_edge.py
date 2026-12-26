@@ -307,6 +307,21 @@ class CheckEdgeSelfTest(unittest.TestCase):
         self.assertEqual(r.returncode, EXIT_ERROR, r.stdout + r.stderr)
         self.assertIn("ERROR", r.stderr)
 
+    def test_reference_index_flag_checks_index_handover_and_cache_control(self) -> None:
+        self.lake.put("/catalog/reference-index.json.gz", '"ri1"', body=b"\x1f\x8btest")
+        r = self.run_check("--reference-index", "fda/ndc")
+        self.assertEqual(r.returncode, EXIT_OK, r.stdout + r.stderr)
+        self.assertIn(f"ok   {self.base}catalog/reference-index.json.gz: edge matches origin", r.stdout)
+        self.assertEqual(
+            set(self.lake.requests),
+            {"/catalog/open.ducklake", "/catalog/reference-index.json.gz", "/fda/ndc.parquet"},
+        )
+
+        self.lake.put("/catalog/reference-index.json.gz", '"ri2"', body=b"\x1f\x8btest", cache_control=None)
+        r_bad = self.run_check("--reference-index", "fda/ndc")
+        self.assertEqual(r_bad.returncode, EXIT_BEHIND, r_bad.stdout + r_bad.stderr)
+        self.assertIn("reference-index.json.gz: the origin sends cache-control (none)", r_bad.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

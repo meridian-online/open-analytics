@@ -67,6 +67,7 @@ USER_AGENT = "meridian-open-analytics check_edge (+https://github.com/meridian-o
 MAX_AGE_LIMIT = 60
 RANGE = "bytes=0-1023"
 STABLE_CATALOGUE = "catalog/open.ducklake"
+STABLE_REFERENCE_INDEX = "catalog/reference-index.json.gz"
 DATASET_ADDRESS = re.compile(r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*$")
 # A file name that is a hash of its content, optionally after a prefix: `3dc65776711ebb9a.parquet`, `open-0c3c….ducklake`.
 CONTENT_ADDRESSED = re.compile(r"(?:^|-)[0-9a-f]{16,}$")
@@ -176,16 +177,29 @@ def catalogue_dataset_urls(catalog_url: str) -> list[str]:
     return list(dict.fromkeys(urls))
 
 
-def resolve(addresses: list[str], lake: str, timeout: float) -> list[str]:
+def resolve(
+    addresses: list[str],
+    lake: str,
+    timeout: float,
+    *,
+    include_reference_index: bool = False,
+) -> list[str]:
     """Turn the arguments into URLs: always the catalogue when dataset addresses are checked."""
     del timeout  # reserved for signature compatibility with callers
     base = lake if lake.endswith("/") else f"{lake}/"
     catalog_url = urllib.parse.urljoin(base, STABLE_CATALOGUE)
+    ref_index_url = urllib.parse.urljoin(base, STABLE_REFERENCE_INDEX)
     if not addresses:
-        return list(dict.fromkeys([catalog_url, *catalogue_dataset_urls(catalog_url)]))
+        urls = [catalog_url]
+        if include_reference_index:
+            urls.append(ref_index_url)
+        urls.extend(catalogue_dataset_urls(catalog_url))
+        return list(dict.fromkeys(urls))
 
     has_dataset = any(not a.startswith(("http://", "https://")) for a in addresses)
-    urls: list[str] = [catalog_url] if has_dataset else []
+    urls = [catalog_url] if has_dataset else []
+    if include_reference_index:
+        urls.append(ref_index_url)
     for address in addresses:
         if address.startswith(("http://", "https://")):
             urls.append(address)
@@ -241,9 +255,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--within", type=float, default=120.0, help="seconds the edge has to hand over")
     ap.add_argument("--interval", type=float, default=10.0, help="seconds between rounds")
     ap.add_argument("--timeout", type=float, default=30.0, help="seconds per request")
+    ap.add_argument(
+        "--reference-index",
+        action="store_true",
+        help="also check catalog/reference-index.json.gz alongside the requested addresses",
+    )
     args = ap.parse_args(argv)
     try:
-        urls = resolve(args.addresses, args.lake, args.timeout)
+        urls = resolve(
+            args.addresses,
+            args.lake,
+            args.timeout,
+            include_reference_index=args.reference_index,
+        )
         return check(urls, args.within, args.interval, args.timeout)
     except ProbeError as exc:
         print(f"ERROR {exc}", file=sys.stderr)
