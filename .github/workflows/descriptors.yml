@@ -32,10 +32,12 @@
 # `self-test` for the descriptor check, `engine-version-self-test` for the engine pin,
 # `join-self-test` for declared joins, `code-list-self-test`,
 # `label-agreement-self-test`, `constraint-ratchet-self-test`, `frictionless-self-test`,
-# `emit-descriptor-self-test` for the emitter, `lake-check-self-test` for how the
-# lake check sorts what it finds, and `edge-check-self-test` for the check a publisher
-# runs straight after a publish, that the edge hands each stable address over to the
-# origin's new bytes. Two families of reasons outlive the jobs that moved:
+# `emit-descriptor-self-test` for the emitter, `reference-index-self-test` for the
+# compact reference-dataset discovery index builder, SigV4 uploader and publish wrapper,
+# `lake-check-self-test` for how the lake check sorts what it finds, and
+# `edge-check-self-test` for the check a publisher runs straight after a publish, that the
+# edge hands each stable address over to the origin's new bytes. Two families of reasons
+# outlive the jobs that moved:
 #
 #   A descriptor is stamped into the footer of the object it describes and declares that
 #   object's sha256, so correcting a published declaration is a republish. That is why
@@ -214,6 +216,19 @@ jobs:
         run: python scripts/test_lake_catalogue.py
       - name: the descriptor round-trips, an unpublished table is refused, the tree is laid out
         run: python scripts/test_emit_descriptor.py
+
+  reference-index-self-test:
+    name: the compact reference-index builder, uploader and publish wrapper work offline
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: install duckdb and pyyaml
+        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}"
+      - name: scratch lake, Bloom filters, SigV4 upload, verify and publish-protocol wrapper
+        run: python scripts/test_reference_index.py
 
   description-needs-no-repository:
     name: the description comes back with the repository blocked
