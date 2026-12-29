@@ -397,6 +397,199 @@ class TheCheckRefusesRatherThanSkips(ScratchTree):
         self.assertIn("This Protocol runs no opaque `command:`/shell step.", block)
 
 
+class BlocksAndWaits(ScratchTree):
+    """Blocks, their inner steps and waits render as arcform's README check does."""
+
+    def test_block_inner_steps_and_wait_render_as_arc_does(self) -> None:
+        manifest = textwrap.dedent(
+            """\
+            name: alpha
+            steps:
+              - name: fetch_list
+                only_if: |
+                  SELECT count(*) > 0
+                  FROM ready;
+                for_each:
+                  table: listed
+                  key: ticker
+                retry:
+                  max_attempts: 3
+                steps:
+                  - name: fetch_one
+                    op: http_fetch@1
+                    with:
+                      url: https://example.invalid/{{ticker}}.csv
+                      out: build/{{ticker}}.csv
+                  - name: load_one
+                    sql: models/load.sql
+              - name: pause
+                wait:
+                  for:
+                    sec: 5
+            """
+        )
+        block = self.settled(slug="alpha", manifest=manifest)
+        self.assertIn(
+            "This Protocol has 3 steps, of which 1 is a `wait:`. This Protocol runs no "
+            "opaque `command:`/shell step.",
+            block,
+        )
+        self.assertIn(
+            "| 1 | `fetch_list` | `steps:` only if: SELECT count(*) > 0 FROM ready, "
+            "asked when the run reaches it; for each row of listed, read when the run "
+            "reaches it; tried up to 3 times while a check inside fails |",
+            block,
+        )
+        self.assertIn("| 1.1 | `fetch_one` | `op: http_fetch@1` |", block)
+        self.assertIn("| 1.2 | `load_one` | `sql: models/load.sql` |", block)
+        self.assertIn("| 2 | `pause` | `wait:` |", block)
+
+    def test_for_each_values_and_pipe_escape_render_as_arc_does(self) -> None:
+        manifest = textwrap.dedent(
+            """\
+            name: alpha
+            steps:
+              - name: one_item
+                only_if: "SELECT 'a' || 'b' = 'ab'"
+                for_each:
+                  values: [only]
+                  key: item
+                steps:
+                  - name: run_one
+                    sql: models/one.sql
+              - name: two_items
+                for_each:
+                  values: [first, second]
+                  key: item
+                steps:
+                  - name: run_two
+                    sql: models/two.sql
+            """
+        )
+        block = self.settled(slug="alpha", manifest=manifest)
+        self.assertIn(
+            "All 2 steps are `sql:` models or typed `op:` operators from the arcform catalog.",
+            block,
+        )
+        self.assertIn(
+            "| 1 | `one_item` | `steps:` only if: SELECT 'a' \\|\\| 'b' = 'ab', "
+            "asked when the run reaches it; for each of 1 value |",
+            block,
+        )
+        self.assertIn("| 1.1 | `run_one` | `sql: models/one.sql` |", block)
+        self.assertIn("| 2 | `two_items` | `steps:` for each of 2 values |", block)
+        self.assertIn("| 2.1 | `run_two` | `sql: models/two.sql` |", block)
+
+    def test_shell_step_inside_a_block_is_named_and_fingerprinted(self) -> None:
+        manifest = textwrap.dedent(
+            """\
+            name: alpha
+            steps:
+              - name: conditional
+                only_if: "SELECT true"
+                steps:
+                  - name: fetch
+                    command: "./run.sh"
+            """
+        )
+        block = self.settled(slug="alpha", manifest=manifest)
+        self.assertIn(
+            "1 step, which runs through an opaque `command:`/shell step: `fetch`.",
+            block,
+        )
+        self.assertNotIn("runs no opaque", block)
+        self.assertIn(f"| 1.1 | `fetch` | {fingerprint('./run.sh')} |", block)
+
+        edited = manifest.replace("./run.sh", "./other.sh")
+        (self.datasets / "alpha" / "arcform.yaml").write_text(edited, encoding="utf-8")
+        result = run_check(self.datasets)
+        self.assertEqual(result.returncode, EXIT_DISAGREEMENT, result.stdout + result.stderr)
+        self.assertIn(f"+| 1.1 | `fetch` | {fingerprint('./other.sh')} |", result.stderr)
+
+    def test_duplicate_name_of_an_inner_step_is_refused_and_named(self) -> None:
+        cases = (
+            (
+                "top_and_inner",
+                """\
+                name: alpha
+                steps:
+                  - name: load
+                    sql: models/load.sql
+                  - name: group
+                    only_if: "SELECT true"
+                    steps:
+                      - name: load
+                        sql: models/other.sql
+                """,
+                "load",
+            ),
+            (
+                "two_blocks",
+                """\
+                name: alpha
+                steps:
+                  - name: first
+                    only_if: "SELECT true"
+                    steps:
+                      - name: shared
+                        sql: models/a.sql
+                  - name: second
+                    only_if: "SELECT false"
+                    steps:
+                      - name: shared
+                        sql: models/b.sql
+                """,
+                "shared",
+            ),
+            (
+                "block_and_inner",
+                """\
+                name: alpha
+                steps:
+                  - name: repeat
+                    only_if: "SELECT true"
+                    steps:
+                      - name: repeat
+                        sql: models/a.sql
+                """,
+                "repeat",
+            ),
+        )
+        for label, body, dup in cases:
+            with self.subTest(label):
+                write_dataset(self.datasets, "alpha", textwrap.dedent(body), block=None)
+                result = run_check(self.datasets, "--write")
+                self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
+                self.assertIn(f"declares two steps named {dup!r}", result.stderr)
+
+    def test_malformed_block_or_wait_is_refused(self) -> None:
+        cases = (
+            (
+                "empty_block",
+                "name: alpha\nsteps:\n  - name: b\n    only_if: 'SELECT true'\n    steps: []\n",
+            ),
+            (
+                "block_without_control",
+                "name: alpha\nsteps:\n  - name: b\n    steps:\n      - name: s\n        sql: a.sql\n",
+            ),
+            (
+                "nested_block",
+                "name: alpha\nsteps:\n  - name: outer\n    only_if: 'SELECT true'\n    steps:\n"
+                "      - name: inner\n        only_if: 'SELECT true'\n        steps:\n"
+                "          - name: s\n            sql: a.sql\n",
+            ),
+            (
+                "wait_without_for",
+                "name: alpha\nsteps:\n  - name: w\n    wait: {}\n",
+            ),
+        )
+        for label, body in cases:
+            with self.subTest(label):
+                write_dataset(self.datasets, "alpha", body, block=None)
+                result = run_check(self.datasets, "--write")
+                self.assertEqual(result.returncode, EXIT_ERROR, result.stdout + result.stderr)
+
+
 class EveryManifestIsExamined(ScratchTree):
     """A check that stopped after the first dataset would still exit 0 without this."""
 

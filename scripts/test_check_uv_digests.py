@@ -115,6 +115,58 @@ class CheckUvDigests(unittest.TestCase):
         self.assertEqual(result.returncode, EXIT_DISAGREEMENT, result.stdout + result.stderr)
         self.assertIn("runs scripts/extract.py, which is not at", result.stdout)
 
+    def test_uv_step_with_no_digest_inside_a_block_fails(self) -> None:
+        folder = self.root / "a"
+        (folder / "scripts").mkdir(parents=True)
+        (folder / "scripts" / "extract.py").write_bytes(SCRIPT)
+        (folder / "arcform.yaml").write_text(
+            textwrap.dedent(
+                """\
+                name: a
+                steps:
+                  - name: each_file
+                    for_each:
+                      values: [one]
+                      key: item
+                    steps:
+                      - name: extract_in_block
+                        op: uv@1
+                        with:
+                          script: scripts/extract.py
+                """
+            ),
+            encoding="utf-8",
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, EXIT_DISAGREEMENT, result.stdout + result.stderr)
+        self.assertIn("step `extract_in_block` pins no `sha256:` for scripts/extract.py", result.stdout)
+        self.assertIn("checked 1 uv@ step(s) across 1 manifest(s); 1 disagreement(s)", result.stdout)
+
+    def test_uv_step_with_agreeing_digest_inside_a_block_passes_and_is_counted(self) -> None:
+        folder = self.root / "a"
+        (folder / "scripts").mkdir(parents=True)
+        (folder / "scripts" / "extract.py").write_bytes(SCRIPT)
+        (folder / "arcform.yaml").write_text(
+            textwrap.dedent(
+                f"""\
+                name: a
+                steps:
+                  - name: maybe
+                    only_if: "SELECT true"
+                    steps:
+                      - name: extract_in_block
+                        op: uv@1
+                        with:
+                          script: scripts/extract.py
+                          sha256: {DIGEST}
+                """
+            ),
+            encoding="utf-8",
+        )
+        result = run(self.root)
+        self.assertEqual(result.returncode, EXIT_OK, result.stdout + result.stderr)
+        self.assertIn("checked 1 uv@ step(s) across 1 manifest(s); 0 disagreement(s)", result.stdout)
+
     def test_a_uv_step_in_a_comment_declares_nothing(self) -> None:
         folder = self.root / "a"
         folder.mkdir()

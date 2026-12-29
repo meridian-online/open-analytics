@@ -225,6 +225,33 @@ class Emit(unittest.TestCase):
         self.assertEqual(r.stdout, out.read_bytes())
         self.assertIn("Census\u2019s".encode("utf-8"), r.stdout)
 
+    def test_ducklake_write_inside_a_block_gives_its_tables_to_protocol_tables(self) -> None:
+        import emit_descriptor
+
+        s = scratch(self)
+        (s.datasets / "fips" / "arcform.yaml").write_text(
+            "name: fips\n"
+            "steps:\n"
+            "  - name: maybe_publish\n"
+            "    only_if: \"SELECT true\"\n"
+            "    steps:\n"
+            "      - name: publish\n"
+            "        op: ducklake_write@1\n"
+            "        with:\n"
+            "          tables:\n"
+            "            - table: census.fips\n"
+            "              descriptor: build/datapackage.json\n",
+            encoding="utf-8",
+        )
+        self.assertIn(
+            ("fips", "census.fips", "datapackage.json"),
+            emit_descriptor.protocol_tables(s.datasets),
+        )
+        out = s.root / "out"
+        r = s.run("--all", "--tree", str(out))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads((out / "datasets" / "fips" / "datapackage.json").read_text())["name"], "fips")
+
 
 class LakeBundleFixtures(unittest.TestCase):
     """The lake bundle the tests read is one snapshot, copied into each Protocol whose
