@@ -60,6 +60,7 @@ import duckdb
 import yaml
 
 from lake_catalogue import LakeError, PUBLIC_CATALOG, iso_second, read_lake
+from protocol_steps import every_step
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -1276,10 +1277,15 @@ def read_protocol_publish_config(protocol_dir: Path) -> ProtocolPublishConfig:
     if not isinstance(doc, dict):
         raise IndexError_(f"{manifest_path}: manifest is not a YAML mapping")
 
+    try:
+        walked = every_step(doc)
+    except ValueError as exc:
+        raise IndexError_(f"{manifest_path}: {exc}") from exc
+
     publish_steps = [
         step
-        for step in (doc.get("steps") or [])
-        if isinstance(step, dict) and step.get("op") == "ducklake_write@1"
+        for step, _block in walked
+        if step.get("op") == "ducklake_write@1"
     ]
     if len(publish_steps) != 1:
         raise IndexError_(

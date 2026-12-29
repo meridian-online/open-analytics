@@ -38,6 +38,7 @@ from pathlib import Path
 import yaml
 
 from lake_catalogue import PUBLIC_CATALOG, LakeError, Publication, read_lake
+from protocol_steps import every_step
 
 DATASETS = Path(__file__).resolve().parent.parent / "datasets"
 
@@ -61,12 +62,12 @@ def protocol_tables(datasets_dir: Path) -> list[tuple[str, str, str]]:
     found = []
     for manifest in sorted(Path(datasets_dir).glob("*/arcform.yaml")):
         doc = yaml.safe_load(manifest.read_text()) or {}
-        for step in doc.get("steps") or []:
+        for step, _block in every_step(doc):
             if step.get("op") != "ducklake_write@1":
                 continue
             for t in (step.get("with") or {}).get("tables") or []:
                 found.append((manifest.parent.name, t["table"], Path(t["descriptor"]).name))
-    return found
+    return list(dict.fromkeys(found))
 
 
 def encode(value: object) -> str:

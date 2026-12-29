@@ -60,6 +60,7 @@ with whether it was examined and, if not, why.
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import difflib
 import hashlib
 import re
@@ -68,6 +69,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from protocol_steps import every_step, is_block
 
 EXIT_OK = 0
 EXIT_DISAGREEMENT = 1
@@ -85,6 +88,7 @@ SHELL_KIND = "`command:` (shell"
 # Hex characters of the SHA-256 kept in a shell step's row: enough that two different
 # command lines do not meet by accident, short enough for a table cell.
 FINGERPRINT_LENGTH = 12
+STEP_ARMS = ("sql", "check", "measure", "op", "command", "wait", "steps")
 
 # Anchored at a line start, and every occurrence is found rather than the first: a
 # second opener means the README has two blocks and there is no answer to which one
@@ -97,22 +101,120 @@ class CheckError(Exception):
     """A fault in the inputs — not a disagreement between them."""
 
 
-def step_kind(step: dict[str, Any], where: str, index: int) -> str:
+@dataclass(frozen=True)
+class StepRow:
+    """One row of the rendered step table, in manifest order."""
+
+    number: str
+    name: str
+    kind: str
+    is_block: bool = False
+
+
+def block_sentence(block: dict[str, Any], where: str, label: str) -> str:
+    """When a block's steps run, in one line, matching `arc protocol readme`."""
+    one_line = lambda text: " ".join(text.split())
+    parts: list[str] = []
+
+    only_if = block.get("only_if")
+    if only_if is not None:
+        if not isinstance(only_if, str) or not only_if.strip():
+            raise CheckError(
+                f"{where}: block {label} ({block.get('name', '<unnamed>')!r}) declares "
+                f"an empty `only_if:`"
+            )
+        query = one_line(only_if).rstrip(";")
+        parts.append(f"only if: {query}, asked when the run reaches it")
+
+    for_each = block.get("for_each")
+    if for_each is not None:
+        if not isinstance(for_each, dict):
+            raise CheckError(
+                f"{where}: block {label} ({block.get('name', '<unnamed>')!r}) declares "
+                f"`for_each:` that is not a mapping"
+            )
+        values = for_each.get("values")
+        table = for_each.get("table")
+        file_src = for_each.get("file")
+        sources = [values is not None, table is not None, file_src is not None]
+        if sum(sources) != 1:
+            raise CheckError(
+                f"{where}: block {label} ({block.get('name', '<unnamed>')!r}) `for_each:` "
+                f"must declare exactly one of `values`, `table` or `file`"
+            )
+        if values is not None:
+            if not isinstance(values, list):
+                raise CheckError(
+                    f"{where}: block {label} ({block.get('name', '<unnamed>')!r}) "
+                    f"`for_each.values` is not a list"
+                )
+            word = "value" if len(values) == 1 else "values"
+            parts.append(f"for each of {len(values)} {word}")
+        else:
+            source = table if table is not None else file_src
+            if not isinstance(source, str) or not source.strip():
+                raise CheckError(
+                    f"{where}: block {label} ({block.get('name', '<unnamed>')!r}) "
+                    f"`for_each` source is empty"
+                )
+            parts.append(f"for each row of {one_line(source)}, read when the run reaches it")
+
+    retry = block.get("retry")
+    if retry is not None:
+        if not isinstance(retry, dict):
+            raise CheckError(
+                f"{where}: block {label} ({block.get('name', '<unnamed>')!r}) declares "
+                f"`retry:` that is not a mapping"
+            )
+        max_attempts = retry.get("max_attempts")
+        if not isinstance(max_attempts, int) or isinstance(max_attempts, bool) or max_attempts < 1:
+            raise CheckError(
+                f"{where}: block {label} ({block.get('name', '<unnamed>')!r}) `retry.max_attempts` "
+                f"must be a positive integer"
+            )
+        parts.append(f"tried up to {max_attempts} times while a check inside fails")
+
+    if not parts:
+        raise CheckError(
+            f"{where}: block {label} ({block.get('name', '<unnamed>')!r}) needs at least one of "
+            f"`only_if:`, `for_each:` or `retry:`"
+        )
+    return "; ".join(parts)
+
+
+def step_kind(step: dict[str, Any], where: str, index: int | str) -> str:
     """How the engine runs this step, as the manifest declares it.
 
-    `arcform`'s loader accepts exactly one of `sql:`, `check:`, `measure:`, `op:` and
-    `command:` per step. A step declaring none or several is a manifest fault, and it is
-    raised here rather than rendered as an empty cell — a README table with a blank kind
-    column is a worse outcome than a refusal that says which step.
+    `arcform`'s loader accepts exactly one of `sql:`, `check:`, `measure:`, `op:`,
+    `command:`, `wait:` and `steps:` (a block) per step. A step declaring none or several
+    is a manifest fault, and it is raised here rather than rendered as an empty cell — a
+    README table with a blank kind column is a worse outcome than a refusal that says
+    which step.
     """
-    declared = [key for key in ("sql", "check", "measure", "op", "command") if key in step]
+    declared = [key for key in STEP_ARMS if key in step]
     if len(declared) != 1:
         raise CheckError(
             f"{where}: step {index} ({step.get('name', '<unnamed>')!r}) declares "
-            f"{declared or 'none'} of sql:/check:/measure:/op:/command:; exactly one is a step"
+            f"{declared or 'none'} of sql:/check:/measure:/op:/command:/wait:/steps:; "
+            f"exactly one is a step"
         )
     key = declared[0]
     value = step[key]
+    if key == "wait":
+        if not isinstance(value, dict) or not isinstance(value.get("for"), dict) or not value["for"]:
+            raise CheckError(
+                f"{where}: step {index} ({step.get('name', '<unnamed>')!r}) declares "
+                f"`wait:` with no `for:` target"
+            )
+        return "`wait:`"
+    if key == "steps":
+        if not isinstance(value, list) or not value:
+            raise CheckError(
+                f"{where}: block {index} ({step.get('name', '<unnamed>')!r}) declares "
+                f"no steps inside `steps:`"
+            )
+        sentence = block_sentence(step, where, str(index)).replace("|", "\\|")
+        return f"`steps:` {sentence}"
     if not isinstance(value, str) or not value.strip():
         raise CheckError(
             f"{where}: step {index} ({step.get('name', '<unnamed>')!r}) declares "
@@ -131,8 +233,8 @@ def step_kind(step: dict[str, Any], where: str, index: int) -> str:
     return f"`{key}: {value.strip()}`"
 
 
-def steps_of(manifest_path: Path) -> list[tuple[str, str]]:
-    """(name, kind) for every step the manifest declares, in declared order."""
+def steps_of(manifest_path: Path) -> list[StepRow]:
+    """Every step (and block) the manifest declares, in run order with table numbering."""
     try:
         document = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
@@ -142,36 +244,68 @@ def steps_of(manifest_path: Path) -> list[tuple[str, str]]:
     steps = document.get("steps")
     if not isinstance(steps, list) or not steps:
         raise CheckError(f"{manifest_path}: declares no `steps:` list")
-    out: list[tuple[str, str]] = []
+    try:
+        walked = every_step(document)
+    except ValueError as exc:
+        raise CheckError(f"{manifest_path}: {exc}") from exc
+
+    out: list[StepRow] = []
     seen: set[str] = set()
-    for index, step in enumerate(steps, start=1):
-        if not isinstance(step, dict):
-            raise CheckError(f"{manifest_path}: step {index} is not a mapping")
+    top_index = 0
+    inner_index = 0
+    for step, block_name in walked:
+        if block_name is None:
+            top_index += 1
+            inner_index = 0
+            number = str(top_index)
+        else:
+            inner_index += 1
+            number = f"{top_index}.{inner_index}"
         name = step.get("name")
         if not isinstance(name, str) or not name.strip():
-            raise CheckError(f"{manifest_path}: step {index} declares no `name:`")
+            raise CheckError(f"{manifest_path}: step {number} declares no `name:`")
         name = name.strip()
         if name in seen:
             raise CheckError(f"{manifest_path}: declares two steps named {name!r}")
         seen.add(name)
-        out.append((name, step_kind(step, str(manifest_path), index)))
+        out.append(StepRow(number, name, step_kind(step, str(manifest_path), number), is_block(step)))
     return out
 
 
-def shell_step_sentence(steps: list[tuple[str, str]]) -> str:
+def shell_step_sentence(steps: list[StepRow]) -> str:
     """The claim about shell steps, DERIVED rather than written.
 
     This is the sentence the edgar_gleif README carried, wrong, for months. It is
     generated here so that it cannot be true when written and false later: adding a
     `command:` step rewrites it into one that names the step, and this check reddens
-    until the README carries the rewrite.
+    until the README carries the rewrite. Counts leaf steps (blocks hold steps rather
+    than running themselves), matching `arc protocol readme`.
     """
-    shells = [name for name, kind in steps if kind.startswith(SHELL_KIND)]
-    total = len(steps)
+    leaves = [row for row in steps if not row.is_block]
+    shells = [row.name for row in leaves if row.kind.startswith(SHELL_KIND)]
+    total = len(leaves)
     if not shells:
         has_checks_or_measures = any(
-            kind.startswith(("`check:", "`measure:")) for _, kind in steps
+            row.kind.startswith(("`check:", "`measure:")) for row in leaves
         )
+        waits = sum(1 for row in leaves if row.kind == "`wait:`")
+        if waits > 0:
+            step_word = "step" if total == 1 else "steps"
+            wait_word = "is a `wait:`" if waits == 1 else "are `wait:` steps"
+            return (
+                f"This Protocol has {total} {step_word}, of which {waits} {wait_word}. "
+                f"This Protocol runs no opaque `command:`/shell step."
+            )
+        if total == 1:
+            if has_checks_or_measures:
+                return (
+                    "This Protocol has 1 step, a `check:` or `measure:` step. "
+                    "This Protocol runs no opaque `command:`/shell step."
+                )
+            return (
+                "This Protocol has 1 step, a `sql:` model or typed `op:` operator "
+                "from the arcform catalog. This Protocol runs no opaque `command:`/shell step."
+            )
         if has_checks_or_measures:
             return (
                 f"All {total} steps are `sql:` models, `check:` or `measure:` steps, or "
@@ -183,10 +317,16 @@ def shell_step_sentence(steps: list[tuple[str, str]]) -> str:
             f"arcform catalog. This Protocol runs no opaque `command:`/shell step."
         )
     named = ", ".join(f"`{name}`" for name in shells)
-    verb = "runs" if len(shells) == 1 else "run"
+    if total == 1:
+        lead = f"1 step, which runs through an opaque `command:`/shell step: {named}."
+    else:
+        verb = "runs" if len(shells) == 1 else "run"
+        lead = (
+            f"{total} steps, of which {len(shells)} {verb} through an opaque "
+            f"`command:`/shell step: {named}."
+        )
     return (
-        f"{total} steps, of which {len(shells)} {verb} through an opaque "
-        f"`command:`/shell step: {named}. A shell step is invisible to the engine's "
+        f"{lead} A shell step is invisible to the engine's "
         f"staleness model and carries its interpreter and dependency pins inline, so "
         f"what this Protocol guarantees stops short of it. Each shell step's row "
         f"carries a fingerprint of its command line, so an edit to the line changes "
@@ -194,7 +334,7 @@ def shell_step_sentence(steps: list[tuple[str, str]]) -> str:
     )
 
 
-def render(steps: list[tuple[str, str]]) -> str:
+def render(steps: list[StepRow]) -> str:
     """The block body — everything between the two markers, markers included."""
     lines = [
         OPEN_MARKER,
@@ -204,8 +344,8 @@ def render(steps: list[tuple[str, str]]) -> str:
         "| # | Step | How it runs |",
         "|---|---|---|",
     ]
-    for index, (name, kind) in enumerate(steps, start=1):
-        lines.append(f"| {index} | `{name}` | {kind} |")
+    for row in steps:
+        lines.append(f"| {row.number} | `{row.name}` | {row.kind} |")
     lines.extend(["", CLOSE_MARKER])
     return "\n".join(lines)
 

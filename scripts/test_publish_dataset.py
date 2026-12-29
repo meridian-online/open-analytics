@@ -16,8 +16,8 @@ environment of PATH and HOME only, against a scratch DuckLake catalogue and Run
 record at the store's origin, and each way the trace can break is its own case.
 They attach the catalogue over loopback HTTP, which fetches DuckDB's `ducklake`
 and `httpfs` extensions once into DuckDB's extension cache if they are not
-already installed. Most records are this module's own model of the b4/1 and
-b5/1 shapes, which cannot catch the model drifting from what `arc run` writes;
+already installed. Most records are this module's own model of the b4/1,
+b5/1 and b6/1 shapes, which cannot catch the model drifting from what `arc run` writes;
 `test_trace_reads_arcforms_real_run_record` and
 `test_trace_refuses_a_file_arcforms_real_run_record_never_reached` read a
 trimmed copy of a real record instead (`scripts/testdata/`).
@@ -658,6 +658,43 @@ class VerifyAndTraceSelfTest(unittest.TestCase):
         body = b"PAR1" + b"future record" * 30
         url, _, _, _ = self.served_with_record(body, record=self.run_record(body, contract_version="b99/1"))
         self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "'b99/1'", "will not guess")
+
+    def test_trace_reads_b6_record_with_block_step(self) -> None:
+        """A b6/1 Run record whose producing step ran inside a block traces normally."""
+        body = b"PAR1" + b"made inside a block" * 20
+        record = self.run_record(body, contract_version="b6/1")
+        record["steps"] = [
+            {
+                "name": "maybe_build",
+                "kind": "block",
+                "status": dict(RAN),
+                "block_info": {"condition": {"sql_text": "SELECT true", "answer": True}},
+            },
+            {"name": "export", "kind": "op", "block": "maybe_build", "status": dict(RAN)},
+        ]
+        url, run_id, _, _ = self.served_with_record(body, record=record)
+        self.assertOutcome(self.trace(url), EXIT_OK, f"Run {run_id} made them")
+
+    def test_condition_skipped_step_in_b6_record_is_not_traced(self) -> None:
+        """A step skipped with condition_no or upstream_skipped did not run its work."""
+        from publish_dataset import step_reached
+
+        for reason in ("hash_clean", "precondition_fresh", "precondition_modified_after", "precondition_tool"):
+            with self.subTest(current=reason):
+                self.assertTrue(step_reached({"status": {"state": "skipped", "skip_reason": reason}}))
+
+        for reason in (None, "child_publish_disabled", "condition_no", "upstream_skipped"):
+            with self.subTest(unreached=reason):
+                self.assertFalse(step_reached({"status": {"state": "skipped", "skip_reason": reason}}))
+
+        for reason in ("condition_no", "upstream_skipped"):
+            with self.subTest(reason=reason):
+                skipped = {"name": "export", "kind": "op", "status": {"state": "skipped", "skip_reason": reason}}
+                body = b"PAR1" + f"skipped by {reason}".encode() * 20
+                record = self.run_record(body, contract_version="b6/1")
+                record["steps"] = [skipped]
+                url, _, _, _ = self.served_with_record(body, record=record)
+                self.assertOutcome(self.trace(url), EXIT_DISAGREEMENT, "differs from the bytes served")
 
     def test_an_origin_with_no_catalogue_is_an_error_not_a_verdict(self) -> None:
         url, _, _, _ = self.served_with_record(b"PAR1" + b"no catalogue" * 30)

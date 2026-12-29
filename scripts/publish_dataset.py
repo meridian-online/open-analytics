@@ -37,8 +37,9 @@ origin (or `--catalog`), finds the snapshot whose commit info (`copies`) or
 publish report uploaded bytes matching the served SHA-256, fetches the Run record
 that snapshot names (`run_log` or `run_record`), and checks that a step the Run
 reached produced a file whose `content_hash` is the served bytes' SHA-256. A step
-arcform stamps `skipped` with no `skip_reason` was never reached, so a file the
-Run's asset graph lists under it does not count.
+arcform stamps `skipped` with no `skip_reason`, or with `condition_no` or
+`upstream_skipped`, did not run its work, so a file the Run's asset graph lists under
+it does not count.
 
 Exit codes are distinct on purpose, because a status alone cannot tell a refusal
 apart from a crash:
@@ -76,7 +77,20 @@ USER_AGENT = "meridian-open-analytics publish (+https://github.com/meridian-onli
 
 # The Run record contract versions `trace` knows how to read. A record announcing
 # any other version is not traced rather than being guessed at.
-RUN_CONTRACT_VERSIONS = ("b4/1", "b5/1")
+RUN_CONTRACT_VERSIONS = ("b4/1", "b5/1", "b6/1")
+
+# Skip reasons that mean the step's output was already up to date, so the file it
+# names is still its own. `condition_no`, `upstream_skipped`, `child_publish_disabled`
+# and a null reason mean the step did not run its work, so an asset listed under it
+# does not count.
+CURRENT_SKIP_REASONS = frozenset(
+    {
+        "hash_clean",
+        "precondition_fresh",
+        "precondition_modified_after",
+        "precondition_tool",
+    }
+)
 
 # What `trace` reads at an object's origin: the DuckLake catalogue whose
 # snapshots' commit info names the tables written, the Run log (`run_log` or the
@@ -230,13 +244,13 @@ def recorded_digest(asset: dict[str, Any]) -> str:
 
 
 def step_reached(step: dict[str, Any] | None) -> bool:
-    """Whether arcform recorded this step as having got there.
+    """Whether arcform recorded this step as having run or stayed up to date.
 
-    `success` ran. `skipped` WITH a `skip_reason` also got there — arcform skips a
-    step whose output is already current (`hash_clean`, the precondition kinds) and
-    says which. `skipped` with no reason is the placeholder arcform stamps on a step
-    the Run never reached, and it is the state this whole check exists to catch: the
-    asset graph still names that step as the producer of a file it did not write.
+    `success` ran. `skipped` with a freshness reason (`hash_clean` or a precondition
+    kind) also got there — arcform skipped the step because its output was already
+    current. `skipped` with no reason, `condition_no` or `upstream_skipped` means the
+    step did not run its work, so the asset graph listing that step as a producer does
+    not attest the file.
     """
     if step is None:
         return False
@@ -244,11 +258,11 @@ def step_reached(step: dict[str, Any] | None) -> bool:
     state = status.get("state")
     if state == "success":
         return True
-    return state == "skipped" and status.get("skip_reason") is not None
+    return state == "skipped" and status.get("skip_reason") in CURRENT_SKIP_REASONS
 
 
 def parse_run_record(document: Any, where: str, *, path: Path, default_id: str = "") -> Run:
-    """One b4/1 or b5/1 record as a Run, or a PublishError naming what is wrong with it.
+    """One b4/1, b5/1 or b6/1 record as a Run, or a PublishError naming what is wrong with it.
 
     `trace` reads the served copy of a record this way.
     """

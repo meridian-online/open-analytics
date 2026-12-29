@@ -34,6 +34,8 @@ from typing import Any
 
 import yaml
 
+from protocol_steps import every_step
+
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_ROOTS = (REPO / "datasets", REPO / "examples", REPO / "analyses")
 
@@ -43,8 +45,11 @@ EXIT_ERROR = 2
 
 
 def uv_steps(manifest: dict[str, Any]) -> list[dict[str, Any]]:
-    steps = manifest.get("steps") or []
-    return [s for s in steps if isinstance(s, dict) and str(s.get("op", "")).startswith("uv@")]
+    return [
+        step
+        for step, _block in every_step(manifest)
+        if str(step.get("op", "")).startswith("uv@")
+    ]
 
 
 def check_manifest(path: Path) -> tuple[int, list[str]]:

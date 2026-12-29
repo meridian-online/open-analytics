@@ -838,6 +838,34 @@ class ReferenceIndexSelfTest(unittest.TestCase):
         self.assertEqual(r_bad.returncode, ri.EXIT_FAILED)
         self.assertIn("unsupported reference index version 99", r_bad.stderr)
 
+    def test_read_protocol_publish_config_finds_ducklake_write_inside_a_block(self) -> None:
+        proto_dir = self.root / "datasets" / "fips_blocked"
+        proto_dir.mkdir(parents=True)
+        (proto_dir / "arcform.yaml").write_text(
+            f"""name: fips
+steps:
+  - name: maybe_publish
+    only_if: "SELECT true"
+    steps:
+      - name: publish
+        op: ducklake_write@1
+        with:
+          public_base: {self.lake.base}
+          catalog: catalog/open.ducklake
+          credential:
+            type: r2
+            bucket: meridian-open
+            env:
+              key_id: R2_ACCESS_KEY_ID
+              secret: R2_SECRET_ACCESS_KEY
+              account_id: R2_ACCOUNT_ID
+""",
+            encoding="utf-8",
+        )
+        cfg = ri.read_protocol_publish_config(proto_dir)
+        self.assertEqual(cfg.bucket, "meridian-open")
+        self.assertEqual(cfg.index_key, "catalog/reference-index.json.gz")
+
     def test_publish_protocol_runs_arc_then_uploads_index_and_stops_on_arc_failure(self) -> None:
         populate_standard_lake(self.lake, self.root)
         cat_url = self.lake.serve_catalog()

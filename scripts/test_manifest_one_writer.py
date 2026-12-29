@@ -35,6 +35,8 @@ from typing import Any
 
 import yaml
 
+from protocol_steps import every_step, is_block
+
 DATASETS = Path(__file__).resolve().parent.parent / "datasets"
 
 # Every dataset Protocol, and every child Protocol in a subfolder of one (`naics/code_list`):
@@ -52,11 +54,22 @@ ONE_WRITER = tuple(
 WRITTEN_BY_OPERATOR = ("dest", "out", "descriptor_out", "all", "dates")
 
 
-def declared_writers(manifest: dict[str, Any]) -> dict[str, list[str]]:
-    """path -> the steps that declare they write it, in manifest order."""
-    writers: dict[str, list[str]] = {}
-    for step in manifest.get("steps") or []:
+def _declared_writer_entries(manifest: dict[str, Any]) -> dict[str, list[tuple[str, int | None]]]:
+    """path -> (step_name, conditional_block_id_or_None) for each writer, in run order."""
+    writers: dict[str, list[tuple[str, int | None]]] = {}
+    block_id = 0
+    current_cond_block: int | None = None
+    for step, block_name in every_step(manifest):
+        if block_name is None:
+            current_cond_block = None
+            if is_block(step):
+                block_id += 1
+                only_if = step.get("only_if")
+                if isinstance(only_if, str) and only_if.strip():
+                    current_cond_block = block_id
+                continue
         name = str(step.get("name"))
+        cond_block = current_cond_block if block_name is not None else None
         with_block = step.get("with") or {}
         # `produces:` sits on the step for `sql:` and `command:` steps, and inside `with:`
         # for `uv@1` — the stamp step's own declaration is the second kind.
@@ -70,12 +83,34 @@ def declared_writers(manifest: dict[str, Any]) -> dict[str, list[str]]:
         if isinstance(outputs, dict):
             paths += [str(dest) for dest in outputs.values()]
         for path in dict.fromkeys(paths):
-            writers.setdefault(path, []).append(name)
+            writers.setdefault(path, []).append((name, cond_block))
     return writers
 
 
+def declared_writers(manifest: dict[str, Any]) -> dict[str, list[str]]:
+    """path -> the steps that declare they write it, in run order."""
+    return {
+        path: [name for name, _ in entries]
+        for path, entries in _declared_writer_entries(manifest).items()
+    }
+
+
 def shared_paths(manifest: dict[str, Any]) -> dict[str, list[str]]:
-    return {path: steps for path, steps in declared_writers(manifest).items() if len(steps) > 1}
+    """Paths written by more than one step that can both run in one run.
+
+    Two blocks with `only_if:` conditions may write one file (arc refuses at run time
+    if both say yes), provided every writer of that path sits in a distinct conditional
+    block. Any other second writer is flagged.
+    """
+    found: dict[str, list[str]] = {}
+    for path, entries in _declared_writer_entries(manifest).items():
+        if len(entries) <= 1:
+            continue
+        blocks = [cond_block for _, cond_block in entries]
+        if all(b is not None for b in blocks) and len(set(blocks)) == len(blocks):
+            continue
+        found[path] = [name for name, _ in entries]
+    return found
 
 
 class OneWriterPerFile(unittest.TestCase):
@@ -196,6 +231,101 @@ class OneWriterPerFile(unittest.TestCase):
                 "datapackage.json": ["describe", "derive_join_coverage", "stamp_descriptor"],
             },
         )
+
+    def test_a_step_inside_a_block_colliding_with_a_top_level_step_is_named(self) -> None:
+        manifest = self.scratch(
+            """
+            steps:
+              - name: fetch
+                op: http_fetch@1
+                with: {url: https://example.org/x.csv, out: build/x.csv}
+              - name: maybe_fetch
+                only_if: "SELECT true"
+                steps:
+                  - name: inner_fetch
+                    op: http_fetch@1
+                    with: {url: https://example.org/x.csv, out: build/x.csv}
+            """
+        )
+        self.assertEqual(shared_paths(manifest), {"build/x.csv": ["fetch", "inner_fetch"]})
+
+    def test_two_steps_inside_the_same_conditional_block_writing_one_file_are_named(self) -> None:
+        manifest = self.scratch(
+            """
+            steps:
+              - name: maybe
+                only_if: "SELECT true"
+                steps:
+                  - name: export
+                    op: parquet_export@1
+                    with: {dest: build/x.parquet}
+                  - name: stamp
+                    op: uv@1
+                    with: {produces: [build/x.parquet]}
+            """
+        )
+        self.assertEqual(shared_paths(manifest), {"build/x.parquet": ["export", "stamp"]})
+
+    def test_two_blocks_with_opposite_conditions_may_write_one_file(self) -> None:
+        manifest = self.scratch(
+            """
+            steps:
+              - name: from_api
+                only_if: "SELECT use_api"
+                steps:
+                  - name: fetch_api
+                    op: http_fetch@1
+                    with: {url: https://example.org/x.csv, out: build/x.csv}
+              - name: from_archive
+                only_if: "SELECT NOT use_api"
+                steps:
+                  - name: fetch_archive
+                    op: http_fetch@1
+                    with: {url: https://example.org/archive.csv, out: build/x.csv}
+            """
+        )
+        self.assertEqual(declared_writers(manifest), {"build/x.csv": ["fetch_api", "fetch_archive"]})
+        self.assertEqual(shared_paths(manifest), {})
+
+    def test_two_unconditional_blocks_writing_one_file_are_named(self) -> None:
+        manifest = self.scratch(
+            """
+            steps:
+              - name: first_list
+                for_each: {values: [a], key: k}
+                steps:
+                  - name: write_a
+                    op: uv@1
+                    with: {produces: [build/x.csv]}
+              - name: second_list
+                for_each: {values: [b], key: k}
+                steps:
+                  - name: write_b
+                    op: uv@1
+                    with: {produces: [build/x.csv]}
+            """
+        )
+        self.assertEqual(shared_paths(manifest), {"build/x.csv": ["write_a", "write_b"]})
+
+    def test_a_conditional_and_unconditional_block_writing_one_file_are_named(self) -> None:
+        manifest = self.scratch(
+            """
+            steps:
+              - name: maybe
+                only_if: "SELECT true"
+                steps:
+                  - name: write_a
+                    op: uv@1
+                    with: {produces: [build/x.csv]}
+              - name: loop
+                for_each: {values: [b], key: k}
+                steps:
+                  - name: write_b
+                    op: uv@1
+                    with: {produces: [build/x.csv]}
+            """
+        )
+        self.assertEqual(shared_paths(manifest), {"build/x.csv": ["write_a", "write_b"]})
 
 
 if __name__ == "__main__":
