@@ -102,7 +102,7 @@
       "description": "The same as description, since a code has no ancestors to put in front of it."
     },
     "release": {
-      "description": "CMS's quarter and the date of its file, as <year>-<month>/<file date>: the January 2027 file, HCPC2027_JAN_ANWEB.txt, which CMS's zip dates 2026-11-12, is 2027-01/2026-11-12. The quarter is read from the file's name and the date from the zip, since CMS's names no longer carry it.",
+      "description": "CMS's quarter and the date of its file, as <year>-<month>/<file date>: the January 2027 file, HCPC2027_JAN_ANWEB.txt, which CMS's zip dates 2026-11-24, is 2027-01/2026-11-24. The quarter is read from the file's name and the date from the zip, since CMS's names no longer carry it.",
       "constraints": {
         "pattern": "^[0-9]{4}-(01|04|07|10)/[0-9]{4}-[0-9]{2}-[0-9]{2}$",
         "minLength": 18,

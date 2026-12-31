@@ -27,7 +27,7 @@
 --
 -- release is CMS's quarter, from the file's name, and the file's date, as the zip
 -- records it (build/hcpcs_date.json, written by extract_hcpcs's dates option):
--- HCPC2027_JAN_ANWEB.txt, dated 2026-11-12, is `2027-01/2026-11-12`. CMS's names up to
+-- HCPC2027_JAN_ANWEB.txt, dated 2026-11-24, is `2027-01/2026-11-24`. CMS's names up to
 -- October 2026 also carried that date (HCPC2026_OCT_ANWEB_09232026.txt); such a name
 -- still parses, and its date is not read, since the zip records the same one. The run
 -- fails if the extracted directory holds other than one ANWEB file, if its name does
