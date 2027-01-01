@@ -17,9 +17,9 @@
 --     drops (CMS's file does not carry them today; the filter holds if it ever does);
 --   * the American Medical Association's CPT (HCPCS Level I). CMS's file carries no CPT
 --     code as a row, but it does carry CPT codes in two places, and both are removed:
---       - the cross-reference field, which for 42 codes in October 2026 points at a CPT
+--       - the cross-reference field, which for 42 codes in January 2027 points at a CPT
 --         code: a cross-reference that is a CPT code or a D code is dropped;
---       - fifteen long descriptions that cite CPT codes by number ("list separately in
+--       - sixteen long descriptions that cite CPT codes by number ("list separately in
 --         addition to cpt codes 99306, 99310"): each five-digit number, and each four
 --         digits followed by F or T (CPT's category II and III forms), is replaced by
 --         "[CPT code]", and text_source says so (`cms_cpt_redacted`).
@@ -27,7 +27,7 @@
 --
 -- release is CMS's quarter, from the file's name, and the file's date, as the zip
 -- records it (build/hcpcs_date.json, written by extract_hcpcs's dates option):
--- HCPC2027_JAN_ANWEB.txt, dated 2026-11-12, is `2027-01/2026-11-12`. CMS's names up to
+-- HCPC2027_JAN_ANWEB.txt, dated 2026-11-24, is `2027-01/2026-11-24`. CMS's names up to
 -- October 2026 also carried that date (HCPC2026_OCT_ANWEB_09232026.txt); such a name
 -- still parses, and its date is not read, since the zip records the same one. The run
 -- fails if the extracted directory holds other than one ANWEB file, if its name does
