@@ -328,7 +328,8 @@ def join_link_problems(root: Path) -> list[str]:
             resource = join.get("reference", {}).get("resource")
             if table not in owner:
                 found.append(f"{label}: no Protocol publishes {table}")
-            elif resource not in (owner[table], link[2]):  # a package is named by its folder, or by its table
+            # A Protocol of one table is a package named by its folder; of several, each by its table.
+            elif resource != (owner[table] if list(owner.values()).count(owner[table]) == 1 else link[2]):
                 found.append(f"{label}: links {table} but references resource {resource!r}")
     return found
 
@@ -341,13 +342,17 @@ class JoinLinks(unittest.TestCase):
         self.assertTrue(shipped, "no shipped overrides declare a join")
         self.assertEqual(join_link_problems(self.ROOT), [])
 
-    def problems_with(self, package: str) -> list[str]:
+    def problems_with(self, package: str, titles: bool = False) -> list[str]:
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
             for name in ("widgets", "gadgets"):
                 folder = root / "datasets" / name
                 folder.mkdir(parents=True)
                 (folder / "arcform.yaml").write_text(f"with:\n  tables:\n    - table: acme.{name}\n", encoding="utf-8")
+            # `gadgets` publishes a second table, so its folder's name alone does not say which.
+            if titles:
+                with (root / "datasets" / "gadgets" / "arcform.yaml").open("a", encoding="utf-8") as manifest:
+                    manifest.write("    - table: acme.gadgets_titles\n")
             join = {"name": "to_gadgets", "package": package, "reference": {"resource": "gadgets"}}
             overrides = root / "datasets" / "widgets" / "descriptor.overrides.json"
             overrides.write_text(json.dumps({"x-joins": {"joins": [join]}}), encoding="utf-8")
@@ -356,6 +361,8 @@ class JoinLinks(unittest.TestCase):
     def test_a_link_that_is_not_the_tables_address_is_named(self) -> None:
         site = "https://meridian.online/datasets/acme/{}/datapackage.json"
         self.assertEqual(self.problems_with(site.format("gadgets")), [])
+        self.assertEqual(self.problems_with(site.format("gadgets"), titles=True), [])
+        self.assertEqual(len(self.problems_with(site.format("gadgets_titles"), titles=True)), 1)
         for package, said in (
             ("https://github.com/acme/data/blob/main/datasets/gadgets/datapackage.json", "not a site descriptor address"),
             (site.format("gizmos"), "no Protocol publishes acme.gizmos"),

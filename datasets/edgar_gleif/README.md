@@ -295,7 +295,7 @@ The last step publishes `library.edgar_lei` into the open lake (<https://openlak
     one typed Data Resource and nothing above the field level: no package identity
     (`title` / `description` / `homepage` / `licenses` / `sources`), no published
     resource `path`, no per-field prose `description`, and no relational metadata
-    (`primaryKey`, `x-joins`, and their evidence and coverage). None of that is
+    (`primaryKey`, `x-joins`, and their evidence). None of that is
     derivable from column values, so it lives in the sidecar. finetype's semantic
     labels are also only as good as the installed finetype, so a column whose label
     must not depend on a run is declared in **`nominations.finetype.json`**, which the
