@@ -33,6 +33,12 @@ is the name of the address it builds (`lei` for `gleif/lei`), or, for a Protocol
 several, the name of one of them or their shared namespace (`naturalearth`). arc refuses a
 name outside `[a-z][a-z0-9_]*`; this holds the name to the address as well.
 
+Each declared join (`x-joins` in an overrides file) points to the website address of the
+table it references, names that table's resource, and names columns that both tables'
+overrides declare: `fields` and `where.field` in its own overrides file, and
+`reference.fields` in the linked table's (`descriptor.overrides.json`, or
+`<table>.overrides.json` for a Protocol of several tables).
+
 Nothing here touches the network, and the shipped registry and Protocols are only read.
 """
 
@@ -303,11 +309,20 @@ def dependent_problems(registry: dict[str, Any], root: Path) -> list[str]:
 SITE_LINK = re.compile(r"^https://meridian\.online/datasets/([a-z][a-z0-9_]*)/([a-z][a-z0-9_]*)/datapackage\.json$")
 
 
-def join_link_problems(root: Path) -> list[str]:
-    """Each declared join whose `package` is not the site's address for the table it references.
+def join_columns(value: Any) -> list[str] | None:
+    """One or more non-empty column names as declared in `fields` or `reference.fields`."""
+    if isinstance(value, str) and value:
+        return [value]
+    if isinstance(value, list) and value and all(isinstance(item, str) and item for item in value):
+        return value
+    return None
 
-    The repository commits no descriptor, so a link into it would 404, and a wrong link is
-    stamped into the published file, where only a republish corrects it.
+
+def join_link_problems(root: Path) -> list[str]:
+    """Each declared join whose link, resource or column names disagree with the two tables.
+
+    The repository commits no descriptor, so a link into it would 404, and a wrong link or
+    stale column name is stamped into the published file, where only a republish corrects it.
     """
     # table -> the folder of the Protocol whose publish step names it
     owner = {
@@ -315,34 +330,100 @@ def join_link_problems(root: Path) -> list[str]:
         for manifest in root.glob("datasets/*/arcform.yaml")
         for table in re.findall(r"^\s+- table: (\S+)\s*$", manifest.read_text(encoding="utf-8"), re.MULTILINE)
     }
+    tables_per_folder: dict[str, int] = {}
+    for folder in owner.values():
+        tables_per_folder[folder] = tables_per_folder.get(folder, 0) + 1
+    overrides_cache: dict[Path, dict[str, Any]] = {}
+
+    def load_overrides(path: Path) -> dict[str, Any]:
+        if path not in overrides_cache:
+            overrides_cache[path] = json.loads(path.read_text(encoding="utf-8"))
+        return overrides_cache[path]
+
     found = []
     for overrides in sorted(root.glob("datasets/*/*overrides.json")):
-        joins = json.loads(overrides.read_text(encoding="utf-8")).get("x-joins", {}).get("joins", [])
+        doc = load_overrides(overrides)
+        joins = (doc.get("x-joins") or {}).get("joins") or []
+        if not joins:
+            continue
+        own_rel = overrides.relative_to(root).as_posix()
+        own_fields = doc.get("fields") if isinstance(doc.get("fields"), dict) else {}
         for join in joins:
-            label = f"{overrides.relative_to(root).as_posix()} join {join.get('name')!r}"
+            label = f"{own_rel} join {join.get('name')!r}"
+            local = join_columns(join.get("fields"))
+            if local is None:
+                found.append(f"{label}: declares no `fields`")
+            else:
+                for col in local:
+                    if col not in own_fields:
+                        found.append(f"{label}: field {col!r} is not in {own_rel}'s `fields`")
+
+            where = join.get("where")
+            if where is not None:
+                where_field = where.get("field") if isinstance(where, dict) else None
+                if not isinstance(where_field, str) or not where_field:
+                    found.append(f"{label}: `where` names no `field`")
+                elif where_field not in own_fields:
+                    found.append(f"{label}: where.field {where_field!r} is not in {own_rel}'s `fields`")
+
             link = SITE_LINK.match(join.get("package") or "")
             if link is None:
                 found.append(f"{label}: package {join.get('package')!r} is not a site descriptor address")
                 continue
             table = f"{link[1]}.{link[2]}"
-            resource = join.get("reference", {}).get("resource")
+            reference = join.get("reference") if isinstance(join.get("reference"), dict) else {}
+            resource = reference.get("resource")
             if table not in owner:
                 found.append(f"{label}: no Protocol publishes {table}")
+                continue
+            folder = owner[table]
+            multi = tables_per_folder[folder] > 1
             # A Protocol of one table is a package named by its folder; of several, each by its table.
-            elif resource != (owner[table] if list(owner.values()).count(owner[table]) == 1 else link[2]):
+            expected_resource = link[2] if multi else folder
+            if resource != expected_resource:
                 found.append(f"{label}: links {table} but references resource {resource!r}")
+                continue
+
+            target_cols = join_columns(reference.get("fields"))
+            if target_cols is None:
+                found.append(f"{label}: `reference` declares no `fields`")
+                continue
+            if local is not None and len(local) != len(target_cols):
+                found.append(f"{label}: maps {len(local)} field(s) onto {len(target_cols)}")
+            target_name = f"{link[2]}.overrides.json" if multi else "descriptor.overrides.json"
+            target_path = root / "datasets" / folder / target_name
+            target_rel = target_path.relative_to(root).as_posix()
+            if not target_path.is_file():
+                found.append(f"{label}: linked table {table} has no {target_rel}")
+                continue
+            target_doc = load_overrides(target_path)
+            target_fields = target_doc.get("fields") if isinstance(target_doc.get("fields"), dict) else {}
+            for col in target_cols:
+                if col not in target_fields:
+                    found.append(f"{label}: reference.fields {col!r} is not in {target_rel}'s `fields`")
     return found
 
 
 class JoinLinks(unittest.TestCase):
     ROOT = REGISTRY.parent.parent
+    SITE = "https://meridian.online/datasets/acme/{}/datapackage.json"
 
     def test_every_shipped_join_links_the_table_it_references(self) -> None:
         shipped = [path for path in self.ROOT.glob("datasets/*/*overrides.json") if '"x-joins"' in path.read_text(encoding="utf-8")]
         self.assertTrue(shipped, "no shipped overrides declare a join")
         self.assertEqual(join_link_problems(self.ROOT), [])
 
-    def problems_with(self, package: str, titles: bool = False) -> list[str]:
+    def problems_with(
+        self,
+        package: str = SITE.format("gadgets"),
+        *,
+        titles: bool = False,
+        resource: str = "gadgets",
+        fields: Any = ("gadget_id",),
+        where: Any = None,
+        reference_fields: Any = ("id",),
+        write_target_overrides: bool = True,
+    ) -> list[str]:
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
             for name in ("widgets", "gadgets"):
@@ -353,25 +434,101 @@ class JoinLinks(unittest.TestCase):
             if titles:
                 with (root / "datasets" / "gadgets" / "arcform.yaml").open("a", encoding="utf-8") as manifest:
                     manifest.write("    - table: acme.gadgets_titles\n")
-            join = {"name": "to_gadgets", "package": package, "reference": {"resource": "gadgets"}}
+                if write_target_overrides:
+                    (root / "datasets" / "gadgets" / "gadgets.overrides.json").write_text(
+                        json.dumps({"fields": {"id": {}}}), encoding="utf-8"
+                    )
+                    (root / "datasets" / "gadgets" / "gadgets_titles.overrides.json").write_text(
+                        json.dumps({"fields": {"title_id": {}}}), encoding="utf-8"
+                    )
+            elif write_target_overrides:
+                (root / "datasets" / "gadgets" / "descriptor.overrides.json").write_text(
+                    json.dumps({"fields": {"id": {}}}), encoding="utf-8"
+                )
+            join: dict[str, Any] = {
+                "name": "to_gadgets",
+                "package": package,
+                "fields": list(fields) if isinstance(fields, tuple) else fields,
+                "reference": {
+                    "resource": resource,
+                    "fields": list(reference_fields) if isinstance(reference_fields, tuple) else reference_fields,
+                },
+            }
+            if where is not None:
+                join["where"] = where
             overrides = root / "datasets" / "widgets" / "descriptor.overrides.json"
-            overrides.write_text(json.dumps({"x-joins": {"joins": [join]}}), encoding="utf-8")
+            overrides.write_text(
+                json.dumps({"fields": {"gadget_id": {}, "kind": {}}, "x-joins": {"joins": [join]}}),
+                encoding="utf-8",
+            )
             return join_link_problems(root)
 
     def test_a_link_that_is_not_the_tables_address_is_named(self) -> None:
-        site = "https://meridian.online/datasets/acme/{}/datapackage.json"
-        self.assertEqual(self.problems_with(site.format("gadgets")), [])
-        self.assertEqual(self.problems_with(site.format("gadgets"), titles=True), [])
-        self.assertEqual(len(self.problems_with(site.format("gadgets_titles"), titles=True)), 1)
+        self.assertEqual(self.problems_with(self.SITE.format("gadgets")), [])
+        self.assertEqual(self.problems_with(self.SITE.format("gadgets"), titles=True), [])
+        self.assertEqual(len(self.problems_with(self.SITE.format("gadgets_titles"), titles=True)), 1)
         for package, said in (
             ("https://github.com/acme/data/blob/main/datasets/gadgets/datapackage.json", "not a site descriptor address"),
-            (site.format("gizmos"), "no Protocol publishes acme.gizmos"),
-            (site.format("widgets"), "links acme.widgets but references resource 'gadgets'"),
+            (self.SITE.format("gizmos"), "no Protocol publishes acme.gizmos"),
+            (self.SITE.format("widgets"), "links acme.widgets but references resource 'gadgets'"),
         ):
             with self.subTest(package=package):
-                problems = self.problems_with(package)
-                self.assertEqual(len(problems), 1, problems)
-                self.assertIn(said, problems[0])
+                found = self.problems_with(package)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(said, found[0])
+
+    def test_a_misnamed_join_column_is_named(self) -> None:
+        self.assertEqual(self.problems_with(where={"field": "kind", "equals": "a"}), [])
+        self.assertEqual(
+            self.problems_with(
+                self.SITE.format("gadgets_titles"),
+                titles=True,
+                resource="gadgets_titles",
+                reference_fields=("title_id",),
+            ),
+            [],
+        )
+        cases = (
+            ("fields", {"fields": ("old_id",)}, "field 'old_id' is not in datasets/widgets/descriptor.overrides.json's `fields`"),
+            ("empty fields", {"fields": []}, "declares no `fields`"),
+            (
+                "where.field",
+                {"where": {"field": "old_kind", "equals": "a"}},
+                "where.field 'old_kind' is not in datasets/widgets/descriptor.overrides.json's `fields`",
+            ),
+            ("empty where.field", {"where": {"equals": "a"}}, "`where` names no `field`"),
+            (
+                "reference.fields on single-table protocol",
+                {"reference_fields": ("old_id",)},
+                "reference.fields 'old_id' is not in datasets/gadgets/descriptor.overrides.json's `fields`",
+            ),
+            (
+                "reference.fields on multi-table protocol",
+                {
+                    "package": self.SITE.format("gadgets_titles"),
+                    "titles": True,
+                    "resource": "gadgets_titles",
+                    "reference_fields": ("id",),
+                },
+                "reference.fields 'id' is not in datasets/gadgets/gadgets_titles.overrides.json's `fields`",
+            ),
+            ("empty reference.fields", {"reference_fields": []}, "`reference` declares no `fields`"),
+            (
+                "mismatched field counts",
+                {"fields": ("gadget_id", "kind"), "reference_fields": ("id",)},
+                "maps 2 field(s) onto 1",
+            ),
+            (
+                "missing linked overrides file",
+                {"write_target_overrides": False},
+                "linked table acme.gadgets has no datasets/gadgets/descriptor.overrides.json",
+            ),
+        )
+        for name, kwargs, said in cases:
+            with self.subTest(case=name):
+                found = self.problems_with(**kwargs)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(said, found[0])
 
 
 class ProtocolsTakeTheirAddressesNames(unittest.TestCase):

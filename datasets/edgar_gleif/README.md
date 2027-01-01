@@ -309,10 +309,7 @@ The last step publishes `library.edgar_lei` into the open lake (<https://openlak
   - The step **hard-fails** if a curated `primaryKey` / `foreignKey` names a column
     absent from the built Parquet — the descriptor-drift guard. Keep the sidecar in
     step with `models/package.sql`'s output columns.
-  - **That guard reads `primaryKey` and `foreignKeys`, and nothing else.** `x-joins`
-    is a non-structural key, so the overlay copies it through unread: a column name
-    that has gone stale there does not stop the describe step. The join checks name
-    their columns in SQL, so keep the two in step.
+  - **That guard reads `primaryKey` and `foreignKeys`, and nothing else.** `x-joins` is a non-structural key, so the overlay copies it through unread: a column name that has gone stale there does not stop the describe step, and the join checks name their columns in SQL. Instead, `scripts/test_registry.py` holds each declared join's `fields`, `where.field` and `reference.fields` to the two tables' overrides `fields` on every pull request, while `datapackage_describe` refuses an overrides `fields` entry the built Parquet does not carry.
 
 ## The joins
 
