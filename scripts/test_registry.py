@@ -41,6 +41,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+import tempfile
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
@@ -297,6 +298,73 @@ def dependent_problems(registry: dict[str, Any], root: Path) -> list[str]:
             for path in sorted(listed - wanted)
         ]
     return found
+
+
+SITE_LINK = re.compile(r"^https://meridian\.online/datasets/([a-z][a-z0-9_]*)/([a-z][a-z0-9_]*)/datapackage\.json$")
+
+
+def join_link_problems(root: Path) -> list[str]:
+    """Each declared join whose `package` is not the site's address for the table it references.
+
+    The repository commits no descriptor, so a link into it would 404, and a wrong link is
+    stamped into the published file, where only a republish corrects it.
+    """
+    # table -> the folder of the Protocol whose publish step names it
+    owner = {
+        table: manifest.parent.name
+        for manifest in root.glob("datasets/*/arcform.yaml")
+        for table in re.findall(r"^\s+- table: (\S+)\s*$", manifest.read_text(encoding="utf-8"), re.MULTILINE)
+    }
+    found = []
+    for overrides in sorted(root.glob("datasets/*/*overrides.json")):
+        joins = json.loads(overrides.read_text(encoding="utf-8")).get("x-joins", {}).get("joins", [])
+        for join in joins:
+            label = f"{overrides.relative_to(root).as_posix()} join {join.get('name')!r}"
+            link = SITE_LINK.match(join.get("package") or "")
+            if link is None:
+                found.append(f"{label}: package {join.get('package')!r} is not a site descriptor address")
+                continue
+            table = f"{link[1]}.{link[2]}"
+            resource = join.get("reference", {}).get("resource")
+            if table not in owner:
+                found.append(f"{label}: no Protocol publishes {table}")
+            elif resource not in (owner[table], link[2]):  # a package is named by its folder, or by its table
+                found.append(f"{label}: links {table} but references resource {resource!r}")
+    return found
+
+
+class JoinLinks(unittest.TestCase):
+    ROOT = REGISTRY.parent.parent
+
+    def test_every_shipped_join_links_the_table_it_references(self) -> None:
+        shipped = [path for path in self.ROOT.glob("datasets/*/*overrides.json") if '"x-joins"' in path.read_text(encoding="utf-8")]
+        self.assertTrue(shipped, "no shipped overrides declare a join")
+        self.assertEqual(join_link_problems(self.ROOT), [])
+
+    def problems_with(self, package: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            for name in ("widgets", "gadgets"):
+                folder = root / "datasets" / name
+                folder.mkdir(parents=True)
+                (folder / "arcform.yaml").write_text(f"with:\n  tables:\n    - table: acme.{name}\n", encoding="utf-8")
+            join = {"name": "to_gadgets", "package": package, "reference": {"resource": "gadgets"}}
+            overrides = root / "datasets" / "widgets" / "descriptor.overrides.json"
+            overrides.write_text(json.dumps({"x-joins": {"joins": [join]}}), encoding="utf-8")
+            return join_link_problems(root)
+
+    def test_a_link_that_is_not_the_tables_address_is_named(self) -> None:
+        site = "https://meridian.online/datasets/acme/{}/datapackage.json"
+        self.assertEqual(self.problems_with(site.format("gadgets")), [])
+        for package, said in (
+            ("https://github.com/acme/data/blob/main/datasets/gadgets/datapackage.json", "not a site descriptor address"),
+            (site.format("gizmos"), "no Protocol publishes acme.gizmos"),
+            (site.format("widgets"), "links acme.widgets but references resource 'gadgets'"),
+        ):
+            with self.subTest(package=package):
+                problems = self.problems_with(package)
+                self.assertEqual(len(problems), 1, problems)
+                self.assertIn(said, problems[0])
 
 
 class ProtocolsTakeTheirAddressesNames(unittest.TestCase):

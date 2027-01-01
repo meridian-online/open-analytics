@@ -220,7 +220,7 @@ The forced rebuild on DuckDB 2.0 and finetype 0.6.67 kept every label and all 2,
 
 NAICS published on 2026-11-16, from the second pull request's branch after the first had merged: snapshot 12 (run `20261116-112113-34e8bd20`, `census.naics_2022 +0 ~0 -0`). No row changed; the snapshot replaced the data file with DuckDB 2.0's, stored the descriptor in `meta.descriptors`, and moved the legacy manifest entry to the fixed key, where the origin serves the descriptor's hash. Every other table and view read back at its earlier count, and a re-run reported nothing changed.
 
-**Schedule B's NAICS join goes due a rebuild when NAICS republishes.** Its descriptor records the hash of the NAICS object it measured (`measuredAgainst`). Once NAICS's hash moves, the join check, now in the lake check, reports the join as due a rebuild and does not fail; Schedule B's next run re-measures it against the new object.
+**Schedule B's NAICS join goes due a rebuild when NAICS republishes.** Its descriptor records the hash of the NAICS object it measured (`measuredAgainst`). Once NAICS's hash moves, the join check, now in the lake check, reports the join as due a rebuild and does not fail; Schedule B's next run re-measures it against the new object. That no longer applies: the descriptor records no hash or coverage, each run records its matches in its log, and the lake check fails only when the served tables' join matches nothing.
 
 ## OurAirports
 
@@ -242,7 +242,7 @@ The SEC refreshes its file daily, so unlike NAICS a republish changes rows. A fo
 
 EDGAR published on 2026-11-17, from the second pull request's branch after the first had merged, with an arc built from arcform main at f57ff3c: snapshot 14 (run `20261116-235544-3146cab8`, `sec.company_tickers_exchange +106 ~70 -132`), leaving 10,404 rows. The descriptor from that run moved only `created`, and the readable copy at `sec/company_tickers_exchange.parquet` served its `bytes` and `hash` from the origin at once, with `cache-control: public, max-age=60`. **The plain URL lagged by about an hour**: the edge still held the 1.5.5 copy, uploaded before arc set any `cache-control`, until Cloudflare's default edge TTL ran out, and CI read the plain URL then; the lake check now reads the origin. That lag happens once per readable copy, on its first publish by arc; later publishes revalidate within a minute.
 
-**edgar_gleif's join goes due a rebuild when EDGAR republishes**, as Schedule B's does on NAICS: its descriptor records the hash of the EDGAR object it measured, and the join check, now in the lake check, reports the join as due a rebuild without failing.
+**edgar_gleif's join goes due a rebuild when EDGAR republishes**, as Schedule B's does on NAICS: its descriptor records the hash of the EDGAR object it measured, and the join check, now in the lake check, reports the join as due a rebuild without failing. That no longer applies here either, for the same reason.
 
 ## GLEIF
 

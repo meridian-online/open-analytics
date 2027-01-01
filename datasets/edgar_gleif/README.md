@@ -327,23 +327,17 @@ from its registration record, see step 6) or that a later GLEIF republish lacks.
 Declaring either as a foreign key would advertise a guarantee the data does not keep.
 
 What is true is stated instead, at the package root under **`x-joins`**: the
-columns, the referenced package, the row subset each join applies to, whether the
-comparison needs a rendering, and the measured `coverage`. `edgar_gleif.key` is text
+columns, the referenced package, the row subset each join applies to, and whether the
+comparison needs a rendering. `edgar_gleif.key` is text
 and `edgar.cik` is an integer — the two SEC identifier schemes share one column, so
 no arithmetic type describes it — and the declaration says so by naming the
 rendering (`compareAs: text`) rather than leaving a consumer to guess.
 
-`coverage` is measured against the exact objects in `resources[].path`, and each
-join records which referenced object that was, as `measuredAgainst`: the SHA-256 of
-the `edgar` or `gleif` bytes the build read. The figures are a statement about that
-pair of objects. When `edgar` or `gleif` is republished and this crosswalk is not,
-the referenced package declares a different `hash`, and the figures go on describing
-the older pair: the crosswalk is still true of the inputs it was built from.
-
-`measure_joins` records the rows and matches of each join on every Run, and
-`check_join_edgar` and `check_join_gleif` refuse a build where a join matches nothing.
-The weekly lake check runs the two checks again on the served tables. Neither holds
-`coverage` to the figure the descriptor states. `tests.yaml` proves each can fail.
+The descriptor states no coverage figure. `measure_joins` records the rows and matches of
+each join in the Run's log, beside the hashes of the `edgar` and `gleif` copies it read,
+and `check_join_edgar` and `check_join_gleif` refuse a build where a join matches nothing.
+The weekly lake check runs the two checks again on the served tables. `tests.yaml` proves
+each can fail.
 
 ## Scale
 

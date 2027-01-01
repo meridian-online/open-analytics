@@ -53,10 +53,9 @@ a publish the weekly lake check holds the descriptor the object carries in its o
 to the served column type.
 
 Republishing this package does not have to republish the crosswalk.
-`datasets/edgar_gleif`'s `x-joins` records, as `measuredAgainst`, the hash of the
-`edgar` object its `coverage` was measured on. Once `edgar` declares a different
-hash the figure describes the older pair, and the crosswalk catches up at its own next
-run. The lake check joins the two served tables and fails only if nothing matches.
+Each run of `datasets/edgar_gleif` records how many of its rows matched the `edgar` copy it
+read, and the crosswalk catches up at its own next run. Until then the lake check joins the
+two served tables and fails only if nothing matches.
 
 Neither representation loses information — no published CIK carries a leading zero
 and the text/integer round trip is exact, measured in `datasets/edgar_gleif` — so the
