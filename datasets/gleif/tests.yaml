@@ -11,8 +11,8 @@
 # whole golden copy, after the merge.
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
-# network: testdata/lake_descriptors.json, the shared copy of
-# scripts/testdata/lake_descriptors.json, and testdata/published/, this table's
+# network: testdata/lake_descriptors.json, the same
+# bundle every Protocol keeps, and testdata/published/, this table's
 # descriptor from it. finetype infers a descriptor from the rows it reads, and on the
 # fixture's 14 rows it can label columns differently from the full table, so every test
 # but the last lets `describe` run on the fixture and gives the lake no other table to

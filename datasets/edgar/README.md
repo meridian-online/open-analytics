@@ -49,17 +49,14 @@ its descriptor and `descriptor.overrides.json`.** Step 2 once ended
 text while the descriptor declared an integer, and the served object carried that text
 column until it was republished from the corrected Protocol. A model change that turns it
 back to text fails this Protocol's `tests.yaml` on the pull request (see *Tests*), and after
-a publish the weekly lake check's `scripts/check_descriptors.py` holds the copy of the
-descriptor the object carries in its own footer to the served column type.
+a publish the weekly lake check holds the descriptor the object carries in its own footer
+to the served column type.
 
 Republishing this package does not have to republish the crosswalk.
 `datasets/edgar_gleif`'s `x-joins` records, as `measuredAgainst`, the hash of the
 `edgar` object its `coverage` was measured on. Once `edgar` declares a different
-hash, `declared joins run against the published bytes` reports that join as due a
-rebuild rather than failing it, and the crosswalk catches up at its own next run.
-A crosswalk descriptor that records no `measuredAgainst` is still measured against
-the served `edgar`, so until the crosswalk's next build writes one, republishing
-`edgar` reddens that check as it did before.
+hash the figure describes the older pair, and the crosswalk catches up at its own next
+run. The lake check joins the two served tables and fails only if nothing matches.
 
 Neither representation loses information — no published CIK carries a leading zero
 and the text/integer round trip is exact, measured in `datasets/edgar_gleif` — so the

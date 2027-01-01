@@ -100,8 +100,8 @@ dependencies = [
 
 [[package]]
 name = "arcform"
-version = "0.3.0"
-source = "git+https://github.com/meridian-online/arcform?rev=bcdb310ea394d3667b746a0cdb784c2669006be8#bcdb310ea394d3667b746a0cdb784c2669006be8"
+version = "0.4.0"
+source = "git+https://github.com/meridian-online/arcform?rev=adc2e77fad5c9e19237ade07d3ceebc954f5dd5e#adc2e77fad5c9e19237ade07d3ceebc954f5dd5e"
 dependencies = [
  "aes-siv",
  "base64 0.22.1",
@@ -126,10 +126,14 @@ dependencies = [
  "serde_yaml",
  "sha2 0.10.9",
  "sqlparser",
+ "stacker",
  "tar",
  "thiserror 2.0.21",
  "ureq 2.12.1",
  "url",
+ "vader-sentimental",
+ "whatlang",
+ "windows-sys 0.61.2",
  "yamlpath",
  "zip",
 ]
@@ -1071,6 +1075,8 @@ version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
 dependencies = [
+ "allocator-api2",
+ "equivalent",
  "foldhash 0.1.5",
 ]
 
@@ -1391,6 +1397,12 @@ dependencies = [
  "futures-util",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "lazy_static"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "lexical-core"
@@ -2518,6 +2530,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
+name = "unicase"
+version = "2.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "357cc3acc6a036009fd6c973ed009037c732d60d0b4f6c673e9041497482a28f"
+
+[[package]]
 name = "unicode-case-mapping"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2664,6 +2682,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "vader-sentimental"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a538184aa67163d67c335c00be157c27fe2885e4eb5e6d471ddc86e1ecad9f0"
+dependencies = [
+ "hashbrown 0.15.5",
+ "lazy_static",
+ "regex",
+ "unicase",
+]
+
+[[package]]
 name = "vcpkg"
 version = "0.2.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2760,6 +2790,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
 dependencies = [
  "rustls-pki-types",
+]
+
+[[package]]
+name = "whatlang"
+version = "0.18.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f5e8f38b596e2a359b755342473520a99421e43658548c79489ee221b728c107"
+dependencies = [
+ "hashbrown 0.15.5",
 ]
 
 [[package]]

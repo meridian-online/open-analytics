@@ -8,7 +8,7 @@ orthogonal facets:
 |---|---|---|
 | `arcform.yaml` (+ `models/`, `checks/`, `measures/`, `descriptor.overrides.json`, `tests.yaml`) | **Protocol** — how it's made | run `arc run` → produces the Dataset **and** its descriptor; `arc test` runs the Protocol on real rows cut down in `testdata/` and holds both the LEI each filer gets and what the LEI gate refuses |
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, `x-joins`/evidence — **emitted** by the `describe` step (staged) and published by the stamp step, no longer hand-authored |
-| `scripts/crosswalk_join.py` (+ `test_crosswalk_join.py`) | **Proof** — that the join runs | executes every declared `x-joins` against the published objects and checks the coverage each one claims |
+| `measures/`, `checks/` (`measure_joins`, `check_join_edgar`, `check_join_gleif`) | **Proof**: that the join runs | joins the built crosswalk to the published `edgar` and `gleif` in every Run, and again on the served tables in the weekly lake check |
 | `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `library.edgar_lei` (alias `crosswalk.edgar_gleif`), catalogue pointer |
 
 ## The Protocol
@@ -311,8 +311,8 @@ The last step publishes `library.edgar_lei` into the open lake (<https://openlak
     step with `models/package.sql`'s output columns.
   - **That guard reads `primaryKey` and `foreignKeys`, and nothing else.** `x-joins`
     is a non-structural key, so the overlay copies it through unread: a column name
-    that has gone stale there does not stop the describe step, and surfaces later as
-    an exit 2 from `scripts/crosswalk_join.py` when the join is next run.
+    that has gone stale there does not stop the describe step. The join checks name
+    their columns in SQL, so keep the two in step.
 
 ## The joins
 
@@ -337,18 +337,13 @@ rendering (`compareAs: text`) rather than leaving a consumer to guess.
 join records which referenced object that was, as `measuredAgainst`: the SHA-256 of
 the `edgar` or `gleif` bytes the build read. The figures are a statement about that
 pair of objects. When `edgar` or `gleif` is republished and this crosswalk is not,
-the referenced package declares a different `hash`, and the check reports the join
-as due a rebuild instead of failing it: the crosswalk is still true of the inputs it
-was built from, and re-measuring it against newer ones would only be satisfied by
-a full resolve run. While the referenced package still declares the
-recorded hash, the join is measured and a disagreement fails, as before. A
-descriptor written before `measuredAgainst` existed carries none, and is measured
-against what is served until its next build writes one.
-`scripts/crosswalk_join.py` runs the declarations and fails when the data disagrees;
-it takes every column, path, filter and rendering out of the descriptors, because a
-join that can only be run by a program which already knows the answer was never
-described. `scripts/test_crosswalk_join.py` proves that runner can fail, offline,
-against scratch packages.
+the referenced package declares a different `hash`, and the figures go on describing
+the older pair: the crosswalk is still true of the inputs it was built from.
+
+`measure_joins` records the rows and matches of each join on every Run, and
+`check_join_edgar` and `check_join_gleif` refuse a build where a join matches nothing.
+The weekly lake check runs the two checks again on the served tables. Neither holds
+`coverage` to the figure the descriptor states. `tests.yaml` proves each can fail.
 
 ## Scale
 

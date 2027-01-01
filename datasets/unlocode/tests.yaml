@@ -14,9 +14,8 @@
 # steps on every test; each rule's own refusal is proven in contracts/tests.yaml.
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
-# network: testdata/lake_descriptors.json, the shared copy of
-# scripts/testdata/lake_descriptors.json that test_emit_descriptor.py holds every
-# Protocol to (including unece.unlocode), and testdata/published/, this table's
+# network: testdata/lake_descriptors.json, the same
+# bundle scripts/test_lake_fixtures.py holds every Protocol to (including unece.unlocode), and testdata/published/, this table's
 # descriptor as emitted from the live lake after snapshot 30.
 # finetype infers a descriptor from the rows it reads, and on the fixture's rows it may
 # label columns differently from the full table, so the pass case fixtures `describe:
