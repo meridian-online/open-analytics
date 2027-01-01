@@ -9,8 +9,9 @@
 # answers to "is this manifest valid". This one is ahead of brightfield's, because the
 # Protocols here set `ducklake_write@1`'s `on_descriptor_change`, which older revisions refuse.
 #
-# BUMPING: move three literals together, the `arc` rev below, `ARC_REV` in
-# .github/workflows/descriptors.yml, and Cargo.lock (`cargo update -p arcform`). The workflow's `arc-manifest-load` job refuses a Cargo.lock
+# BUMPING: move four literals together, the `arc` rev below, `ARC_REV` in
+# .github/workflows/descriptors.yml and in lake.yml, and Cargo.lock
+# (`cargo update -p arcform`). The workflow's `arc-manifest-load` job refuses a Cargo.lock
 # whose arcform sources are not all at `ARC_REV`.
 [package]
 name = "arc-manifest-load"
@@ -35,4 +36,4 @@ publish = false
 # Cargo takes from the same arcform git revision as a dependency of `arc`, so no
 # `[patch]` table is needed; the workflow's `ARC_REV` lock check covers that source too.
 # `arc` links DuckDB as well, which is why the workflow installs libduckdb.
-arc = { package = "arcform", git = "https://github.com/meridian-online/arcform", rev = "bcdb310ea394d3667b746a0cdb784c2669006be8", default-features = false, features = ["http-fetch"] }
+arc = { package = "arcform", git = "https://github.com/meridian-online/arcform", rev = "adc2e77fad5c9e19237ade07d3ceebc954f5dd5e", default-features = false, features = ["http-fetch"] }

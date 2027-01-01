@@ -19,7 +19,7 @@ fetches the object this descriptor describes, not a cached older one, and
 reads each readable copy's length from the origin with a one-off query string. A Protocol table
 the catalogue does not hold yet is left out and named on stderr. `--runs` writes, for
 each emitted table, its readable copy's address and the address of the log of the Run
-that published it (null when that log is missing), which `lake_check.py --runs` reads.
+that published it (null when that log is missing).
 
     --catalog   a ducklake URL or path (default: the public catalogue)
 

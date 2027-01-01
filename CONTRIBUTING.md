@@ -72,7 +72,7 @@ Each dataset's Protocol is a folder under [`datasets/`](datasets/), with a READM
 
 To build the whole dataset, run `arc run --force` in the Protocol's folder. `datasets/edgar_gleif` also needs the date to stamp on its rows: `arc run --force --param as_of=YYYY-MM-DD`. A run downloads the source. Without our publishing credential, it writes to `build/` on your machine and changes nothing that we serve.
 
-If you changed a script, run its test, such as `python3 scripts/test_registry.py`. Some of these need the Python packages `duckdb`, `pyyaml` and `frictionless`, at the versions `descriptors.yml` pins. Your pull request runs these tests and the others in `descriptors.yml`.
+If you changed a script, run its test, such as `python3 scripts/test_registry.py`. Some of these need the Python packages `duckdb` and `pyyaml`, at the versions `descriptors.yml` pins. Your pull request runs these tests and the others in `descriptors.yml`.
 
 ## Fixing a Protocol here is not publishing one
 

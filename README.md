@@ -26,7 +26,7 @@ Meridian's own analyses of public data, each a Protocol with its charts and repo
 
 ## Ask a dataset what it is
 
-Every dataset at its current address carries its own description; the frozen flat files from before the move do not. Each Protocol's last step stamps the descriptor into the Parquet it just built, and every table in the lake was published through that step; on 2026-12-24 each of the 39 readable copies carried its descriptor. `check_descriptors.py` prints how many of the published resources carry their own description on every run, and the stamp's own behaviour is covered on every pull request. What nothing here covers is a Protocol run end to end, because no workflow runs `arc run`.
+Every dataset at its current address carries its own description; the frozen flat files from before the move do not. Each Protocol's last step stamps the descriptor into the Parquet it just built, and every table in the lake was published through that step; on 2026-12-24 each of the 39 readable copies carried its descriptor. The weekly [lake check](.github/workflows/lake.yml) fails when a published copy carries no description or one that differs from the lake's. What nothing here covers is a Protocol run end to end, because no workflow runs `arc run`.
 
 A stamped dataset carries its description **inside the file**, in the Parquet
 footer, so a URL is the only thing you need to know about it — no second file, no
@@ -49,19 +49,19 @@ From its next publish, the descriptor of each dataset with a page on meridian.on
 The same descriptor, without the SQL:
 
 ```sh
-python scripts/stamp_descriptor.py read https://openlake.meridian.online/census/naics_2022.parquet
+arc object descriptor https://openlake.meridian.online/census/naics_2022.parquet
 ```
 
-The embedded copy omits the resource's `bytes` and `hash` and the package's `created`, and only those. A file cannot state its own size or its own digest, because writing the value changes the value, and a file that stated its own write time would be a different file every time. [`scripts/emit_descriptor.py`](scripts/emit_descriptor.py) completes the descriptor the lake stores from the lake itself: `created` from the catalogue snapshot that published the file, `hash` from the log of the Run that uploaded it, and `bytes` from the served file's length. A publish that writes a new file gets a new `created`, including one that changes only the descriptor. Everything else is identical, and the [lake check](.github/workflows/lake.yml) holds the stored copy and the embedded copy to each other.
+The embedded copy omits the resource's `bytes` and `hash` and the package's `created`, and only those. A file cannot state its own size or its own digest, because writing the value changes the value, and a file that stated its own write time would be a different file every time. `arc lake descriptor` completes the descriptor the lake stores from the lake itself: `created` from the catalogue snapshot that published the file, `hash` from the log of the Run that uploaded it, and `bytes` from the served file's length. A publish that writes a new file gets a new `created`, including one that changes only the descriptor. Everything else is identical, and the [lake check](.github/workflows/lake.yml) holds the stored copy and the embedded copy to each other.
 
 This repository commits no descriptor for a published dataset: the lake stores each one. To get a dataset's full `datapackage.json`, with `bytes`, `hash` and `created`, in one command:
 
 ```sh
 curl -O https://meridian.online/datasets/census/fips/datapackage.json    # from the website, built from the lake
-python scripts/emit_descriptor.py census.fips > datapackage.json        # from a checkout, reading the lake
+arc lake descriptor census.fips --catalog https://openlake.meridian.online/catalog/open.ducklake > datapackage.json    # from the lake
 ```
 
-The emitter needs `duckdb` and `pyyaml`, and no credential; `--all --bundle FILE` writes every table's descriptor to one file. In SQL, with the catalogue attached as above, the stored copy is `SELECT descriptor FROM meridian.meta.descriptors WHERE table_name = 'census.fips'`. [`docs/publishing.md`](docs/publishing.md#where-a-descriptor-lives) says where each copy lives.
+`arc lake descriptor` needs arc 0.4.0 or later, and no credential or checkout; `--all --out FILE` writes every table's descriptor to one file. In SQL, with the catalogue attached as above, the stored copy is `SELECT descriptor FROM meridian.meta.descriptors WHERE table_name = 'census.fips'`. [`docs/publishing.md`](docs/publishing.md#where-a-descriptor-lives) says where each copy lives.
 
 ## Datasets
 
@@ -110,7 +110,7 @@ The emitter needs `duckdb` and `pyyaml`, and no credential; `--all --bundle FILE
 The **Rows** figures are counted from the published objects themselves on every
 run of the checks below, not maintained by hand.
 
-FIPS, HCPCS Level II, HTS, ICD-10-CM, NAICS 2022, the NDC directory, OurAirports, Schedule B, SOC 2018, SOC 2020 and UN/LOCODE are code lists: every level of their hierarchy is a row with its parent, and all of them lead with the same ten core columns, which `scripts/check_code_list.py` holds them to. [`docs/code-lists.md`](docs/code-lists.md) is the guide for building the next one: the contract, how a code-list Protocol is laid out, how its release is recorded, and the decisions behind each list.
+FIPS, HCPCS Level II, HTS, ICD-10-CM, NAICS 2022, the NDC directory, OurAirports, Schedule B, SOC 2018, SOC 2020 and UN/LOCODE are code lists: every level of their hierarchy is a row with its parent, and all of them lead with the same ten core columns, which the shared checks under `contracts/code_list/` hold them to. [`docs/code-lists.md`](docs/code-lists.md) is the guide for building the next one: the contract, how a code-list Protocol is laid out, how its release is recorded, and the decisions behind each list.
 
 The ZCTA, British postcode, deprivation and Postal Area tables are postcode reference data: plain tables to join a postcode column to. [`docs/postcode-reference-data.md`](docs/postcode-reference-data.md) says how they join, what is left out (Northern Ireland's postcodes, Scotland's deprivation index and Canada's forward sortation areas among them) and why.
 
@@ -142,181 +142,31 @@ within a package). See `datasets/edgar_gleif`'s
 
 ## Checks
 
-`scripts/check_descriptors.py` reads every descriptor back
-against the file at its `resources[].path`, **and reads the description the file
-itself carries back against both**, and exits non-zero on any disagreement — a declared field the Parquet does not have, a Parquet column the
-descriptor does not declare, a Frictionless `type` the physical type cannot be
-read as, a value outside `constraints.pattern` / `minLength` / `maxLength` /
-`enum` / `required`, or outside `minimum` / `maximum` on a number, a `primaryKey` naming a column that is not there or holding a
-NULL or a repeated value, a wrong `bytes`, a `foreignKey` whose two ends are
-declared with incompatible types, or a row count in the catalogue above that
-disagrees with the object that row links to. Foreign keys resolve across every package in
-this repository, so the cross-package references described above are checked
-rather than skipped. A constraint keyword the script does not evaluate is an
-error, not a pass. Before each publish, `datapackage_describe@1` holds each descriptor to its staged Parquet (fields, types, constraints and keys) before `parquet_export@1` stamps the footer and measures `bytes` and `hash`, `frictionless_validate@1` validates the finished descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and cross-package label agreement. The weekly lake check (`scripts/check_descriptors.py`) independently audits every descriptor emitted from the lake against its served object's bytes, hash, and Parquet footer copy.
+A published dataset is checked in two places, and no pull request reads the lake.
 
-The self-described half is checked by the same rules: a footer descriptor that
-disagrees with the stored copy, declares a field the file does not have,
-declares a type its column contradicts, declares a primary key its rows do not
-honour, or states the file's own `bytes`, is a disagreement. A difference in prose
-alone (a `description`, `title` or `$comment`) is reported as pending and does not
-fail: the footer only changes when the object is republished, and a corrected
-sentence in an override is not a false claim about the bytes. An object at a
-dataset's current address that carries no description is a refusal too: CI runs
-the check with `--require-self-description`, because every dataset at its current
-address is published through the stamp step.
+**Before each publish, in the Protocol's own Run.** `datapackage_describe@1` holds the descriptor to the staged Parquet: fields, types, constraints, primary key and foreign keys. It refuses an overrides entry it did not apply. `parquet_export@1` writes the descriptor into the footer, less `bytes`, `hash` and `created`, and measures `bytes` and `hash` off the written file. `frictionless_validate@1` asks the Frictionless reference implementation whether the descriptor loads. Shared `check:` steps under [`contracts/`](contracts/README.md) hold the code-list, title-index and crosswalk contracts, the licence rules, label agreement between datasets and the row count against the last run's. `ducklake_write@1` refuses to drop a constraint a person curated. A refusal stops the Run before anything is written.
 
-The same run reads the catalogue table above back against the bytes. Each row's
-**Rows** figure is held to `count(*)` over the Parquet that row's descriptor
-names — counted from the object, never from a field of the descriptor, so a
-descriptor that is itself wrong about its data cannot make the catalogue agree
-with it. DuckDB answers that count out of the Parquet's row-group metadata, so it
-is a range read of the footer rather than a download.
+**After a publish, in the lake check.** [`.github/workflows/lake.yml`](.github/workflows/lake.yml) runs `arc lake check` weekly and on demand, never on a push. It downloads every readable copy and holds each to the bytes its publish recorded, to the descriptor the lake stores, and to the DuckDB that wrote it. It runs each Protocol's own checks again on the tables served, declared joins included, and counts the rows of every object the catalogue above links. When the lake contradicts itself the run fails and opens an issue labelled `lake-drift`. Where `main` disagrees with the lake, such as a row count a republish moved, or has merged what is not yet published, it reports in a weekly issue labelled `lake-report` and fails nothing. [`docs/publishing.md`](docs/publishing.md#the-lake-check) says how each finding is sorted.
 
-**A figure is checked at the precision it is written to.** Written in full —
-`2,125` — it must match every digit. Written with a `K`, `M` or `B` suffix it is a
-rounded form, and must equal the count rounded half-up to the number of decimal
-places the figure itself carries: against 3,377,398 rows, `3.38M`, `3.4M` and `3M`
-all pass, and `3.36M` does not. Rounding is a presentation choice the rule keeps;
-being merely the right order of magnitude is not one. A figure the rule cannot
-read counts as a disagreement rather than a skip, so does a published dataset the
-table leaves out, and a README with no `Rows` column — or no README at all — exits
-2 rather than passing quietly. A row is divided on the pipes that delimit cells and
-not on the ones a cell escapes, and a row whose cells do not line up with its header
-is refused rather than measured: reading such a row takes its figure out of a
-neighbouring cell, which agrees with a number no reader of the rendered table is
-shown. `--write-catalogue` corrects each figure from the
-measured count, in the form that cell was already written in.
+**A row count is checked at the precision it is written to.** Written in full, `2,125` must match every digit. Written with a `K`, `M` or `B` suffix it must equal the count rounded half-up to the decimal places it carries: against 3,377,398 rows, `3.38M`, `3.4M` and `3M` all pass, and `3.36M` does not. `arc lake row-counts --write` corrects each figure in the form it was written in.
 
-The same run holds the licence of every descriptor in `datasets/` **and in `examples/`**
-to one rule, and prints which of the two it read. A descriptor must carry a licence
-identifier (`licenses[].name`; a source that asserts none is recorded as `notspecified`),
-and one whose identifier carries a NonCommercial clause must have a sentence in its
-`description` that pairs a word about commercial use with a word of restriction — naming
-the licence does not count. `examples/` descriptors are held to this rule alone, since
-their Parquet is built on the machine that runs the Protocol and published nowhere. The
-rule asserts internal consistency and compares the identifier against nothing upstream:
-a mirror's metadata is not the licensor, and a mirror's tag can be wrong where the
-licensor's text is right. It does not read the other direction — a description that
-states a restriction its identifier lacks — because a vocabulary check cannot tell
-"restricted" from "not restricted".
+**A descriptor must carry its licence, and what the licence asks.** It names a licence identifier (`licenses[].name`; a source that asserts none is recorded as `notspecified`), and one with a NonCommercial clause must have a sentence in its `description` that pairs a word about commercial use with a word of restriction. Naming the licence does not count. The rule compares the identifier against nothing upstream: a mirror's tag can be wrong where the licensor's text is right. A licence that asks a copy to carry a notice is held to carrying it, by `datasets/licence-notices.json`; [`docs/licence-notices.md`](docs/licence-notices.md) is the guide. The descriptors in `examples/` publish nothing, so `scripts/test_example_licences.py` holds them to the first two rules on every pull request.
 
-Rule 10 holds a licence that asks a copy to carry a notice to carrying it. `datasets/licence-notices.json` says, per licence identifier, what that licence asks; a descriptor's `licenses[]` entry then carries the attribution line as `x-attribution`, what Meridian changed as `x-changes` and the licence's text as `x-licence-text`, as its licence requires, and the package `description` repeats the attribution line. It reads every descriptor in `datasets/`, unpublished ones included, so a descriptor stops before it publishes; a licence identifier the table does not list is refused, so a new licence cannot publish unread. For an unpublished descriptor, which rule 9 does not read, it also reports a missing `licenses` and a non-object or nameless entry. The table's `clause` strings are the reading of each licence, not quotations. [`docs/licence-notices.md`](docs/licence-notices.md) is the guide: what each licence asks, where the notice travels and the lines each source carries.
+**Two datasets that describe one thing differently must say why.** The label-agreement checks group fields by their shared `x-finetype-label`, and by field name across packages, and report every `type`, `format` or `constraints` declaration that differs. `datasets/label-agreement.json` closes a legitimate difference with a stated reason, pinned to the exact values it excuses, so moving one of them makes the entry stale and fails the check. Its `corrections` list records a difference that is a defect: which side is wrong, what it must become and the act that lands it. A correction closes nothing, because a published declaration changes only by a republish. `datasets/frictionless-rejections.json` records known Frictionless refusals the same way, and is empty.
 
-`scripts/publish_dataset.py` reads in the other direction, from a served object back to what describes and made it, and publishes nothing. Each Protocol publishes by its own last step, arc's `ducklake_write@1`, inside the Run (see [`docs/publishing.md`](docs/publishing.md)); the pipeline outside this repository that once uploaded each dataset through this script has stopped, and the subcommands it called (`publish`, `provenance` and `restamp`) were retired with it. Two remain, each a reader's check by a code path apart from the one that wrote the object. `verify` reads `<datasets-dir>/<slug>/datapackage.json`, re-reads in full every object those descriptors name, and refuses when a descriptor and its endpoint disagree on either `bytes` or `hash`. No descriptor is committed under `datasets/`, so point `--datasets-dir` at `DIR/datasets` in a tree `emit_descriptor.py --all --tree DIR` lays out from the lake. It does not read the per-table `<slug>/<table>.datapackage.json` files a multi-table Protocol emits; `lake_check.py --check verify` runs the same measurement over every stored descriptor, those included, by importing it.
-
-`trace URL` names the Run that made a served object. It needs the object's URL and `duckdb` (with the `ducklake` and `httpfs` extensions), with no checkout and no credentials. It attaches `catalog/open.ducklake` at the object's origin (or `--catalog`), finds the snapshot whose commit info (`copies`) or publish report uploaded bytes matching the served SHA-256, fetches the Run record that snapshot names (`run_log` or `run_record`), and prints the run id, the Protocol's `manifest_sha256`, the engine versions and the start and finish times. `trace` exits 0 only when a file the Run produced has the served bytes' sha256 as its `content_hash`. Exit 1 names which link is missing: no catalogue snapshot matches the bytes, which is how an object replaced by hand after its last publish shows up; the snapshot names no record; the record cannot be fetched or read; or the record's hash for the artefact differs from the bytes served.
-
-Each Protocol's stamp step writes the third direction — from the descriptor into
-the object. It is arc's `parquet_export@1` run a second time over the built table,
-with `descriptor:` set: DuckDB writes the finished descriptor into the footer in the
-same `COPY` that writes the rows, less the resource's `bytes` and `hash` and the
-package's `created`, so the same rows give the same file on every run.
-`descriptor_out` is the finished descriptor beside it, with `bytes` and `hash`
-measured off the written file. The `order_by` clause that makes each export
-reproducible decides the data bytes, and the footer's `created_by` names the DuckDB
-arc links, the one engine that wrote both the staged and the published file.
-
-`scripts/stamp_descriptor.py read` is the consumer's half, and the checks import its
-footer reader. Its `stamp` command, which rewrote only the footer of a file another
-engine had written, is no longer run by any Protocol.
-
-`scripts/check_protocol_readme.py` reads a fourth direction — from the manifest
-into the README beside it. Each `datasets/*/README.md` and `analyses/*/README.md`, and each `examples/*/README.md`
-that exists, carries its step list in a generated block, and the check regenerates that block from the parsed
-`arcform.yaml` and compares it byte for byte. The sentence about shell steps is
-generated too, so it cannot be true when written and false a commit later: adding
-a `command:` step rewrites it into one that names the step, and editing a `command:`
-step's command line changes the fingerprint printed in its row — the line is never
-printed — so the README is regenerated in the same commit. The manifest is parsed
-as YAML rather than scanned — `grep -c 'command:' datasets/edgar_gleif/arcform.yaml`
-does not return 0, though the file has no `command:` step in it. Its `examined N of M` line counts
-every `arcform.yaml` in the repository, and lists the ones it held to no README and why,
-so a run that covers a subset cannot read as full coverage.
-
-`scripts/check_label_agreement.py` reads the only direction the four above cannot:
-between the packages. Each of them judges one package against its own bytes, and
-all four can pass while the published descriptors contradict one another — the
-`jurisdiction` pattern that failed 371,995 of 3,377,394 rows disagreed with a sibling
-package, not with its own data. This groups fields by their shared
-`x-finetype-label`, and separately by field name across packages, and reports every
-`type`, `format` or `constraints` declaration that differs, naming each value. It
-reports rather than blocks: two packages may legitimately differ where their
-populations differ, and no check can know which. `datasets/label-agreement.json` is
-where a difference that is legitimate is closed by a stated reason — pinned to the
-exact values it excuses, so moving one of them makes the entry stale and the check
-exits 1 rather than going on excusing a difference nobody has looked at since.
-
-That file holds a second, opposite list. A difference that is a defect rather than a
-legitimate one cannot honestly be closed by a reason, and a descriptor is stamped into
-the Parquet footer of the object it describes and declares that object's sha256 — so
-correcting a published declaration is a republish and not an edit, and no branch can
-carry the fix. `corrections` is where that verdict is recorded: which side is wrong,
-what the value must become, and the act that lands it. It closes nothing. The
-difference goes on being reported and counted and `--strict` goes on failing on it;
-what changes is that the answer is held to the packages. Each entry pins a declaration
-by a pointer addressed by the `name` its element carries rather than by index, so it
-reddens when the declaration moves *and* when the fix arrives, and it can only be
-deleted by the thing being true. Pointers reach declarations the comparison never sees
-— a field's `description`, a join's `cardinality` — because a copy-pasted caveat
-corrected in one descriptor and not its sibling is invisible to a check that
-deliberately never compares prose.
-
-`scripts/check_frictionless.py` reads the one direction none of the others do: it asks
-the reference implementation whether these packages load at all. Data Package v2's
-Table Schema field object is a fifteen-branch `oneOf`, one branch per type, each giving
-`constraints` its own properties set, so a keyword beside the wrong `type` is a
-whole-package refusal rather than surplus a reader skips — which is why the reference-implementation
-job exists and is strict with an empty rejections list. Every descriptor the lake serves is
-accepted by `frictionless==5.19.0`, which the lake check runs over each. It attributes
-each refusal to the field that drew it by re-offering that field on its own, because
-`frictionless` names no field in its note and raises the same sentence for every `date`
-column; a note the fields do not account for is reported against the package rather
-than dropped. `datasets/frictionless-rejections.json` works the same way as
-`corrections` above and closes nothing for the same reason: the refusals carried today
-are the describing engine's, and the act that lands their fix is a regeneration and a
-republish. An entry pins the exact notes and the pointer, and it reddens when the
-refusal changes, when the declaration moves and when the fix lands — and a refusal with
-no entry reddens too.
-
-`scripts/check_constraint_ratchet.py` reads a package against its own predecessor in git.
-A constraint a person decided lives in `descriptor.overrides.json`, and a regeneration
-keeps it only while that overlay is applied; if it is not, the descriptor carries
-finetype's own constraint instead, looser than the one it replaced and still true of
-the bytes, so `check_descriptors.py` has nothing to object to. The ratchet refuses a
-constraint the sidecar held at `--base` (default `origin/main`) that the descriptor no
-longer carries unless the sidecar was moved to the new value in the same change, and it
-lists every field that changed — columns added or removed, each `constraints` key,
-`x-finetype-confidence` — whether or not it refuses. It reads the predecessor from git
-rather than from the published object's footer because a restamp moves the footer. Before each publish, `datapackage_describe@1` immediately refuses any overrides entry it did not apply (`ignored`) and marks curated constraint keys with `x-curated-constraints`; `ducklake_write@1` under `on_descriptor_change: fail` refuses dropping a marked constraint against the lake's stored descriptor (`replaced`), needing no git history. Each table gains `x-curated-constraints` marks at its next publish under this `arc` revision, so the `replaced` refusal activates per table after that republish; until then the weekly lake check continues running `scripts/check_constraint_ratchet.py` against `HEAD`'s sidecar.
+**Each README's step list is its manifest's.** `scripts/check_protocol_readme.py` regenerates the step list in each `datasets/*/README.md`, `analyses/*/README.md` and `examples/*/README.md` from the parsed `arcform.yaml` beside it and compares it byte for byte. A `command:` step is named with a fingerprint of its command line, so changing the command changes the README in the same commit. It lists the manifests it held to no README and why.
 
 ```sh
-pip install duckdb pyyaml
-pip install frictionless==5.19.0                # the reference implementation
-python scripts/emit_descriptor.py --all --tree /tmp/oa-tree --bypass-edge --runs /tmp/oa-runs.json   # every stored descriptor, laid out like datasets/, and each table's Run log
-python scripts/lake_check.py --tree /tmp/oa-tree --repo . --runs /tmp/oa-runs.json   # every check above over it, verify included (--check NAME for one)
-python scripts/check_descriptors.py --datasets-dir /tmp/oa-tree/datasets --readme README.md --write-catalogue   # rewrite the Rows column from the counted rows
-python scripts/test_check_descriptors.py       # the self-test: the check on deliberately broken fixtures
-python scripts/test_stamp_descriptor.py        # the self-test: the footer reader, and the script's own stamp
-python scripts/test_publish_dataset.py         # the self-test: verify and trace against a scratch object store
+arc lake check --catalog https://openlake.meridian.online/catalog/open.ducklake --protocols datasets --readme README.md    # the lake check; needs uv, and takes several minutes
+arc lake row-counts --catalog https://openlake.meridian.online/catalog/open.ducklake --readme README.md --write             # rewrite the Rows column from the counted rows
+arc object verify --catalog https://openlake.meridian.online/catalog/open.ducklake URL    # a served object's bytes against its publish
+arc object trace --catalog https://openlake.meridian.online/catalog/open.ducklake URL     # the Run that made a served object
+arc test                                       # in a Protocol's folder or contracts/: its checks on fixtures
 python scripts/check_protocol_readme.py        # every README's step list against its manifest
 python scripts/check_protocol_readme.py --write  # regenerate each README's step block
-python scripts/test_check_protocol_readme.py   # the self-test: the step-list check on broken fixtures
-python scripts/publish_dataset.py trace URL    # the Run that made a served object, from its URL alone
-python scripts/test_check_label_agreement.py   # the self-test: the cross-package check on broken fixtures
-python scripts/test_check_frictionless.py      # the self-test: the conformance check on broken fixtures
-python scripts/test_check_constraint_ratchet.py  # the self-test: the ratchet on scratch repositories
 ```
 
-`scripts/test_self_description_needs_no_repository.py` is the one that cannot be
-run casually: it asks a stamped object what it is with `github.com` and
-`raw.githubusercontent.com` unreachable, watches the repository copy stop being
-fetchable, and asserts the object still answers. It **refuses to run** while a
-repository host is still reachable, because a blocked-host demonstration that
-quietly ran unblocked would pass forever and prove nothing. CI blackholes those
-hosts in `/etc/hosts` after checkout and runs it there.
-
-No pull-request job reads the lake. [`.github/workflows/descriptors.yml`](.github/workflows/descriptors.yml) runs every checker's self-test, `arc test`, the model tests and the README step lists on each pull request. The checks that read a descriptor against the lake run in two places: before each publish, in the Protocol's Run, and in [`.github/workflows/lake.yml`](.github/workflows/lake.yml), weekly and on demand but never on a push, which also runs `verify` over every served object. The lake check fails when the lake contradicts itself, and opens an alert issue labelled `lake-drift`. Where `main` disagrees with the lake, such as a catalogue row count a republish moved, or has merged what is not yet published, it reports in a weekly issue labelled `lake-report` and fails nothing.
+[`.github/workflows/descriptors.yml`](.github/workflows/descriptors.yml) runs `arc test` for every Protocol and the shared contracts, the remaining scripts' self-tests and the README step lists on each pull request.
 
 ## Request a dataset
 

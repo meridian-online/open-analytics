@@ -17,51 +17,30 @@
 #   `contracts/row_count/` `check:` step holds each published table's row count within
 #   10% of the last successful run's. A refusal stops the Run before anything is written.
 #
-#   After a publish, in `lake.yml` (weekly and on demand, never on a push). It emits every
-#   stored descriptor and runs over them the descriptor check with the README catalogue,
-#   the engine pin, label agreement, Frictionless, the code-list contract, the declared
-#   joins, the constraint ratchet against HEAD's overrides, and a full re-hash of every
-#   served object. The lake contradicting itself is drift: the run fails and opens an
-#   alert issue. A finding against a repository input is reported, in the weekly report
-#   issue, as main disagreeing with the lake or as awaiting publish, and fails nothing.
-#   `scripts/lake_check.py` says how each is sorted.
+#   After a publish, in `lake.yml` (weekly and on demand, never on a push). `arc lake check`
+#   holds every table the lake serves to its publish, its descriptor and its engine, runs each
+#   Protocol's own checks again on the served copies, and holds the README catalogue's row
+#   counts to them. The lake contradicting itself is drift: the run fails and opens an alert
+#   issue. A finding against a repository file is reported, in the weekly report issue, as
+#   main disagreeing with the lake or as awaiting publish, and fails nothing.
 #
-# What stays here is what can be judged without the lake, and it is mostly self-tests.
-# Each builds scratch inputs with a deliberate disagreement and asserts the exit status
-# and the message, so a check that runs elsewhere is known to be able to fail:
-# `self-test` for the descriptor check, `engine-version-self-test` for the engine pin,
-# `join-self-test` for declared joins, `code-list-self-test`,
-# `label-agreement-self-test`, `constraint-ratchet-self-test`, `frictionless-self-test`,
-# `emit-descriptor-self-test` for the emitter, `reference-index-self-test` for the
-# compact reference-dataset discovery index builder, SigV4 uploader and publish wrapper,
-# `lake-check-self-test` for how the lake check sorts what it finds, and
-# `edge-check-self-test` for the check a publisher runs straight after a publish, that the
-# edge hands each stable address over to the origin's new bytes. Two families of reasons
-# outlive the jobs that moved:
+# What stays here is what can be judged without the lake. `protocol-tests` runs each
+# Protocol's own checks, and the shared contracts, on fixtures that each break one rule, so a
+# check that runs elsewhere is known to be able to fail. `reference-index-self-test` covers
+# the compact reference-dataset discovery index builder, its catalogue reader, SigV4 uploader
+# and publish wrapper, and `edge-check-self-test` the check a publisher runs straight after a
+# publish, that the edge hands each stable address over to the origin's new bytes.
 #
-#   A descriptor is stamped into the footer of the object it describes and declares that
-#   object's sha256, so correcting a published declaration is a republish. That is why
-#   `datasets/label-agreement.json` records stated reasons and corrections, and
-#   `datasets/frictionless-rejections.json` known refusals, that close or adjudicate a
-#   difference rather than edit it away: each entry pins the exact values it covers, so
-#   a stale entry fails the check as surely as an unexplained difference does.
+# A descriptor is stamped into the footer of the object it describes and declares that
+# object's sha256, so correcting a published declaration is a republish. That is why
+# `datasets/label-agreement.json` records stated reasons and corrections, and
+# `datasets/frictionless-rejections.json` known refusals, that close or adjudicate a
+# difference rather than edit it away: each entry pins the exact values it covers, so a stale
+# entry fails the check as surely as an unexplained difference does.
 #
-#   The engine that WROTE a published object and the engine PINNED to judge it can be
-#   different versions, and a byte comparison cannot tell that from a data defect. The
-#   engine check reads the footer's `created_by` and names both versions.
-#
-# The shipped `examples/` keep their descriptors, and the licence rule is the only rule
-# that reads them; `self-test` holds every shipped example to it.
-#
-# `stamp-self-test` and `description-needs-no-repository` cover the surface a consumer
-# reads. A published Parquet carries its own descriptor in its footer, so someone
-# holding an object URL can ask the file what it is. The first proves the stamp lands,
-# survives, leaves every data byte where it was, and is refused when it does not. The
-# second blackholes `github.com` and `raw.githubusercontent.com` in `/etc/hosts`,
-# watches the old path (fetching `datapackage.json` out of the repository) stop
-# working, and asserts an object served from loopback still answers. It refuses to run,
-# exit 2, while a repository host is still reachable. It reads no lake object, which is
-# why it stays on pull requests rather than moving to lake.yml.
+# The shipped `examples/` keep their descriptors, which no publish and no lake check reads, so
+# `committed-descriptors` holds each to the contracts' licence rule. It also holds every
+# Protocol's copy of the lake's descriptors, a test fixture, to being the same bundle.
 #
 # `protocol-readme-self-test` and `protocol-readme` read `arcform.yaml` as YAML and hold
 # each README's step list to its manifest. The manifest is PARSED, never grepped:
@@ -109,9 +88,6 @@
 # `examples/` are never run, so this check is the only lambda guard they have, and it does
 # not see a bare arrow. Comments, strings and `build/` folders are skipped, and a root holding
 # no SQL is refused.
-#
-# `publish-seam` holds `publish_dataset.py`'s `verify` and `trace` to their verdicts,
-# against a scratch HTTP object store, a scratch DuckLake catalogue and Run records.
 name: descriptors
 
 on:
@@ -129,36 +105,24 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The DuckDB every job below installs to run its own checks. lake.yml carries the same
-  # literal, as the reader's pin and the fallback for a Protocol that pins no DuckDB; its
-  # engine check holds each published footer's `created_by` to its own Protocol's stamp
-  # pin, the one writer statement that travels with the bytes, rather than comparing
-  # literals. Bump the two files together.
+  # The DuckDB the Python jobs below install to run their own checks.
   DUCKDB_VERSION: "2.0.1"
   PYTHON_VERSION: "3.12"
   # `arcform.yaml` is read as YAML by scripts/check_protocol_readme.py. Pinned for the
   # same reason every other version on this page is: a resolver picking the version of
   # the day makes what ran a property of the day rather than of this file.
   PYYAML_VERSION: "6.0.3"
-  # The reference Frictionless implementation, which `frictionless-self-test` and
-  # `lake-check-self-test` load; lake.yml carries the same literal. This literal is NOT reconciled against
-  # `datasets/frictionless-rejections.json`'s `frictionless_version` by comparing the
-  # two files: `check_frictionless.py` compares the rejections file against the version
-  # that is actually IMPORTED at check time, so a bump here with no re-measurement there
-  # exits 2 and names both versions. Two literals, and the one that decides is the
-  # runtime.
-  FRICTIONLESS_VERSION: "5.19.0"
   # The `arc` revision `arc-manifest-load` links, by git rev because `arc` has no
   # release channel. brightfield loads these same manifests through its own `arc`, and
   # two pins that drift can give two answers to whether a manifest is valid; this one is
   # ahead of brightfield's because every Protocol here sets `ducklake_write@1`'s
   # `on_descriptor_change`, and reads the lake with `lake_descriptor@1` and stamps with
   # `parquet_export@1`'s `descriptor`, which older revisions refuse. It is also the `arc` that
-  # `protocol-tests` builds, and a publisher's `arc` must be this revision or later. scripts/arc_manifest_load/Cargo.toml carries the rev once and says how to
-  # move all three literals together; `arc-manifest-load` refuses a Cargo.lock whose
+  # `protocol-tests` and lake.yml build, and a publisher's `arc` must be this revision or later. scripts/arc_manifest_load/Cargo.toml carries the rev once and says how to
+  # move all four literals together; `arc-manifest-load` refuses a Cargo.lock whose
   # arcform sources are not all at this rev, and `--locked` refuses a Cargo.toml the lock
   # does not match.
-  ARC_REV: "bcdb310ea394d3667b746a0cdb784c2669006be8"
+  ARC_REV: "adc2e77fad5c9e19237ade07d3ceebc954f5dd5e"
   # The toolchain and the DuckDB C library arcform's own CI builds `arc` with at
   # `ARC_REV`, and they move with it. The loader calls no DuckDB function; it links the
   # library because `arc` does. This is a separate literal from `DUCKDB_VERSION`, which
@@ -176,8 +140,8 @@ env:
   ARC_LIBDUCKDB_VERSION: "v2.0.1"
 
 jobs:
-  self-test:
-    name: the check can fail
+  committed-descriptors:
+    name: the examples state their licences, and the lake fixtures agree
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -186,36 +150,10 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: install duckdb
         run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: scratch fixtures, exit status and message
-        run: python scripts/test_check_descriptors.py
-
-  stamp-self-test:
-    name: an object can carry its own description
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: the stamp lands, the data does not move, the read asks for one URL
-        run: python scripts/test_stamp_descriptor.py
-
-  emit-descriptor-self-test:
-    name: a descriptor is emitted from the lake
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb and pyyaml
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}"
-      - name: each table's publication is found from the catalogue, its Run logs and its readable copy
-        run: python scripts/test_lake_catalogue.py
-      - name: the descriptor round-trips, an unpublished table is refused, the tree is laid out
-        run: python scripts/test_emit_descriptor.py
+      - name: every shipped example's descriptor, and examples that each break the licence rule
+        run: python scripts/test_example_licences.py
+      - name: every Protocol's copy of the lake's descriptors is the same bundle
+        run: python scripts/test_lake_fixtures.py
 
   reference-index-self-test:
     name: the compact reference-index builder, uploader and publish wrapper work offline
@@ -227,45 +165,12 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - name: install duckdb and pyyaml
         run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}"
+      - name: each table's publication is found from the catalogue, its Run logs and its readable copy
+        run: python scripts/test_lake_catalogue.py
+      - name: the emitter meridian.online's parity check runs writes each descriptor where it reads it
+        run: python scripts/test_emit_descriptor.py
       - name: scratch lake, Bloom filters, SigV4 upload, verify and publish-protocol wrapper
         run: python scripts/test_reference_index.py
-
-  description-needs-no-repository:
-    name: the description comes back with the repository blocked
-    needs: stamp-self-test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      # Fetched BEFORE the blackhole and cached, so the demonstration below needs no
-      # host but the loopback object server. An extension downloaded mid-test would be
-      # a read outside the object URL, which is the thing being disproved.
-      - name: cache the httpfs extension while the network is whole
-        run: python -c "import duckdb; c = duckdb.connect(); c.execute('INSTALL httpfs'); c.execute('LOAD httpfs')"
-      # After checkout, necessarily: the checkout itself comes from the host being
-      # blocked. Everything the job still needs is already on disk.
-      - name: put the repository out of reach
-        run: |
-          echo "0.0.0.0 github.com raw.githubusercontent.com" | sudo tee -a /etc/hosts
-      - name: the old path dies and the object still answers
-        run: python scripts/test_self_description_needs_no_repository.py
-
-  engine-version-self-test:
-    name: the engine-version check can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: scratch footers, exit status and message
-        run: python scripts/test_check_engine_version.py
 
   edge-check-self-test:
     name: the edge check can fail
@@ -279,19 +184,6 @@ jobs:
         run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
       - name: a local edge and origin, exit status and message
         run: python scripts/test_check_edge.py
-
-  join-self-test:
-    name: the join runner can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: scratch packages, exit status and message
-        run: python datasets/edgar_gleif/scripts/test_crosswalk_join.py
 
   one-writer-per-file:
     name: a restructured Protocol declares each file it writes once
@@ -483,17 +375,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
-  label-agreement-self-test:
-    name: the cross-package check can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: scratch packages, exit status and message
-        run: python scripts/test_check_label_agreement.py
-
   # Each Protocol with a tests.yaml (and the shared contracts harness), run by `arc test`
   # at ARC_REV: its real steps against the fixture files committed beside it, with no
   # network for data and no publish. A test asserts the run succeeds with its inline checks
@@ -646,66 +527,3 @@ jobs:
           name: arc-test-${{ matrix.name }}
           path: ${{ runner.temp }}/${{ matrix.name }}-junit.xml
           if-no-files-found: ignore
-
-  code-list-self-test:
-    name: the code-list contract can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: scratch Parquet files, exit status and rule
-        run: python scripts/test_check_code_list.py
-
-  constraint-ratchet-self-test:
-    name: the constraint ratchet can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: scratch repositories, exit status and message
-        run: python scripts/test_check_constraint_ratchet.py
-
-  frictionless-self-test:
-    name: the conformance check can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install frictionless
-        run: python -m pip install --disable-pip-version-check "frictionless==${FRICTIONLESS_VERSION}"
-      - name: scratch packages, exit status and message
-        run: python scripts/test_check_frictionless.py
-
-  publish-seam:
-    name: verify and trace read a served object
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: scratch object store, exit status and message
-        run: python scripts/test_publish_dataset.py
-
-  lake-check-self-test:
-    name: the lake check sorts drift from a publish still to come
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb, pyyaml and frictionless
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}" "frictionless==${FRICTIONLESS_VERSION}"
-      - name: scratch repositories, each checker's own output and a loopback object, exit status and sorting
-        run: python scripts/test_lake_check.py

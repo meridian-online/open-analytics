@@ -3,67 +3,40 @@
 # this workflow runs weekly and on demand, so a merge or a republish never turns `main`'s
 # runs red. After a publish, start it with `gh workflow run lake.yml`.
 #
-# It emits every published table's descriptor from the lake into a tree laid out like
-# `datasets/` (`scripts/emit_descriptor.py --all --tree`), then `scripts/lake_check.py`
-# runs over that tree:
+# It runs `arc lake check`, which needs no credential. arc downloads every table's readable
+# copy once, past the edge's cache, and holds it to:
 #
-#   - the descriptor check (`check_descriptors.py --require-self-description`): each
-#     `datasets/*/datapackage.json` against the bytes it describes and against the copy
-#     stamped in the object's footer, with the licence rule and foreign keys; the licence
-#     notice rule over every stored descriptor; and the README catalogue's row counts
-#     against the objects its rows link to. The per-table SOC descriptors
-#     (`soc_2018/*.datapackage.json`, `soc_2020/*.datapackage.json`) are held to the same
-#     rules, each read as a package of its own;
-#   - the engine pin (`check_engine_version.py`): each footer's `created_by` against the
-#     DuckDB the Run that published it wrote with (its stamp script's pin, or the DuckDB
-#     arc links when arc's `parquet_export` stamped it), read from the lake's run record;
-#   - label agreement (`check_label_agreement.py --strict`), Frictionless
-#     (`check_frictionless.py`) and the code-list contract (`check_code_list.py`; exit 2,
-#     no code list found, is a crash and not a pass). All three read every descriptor,
-#     per-table ones included, each as a package of its own;
-#   - every declared join (`crosswalk_join.py`), per package that declares `x-joins`;
-#   - the constraint ratchet: each stored descriptor still carries every constraint its
-#     committed overrides hold at HEAD;
-#   - a full download and re-hash of every served object against its
-#     declared `bytes` and `hash` (`publish_dataset.py verify`'s measurement). This is
-#     why the job takes minutes.
+#   - its publish: the length and SHA-256 the publishing Run recorded (`verify`);
+#   - the descriptor in its footer against the one the lake stores (`footer`), and its rows
+#     against that descriptor's fields, types, constraints and keys (`data`);
+#   - the DuckDB its publishing Run wrote with (`engine`);
+#   - the README catalogue's row counts (`row_counts`);
+#   - the checks its own Protocol runs before it publishes (`protocol_checks`): the code-list,
+#     title-index and crosswalk contracts, Frictionless, licences and notices, label agreement
+#     and the declared joins, with the lake's other tables put where a join fetches them.
 #
 # Each finding is sorted into one of three kinds.
 #
-#   DRIFT: the lake contradicts itself (verify, a stored descriptor against its bytes or
-#   its footer, the engine against the pin of the Run that published it, the code-list
-#   contract, a declared join), whatever `main` did since, or a check that crashed. A
-#   reader of the lake can see each, so the run fails, and the run opens an alert issue
-#   labelled `lake-drift` (or comments on the open one). A green run closes it.
+#   DRIFT: the lake contradicts itself, whatever `main` did since, or a check could not be
+#   made. A reader of the lake can see each, so the run fails, and the run opens an alert
+#   issue labelled `lake-drift` (or comments on the open one). A green run closes it.
 #
-#   MAIN DISAGREES: a finding against a repository input (a catalogue row, a licence
-#   notice, a label agreement reason, a Frictionless rejection, an overrides sidecar)
-#   that has not changed since the table's `created`, such as a README row count a
-#   republish moved past its rounding; or a finding about the repository alone. It is a
-#   drift report: the run stays green, and the findings go to the weekly report issue
-#   labelled `lake-report`, rewritten each run and closed by a run with nothing to
-#   report, to be fixed on `main` in a batch. A README row count is rewritten with
-#   `check_descriptors.py --write-catalogue`, which the report quotes.
+#   MAIN DISAGREES: a finding against a repository file (a catalogue row, a licence notice, a
+#   label agreement reason, a Frictionless rejection) that has not changed since the table was
+#   published, such as a README row count a republish moved past its rounding. The run stays
+#   green, and the findings go to the weekly report issue labelled `lake-report`, rewritten
+#   each run and closed by a run with nothing to report, to be fixed on `main` in a batch.
 #
-#   AWAITING PUBLISH: the same comparison with the input changed in git after the
-#   table's `created`, or a table not published yet: the expected gap between a merge
-#   and its publish. Reported in the step summary and the weekly report; the run stays
-#   green.
+#   AWAITING PUBLISH: the same comparison with the file changed in git after the publish, or a
+#   table not published yet: the expected gap between a merge and its publish. Reported in
+#   the step summary and the weekly report; the run stays green.
 #
-# `lake_check.py`'s docstring names each finding's input.
+# arcform's docs/LAKE_CHECK.md says how each check reads and dates what it finds, and
+# docs/publishing.md here says what each kind asks of a publisher. Only a run on `main`
+# writes the two issues, so a branch can try a change to this file.
 #
-# `description-needs-no-repository` is not here: it serves a scratch object from
-# loopback and reads no lake object, so it stays on pull requests (descriptors.yml).
-#
-# READING PAST THE EDGE. Every read goes to the origin, not a cached copy. The catalogue
-# is attached as `ducklake:<url>?v=<run id>`: DuckLake accepts the query string (checked
-# against DuckDB 2.0.0 on 2026-11-17), and the edge keys its cache on it, so each run
-# misses. Its data files are new keys on each publish. Each readable copy is read as
-# `<path>?v=<first 16 hex of its hash>` (`--bypass-edge`). arc writes the stable
-# catalogue and the readable copies with `cache-control: public, max-age=60`, so without
-# the query a read is at most a minute stale once an object has been published by arc.
-#
-# The versions below are descriptors.yml's: bump the two files together.
+# The versions below, and the steps that install arc, finetype and uv, are descriptors.yml's:
+# bump the two files together.
 name: lake
 
 on:
@@ -81,10 +54,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DUCKDB_VERSION: "2.0.1"
-  PYTHON_VERSION: "3.12"
-  PYYAML_VERSION: "6.0.3"
-  FRICTIONLESS_VERSION: "5.19.0"
+  ARC_REV: "adc2e77fad5c9e19237ade07d3ceebc954f5dd5e"
+  ARC_RUST_TOOLCHAIN: "1.94"
+  ARC_LIBDUCKDB_VERSION: "v2.0.1"
+  FINETYPE_VERSION: "0.6.69"
+  UV_VERSION: "0.13.8"
 
 jobs:
   lake:
@@ -93,24 +67,67 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # A finding is sorted by when its inputs last changed in git, so the checkout
-          # needs full history; lake_check.py refuses a shallow one.
+          # A finding is sorted by when the files it reads last changed in git, so the
+          # checkout needs full history; `arc lake check` refuses a shallow one.
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb, pyyaml and frictionless
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}" "pyyaml==${PYYAML_VERSION}" "frictionless==${FRICTIONLESS_VERSION}"
-      - name: every published descriptor, emitted from the lake
+          toolchain: ${{ env.ARC_RUST_TOOLCHAIN }}
+      # The built arc, by revision and toolchain, so a run at the same ARC_REV skips the
+      # compile. libduckdb is installed on every run, since arc links it at run time.
+      - id: arc-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/arc
+          key: arc-${{ env.ARC_REV }}-rust-${{ env.ARC_RUST_TOOLCHAIN }}-libduckdb-${{ env.ARC_LIBDUCKDB_VERSION }}
+      - name: install libduckdb and the DuckDB command line
         run: |
-          python scripts/emit_descriptor.py --all --tree "$RUNNER_TEMP/tree" --bypass-edge \
-            --runs "$RUNNER_TEMP/lake_runs.json" \
-            --catalog "ducklake:https://openlake.meridian.online/catalog/open.ducklake?v=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/libduckdb.tar.gz" \
+            "https://github.com/duckdb/duckdb/releases/download/${ARC_LIBDUCKDB_VERSION}/duckdb-shared-libs-linux-amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/duckdb-cli.tar.gz" \
+            "https://github.com/duckdb/duckdb/releases/download/${ARC_LIBDUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
+          mkdir -p "$HOME/libduckdb" "$HOME/duckdb-cli"
+          tar -xzf "$RUNNER_TEMP/libduckdb.tar.gz" -C "$HOME/libduckdb"
+          tar -xzf "$RUNNER_TEMP/duckdb-cli.tar.gz" -C "$HOME/duckdb-cli"
+          {
+            echo "DUCKDB_LIB_DIR=$HOME/libduckdb"
+            echo "DUCKDB_INCLUDE_DIR=$HOME/libduckdb"
+            echo "LD_LIBRARY_PATH=$HOME/libduckdb${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          } >> "$GITHUB_ENV"
+          echo "$HOME/duckdb-cli" >> "$GITHUB_PATH"
+      - name: install finetype, its DuckDB extension and uv
+        run: |
+          set -euo pipefail
+          base="https://github.com/meridian-online/finetype/releases/download/v${FINETYPE_VERSION}"
+          name="finetype-v${FINETYPE_VERSION}-x86_64-unknown-linux-gnu"
+          mkdir -p "$HOME/finetype"
+          cd "$HOME/finetype"
+          for f in "$name.tar.gz" "$name.duckdb_extension"; do
+            curl -fsSL -o "$f" "$base/$f"
+            curl -fsSL -o "$f.sha256" "$base/$f.sha256"
+            echo "$(awk '{print $1}' "$f.sha256")  $f" | sha256sum -c -
+          done
+          tar -xzf "$name.tar.gz"
+          # DuckDB takes an extension's entry point from its file name, up to the first
+          # dot, so the release asset is loaded under the name finetype.duckdb_extension.
+          cp "$name.duckdb_extension" finetype.duckdb_extension
+          echo "$HOME/finetype" >> "$GITHUB_PATH"
+          echo "FINETYPE_DUCKDB_EXT=$HOME/finetype/finetype.duckdb_extension" >> "$GITHUB_ENV"
+          curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | env UV_INSTALL_DIR="$HOME/uv" sh
+          echo "$HOME/uv" >> "$GITHUB_PATH"
+      - name: build arc at ARC_REV
+        if: steps.arc-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked --git https://github.com/meridian-online/arcform \
+            --rev "${ARC_REV}" --bin arc --root "$HOME/arc"
+      - name: put arc on PATH
+        run: echo "$HOME/arc/bin" >> "$GITHUB_PATH"
       - name: the lake against itself and against main
         run: |
-          python scripts/lake_check.py --tree "$RUNNER_TEMP/tree" --repo . --json lake-check.json \
-            --alert lake-alert.md --report lake-report.md \
-            --runs "$RUNNER_TEMP/lake_runs.json"
+          arc lake check --catalog https://openlake.meridian.online/catalog/open.ducklake \
+            --protocols datasets --readme README.md \
+            --json lake-check.json --alert lake-alert.md --report lake-report.md
       - name: upload the findings
         if: always()
         uses: actions/upload-artifact@v4
@@ -121,7 +138,7 @@ jobs:
       # A run that fails is the lake contradicting itself, or a check that could not run
       # at all: open the alert issue, or comment on the one already open.
       - name: open or update the alert issue
-        if: failure()
+        if: failure() && github.ref == 'refs/heads/main'
         uses: actions/github-script@v7
         with:
           script: |
@@ -146,7 +163,7 @@ jobs:
               await github.rest.issues.create({ owner, repo, title: "The open lake contradicts itself", body, labels: [label] });
             }
       - name: close the alert issue
-        if: success()
+        if: success() && github.ref == 'refs/heads/main'
         uses: actions/github-script@v7
         with:
           script: |
@@ -162,7 +179,7 @@ jobs:
       # crashed and so reported none of its own, leaves it alone: it would drop what the
       # crashed check would have reported, or close the issue on nothing.
       - name: update the weekly report issue
-        if: always()
+        if: always() && github.ref == 'refs/heads/main'
         uses: actions/github-script@v7
         with:
           script: |

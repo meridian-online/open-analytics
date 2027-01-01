@@ -8,8 +8,8 @@
 -- The BIGINT cast normalises: the SEC file carries the CIK unpadded already, and the cast
 -- refuses anything non-numeric rather than passing it through. Re-casting the result back
 -- to text then threw that type away, so the built column was VARCHAR while the descriptor
--- declared `integer` — a disagreement `scripts/check_descriptors.py` reports twice, once
--- for the repo's descriptor and once for the copy the object carries about itself.
+-- declared `integer`, a disagreement `datapackage_describe` refuses before a publish and
+-- the lake check reports after one.
 --
 -- The measurement behind `integer`, from the 2026-08-12 crosswalk-join work: of the
 -- cik-typed keys in the crosswalk none begins with `0`, all are purely numeric, the values

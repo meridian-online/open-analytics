@@ -6,7 +6,7 @@ A cut-down copy of the Census workbook the Protocol fetches, downloaded on 2026-
 |---|---|---|
 | `naics_descriptions.xlsx` | `fetch_naics`, Census's `2022_NAICS_Descriptions.xlsx` | 37 rows: the 28 of `../../naics_2022_titles/testdata/naics_descriptions.xlsx` (five national industries with index entries, 541120, every code above them, and the sector range 31-33), and the chains 311 to 311111 under 31-33 and 441 to 441110 under 44-45, with the range 44-45 itself. Two industry groups, 3111 and 8134, have no paragraph of their own |
 
-The lake fixtures are emitted from the open lake with `python scripts/emit_descriptor.py --all --bundle <file>`, from the repository root, and need regenerating when a table they hold is republished with different declarations:
+The lake fixtures are emitted from the open lake with `arc lake descriptor --all --catalog https://openlake.meridian.online/catalog/open.ducklake --out <file>`, and need regenerating when a table they hold is republished with different declarations:
 
 | Fixture | Stands in for | Kept |
 |---|---|---|
