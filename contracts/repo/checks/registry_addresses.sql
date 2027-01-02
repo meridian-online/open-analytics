@@ -101,6 +101,14 @@ dup_target_errs AS (
   FROM well_formed w
   JOIN dup_targets d ON d.target = w.target
 ),
+bad_aliases_shape AS (
+  SELECT
+    label AS subject,
+    label || ': `aliases` must be a JSON array' AS detail
+  FROM well_formed
+  WHERE json_exists(entry, '$.aliases')
+    AND json_type(json_extract(entry, '$.aliases')) NOT IN ('ARRAY', 'NULL')
+),
 aliases AS (
   SELECT
     w.label,
@@ -148,6 +156,7 @@ SELECT subject, detail FROM missing_target
 UNION ALL SELECT subject, detail FROM bad_format
 UNION ALL SELECT subject, detail FROM unlisted_namespace
 UNION ALL SELECT subject, detail FROM dup_target_errs
+UNION ALL SELECT subject, detail FROM bad_aliases_shape
 UNION ALL SELECT subject, detail FROM bad_alias_format
 UNION ALL SELECT subject, detail FROM bad_alias_schema
 UNION ALL SELECT subject, detail FROM unreserved_alias_name

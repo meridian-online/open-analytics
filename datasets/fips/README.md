@@ -115,4 +115,4 @@ The last step publishes `census.fips` into the open lake (<https://openlake.meri
 
 ## Run
 
-Needs `arc` at the `ARC_REV` in `.github/workflows/descriptors.yml` (0.4.0 or later), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's three files takes a few seconds; the tests take about two minutes.
+Needs `arc` at `ARC_VERSION` in `.github/workflows/descriptors.yml` (0.4.0 or later), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's three files takes a few seconds; the tests take about two minutes.

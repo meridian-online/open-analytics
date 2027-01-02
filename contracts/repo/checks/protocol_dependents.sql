@@ -130,6 +130,14 @@ wanted AS (
   WHERE re.address IS NOT NULL
     AND ar.protocol_manifest IS DISTINCT FROM re.own_protocol
 ),
+bad_dependents_shape AS (
+  SELECT
+    coalesce(address, '(entry)') AS subject,
+    coalesce(address, '(entry)') || ': `dependents` must be a JSON array' AS detail
+  FROM registry_entries
+  WHERE json_exists(entry, '$.dependents')
+    AND json_type(json_extract(entry, '$.dependents')) NOT IN ('ARRAY', 'NULL')
+),
 listed AS (
   SELECT DISTINCT
     re.address,
@@ -158,6 +166,8 @@ extra_dependents AS (
   )
 )
 SELECT subject, detail FROM bad_overrides
+UNION ALL
+SELECT subject, detail FROM bad_dependents_shape
 UNION ALL
 SELECT subject, detail FROM missing_dependents
 UNION ALL

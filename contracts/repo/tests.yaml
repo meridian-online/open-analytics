@@ -142,6 +142,14 @@
   expect:
     fails_with: "check 'check_registry_addresses' failed"
 
+- name: non-array aliases field is refused
+  risk: a non-array aliases field is silently skipped by check_registry_addresses
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"aliases":["source.acme"]', '"aliases":"source.acme"')
+  expect:
+    fails_with: "check 'check_registry_addresses' failed"
+
 # ── Registry lifecycle fields, dates and successor ──────────────────────────────
 - name: unknown entry field is refused
   risk: a misspelled lifecycle key on a registry entry passes silently
@@ -254,6 +262,14 @@
   fixtures: *fixtures
   break:
     stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-3",', '"uid":"u-3","dependents":["analyses/study/arcform.yaml"],')
+  expect:
+    fails_with: "check 'check_protocol_dependents' failed"
+
+- name: non-array dependents field is refused
+  risk: a non-array dependents field is silently skipped by check_protocol_dependents
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-3",', '"uid":"u-3","dependents":"analyses/study/arcform.yaml",')
   expect:
     fails_with: "check 'check_protocol_dependents' failed"
 
