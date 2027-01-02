@@ -95,7 +95,7 @@ A job-title index (or business-description index) maps free-text titles to codes
 
 | Column | Type | Meaning |
 |---|---|---|
-| `entry_id` | VARCHAR, primary key | The issuer's entry identifier where one exists (ONS's `UNIQUE ID`); otherwise `<code>|<title>` (BLS and NAICS). |
+| `entry_id` | VARCHAR, primary key | The issuer's entry identifier where one exists (ONS's `UNIQUE ID`); otherwise `<code>\|<title>` (BLS and NAICS). |
 | `title` | VARCHAR, not null | The title as the issuer prints it. |
 | `code` | VARCHAR, not null | The target code, in the code list's own `code` form. |
 | `code_description` | VARCHAR | That code's `description` in the code list, so a lookup needs no second join. |
