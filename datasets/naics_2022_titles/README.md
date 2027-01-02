@@ -8,7 +8,7 @@ The U.S. Census Bureau's 2022 NAICS index file as a title index: one row per ind
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the title-index declaration |
 | `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/naics_2022_titles`, catalogue pointer |
 
-`census/naics_2022_titles` was first published on 2026-11-17, after the Protocol merged, as FIPS and OurAirports were: snapshot 18 of the open lake, 20,373 entries at release 2022. The descriptor, registry entry, the repository README's Datasets row and the reasons `datasets/label-agreement.json` gives for this descriptor's fields were committed together after that publish, since CI holds every committed descriptor to the object the lake serves.
+`census/naics_2022_titles` was first published on 2026-11-17, after the Protocol merged, as FIPS and OurAirports were: snapshot 18 of the open lake, 20,373 entries at release 2022. The descriptor, registry entry, the repository README's Datasets row and the reasons `datasets/label-agreement.json` gives for this descriptor's fields were committed together after that publish, since CI then held every committed descriptor to the object the lake serves. The repository no longer commits a descriptor: the open lake holds the published copy.
 
 ## The Protocol
 
@@ -79,7 +79,7 @@ The seven columns of the job-title index contract, and nothing after them: `entr
 
 - `entry_id` is `<code>|<title>` (`111110|Soybean farming, field and seed production`), since Census gives its entries no id. No description appears under two codes in Census's file, so the description alone is unique as well; the key carries the code anyway, as BLS's does.
 - `title` is Census's description with spaces trimmed from its ends (41 entries end in one or more spaces). Runs of spaces inside it (13 entries, such as `Veterans'  membership organizations`) and Census's curly apostrophes (`nurses’`) are kept as Census prints them; `corpus` collapses the runs.
-- `code` is the six-digit national industry, as text. `code_description` is that industry's `title` in `census/naics_2022` (`Soybean Farming`), not its `description`, which there is Census's paragraph about the industry.
+- `code` is the six-digit national industry, as text. `code_description` is that industry's `title` in `census/naics_2022` (`Soybean Farming`), not its `definition`, which there is Census's paragraph about the industry (`description` holds the same title as `title`).
 - `release` is `2022`, the edition (see *The release*). `text_source` is `census`.
 
 On Census's file of 2026-11-17 the index has 20,373 entries under 1,010 of the 1,012 national industries. Two have none: 112130 (Dual-Purpose Cattle Ranching and Farming) and 541120 (Offices of Notaries). Census's 25 cross-references come last in its file, with `******` in the code cell and text that points elsewhere (`Dealers -- see type`). They name no code, so they are not entries and are left out, as ONS's cross-references are left out of its coding index.

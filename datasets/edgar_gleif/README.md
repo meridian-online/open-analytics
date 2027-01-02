@@ -1,7 +1,7 @@
 # `library.edgar_lei` — the EDGAR ↔ GLEIF crosswalk
 
 The resolved link between SEC EDGAR registrants (CIK / ticker / fund series) and
-their GLEIF Legal Entity Identifier (LEI). This directory holds the dataset's three
+their GLEIF Legal Entity Identifier (LEI). This directory holds the dataset's four
 orthogonal facets:
 
 | File | Facet | Answers |
@@ -141,41 +141,9 @@ What those steps do, in phases:
    `COPY` graph-island; the published `build/edgar_gleif.parquet` is the stamped copy,
    written last). A **total** `order_by` (`company_name` is not unique — 6,906 ties) makes
    the bytes reproducible.
-7. **describe** — emit the descriptor, `build/stage/described.json`, from the built
-   Parquet (see Boundaries).
-8. **stamp the descriptor into the Parquet** — export the table a second time, with
-    the finished descriptor in the footer, so the object answers for itself from its URL
-    alone, and write both published files: `build/edgar_gleif.parquet` and
-    `build/datapackage.json`, the latter carrying the written file's `bytes`/`hash`.
-    `op: parquet_export@1` with `descriptor`, `descriptor_out` and `carry_created_from`.
-    It is the last step that shapes the descriptor, because it embeds the FINISHED one.
-    The footer copy leaves out `bytes`, `hash` and `created`, so the same rows give the
-    same file on every run.
-
-    **Each file has one writer, so a warm `arc run` with nothing changed rebuilds
-    nothing before `emit_descriptors`.** `emit_descriptors` reads the live lake, so it
-    runs every time, and the steps that read what it writes (the stamp, which reads
-    `build/published/library.edgar_lei.datapackage.json`, and the check before publish,
-    which reads the bundle) run after it and write the same bytes again; publish then commits nothing.
-    The stamp is the only step that writes the two published files; the export and
-    `describe` write into `build/stage/`. When two steps declared
-    the same file, the later one rewrote the earlier one's output, arcform saw that
-    output no longer match what its step had written, and the run re-did the export,
-    `describe`, the validation and the stamp on every invocation — and
-    wrote a different Parquet each time, because `describe` stamps `created` from the
-    wall clock. The footer no longer carries `created`, and in `build/datapackage.json` it
-    means *when the published file was created*: a stamp that writes the object the lake
-    already serves keeps the lake's `created`, and one that rewrites the file, even for a
-    descriptor-only change, takes a new one. `arc protocol check` holds the manifest to one writer per file.
-9. **measure and check joins** — `measure_joins` (`measures/joins.sql`) records the row
-   and matched counts for both declared `x-joins` (`edgar` CIKs and `gleif` LEIs) in the
-   Run record alongside the input asset hashes, and `check_join_edgar` /
-   `check_join_gleif` (`checks/join_edgar.sql`, `checks/join_gleif.sql`) fail the Run if
-   either join stops matching rows.
-10. **validate** — gate the published Parquet against `schema.finetype.json` (check-only; it
-   writes nothing and moves no row).
-11. **check before publishing** — `emit_descriptors` (arc's `lake_descriptor@1`) reads the open lake: every published table's descriptor to `build/lake_descriptors.json`, and this Protocol's own to `build/published/`, which the stamp reads to keep the lake's `created` when it writes the object the lake already serves. `validate_descriptor` (`frictionless_validate@1`) validates the built descriptor through the Frictionless reference implementation, and shared `check:` steps under `contracts/licence/` and `contracts/label_agreement/` enforce the licence rules and strict label agreement against the lake bundle. Data-to-descriptor checks and overrides enforcement already ran in `describe`, and `publish` under `on_descriptor_change: fail` refuses dropping a curated constraint. A failing check stops the run before publish.
-12. **publish** — upsert `library.edgar_lei` into the open lake on (`key_type`, `key`, `lei`), with its descriptor in the lake's `meta` schema and the readable copy at `library/edgar_lei.parquet` (see *Publish*).
+7. **describe and stamp** - `describe` emits `build/stage/described.json` from the staged Parquet with `nominations.finetype.json` and `descriptor.overrides.json`; `emit_descriptors` (`lake_descriptor@1`) fetches the lake's descriptors; and `stamp_descriptor` writes the published `build/edgar_gleif.parquet` (embedding the finished descriptor in its footer) and `build/datapackage.json`. See [`docs/publishing.md`](../../docs/publishing.md#where-a-descriptor-lives) for the one-writer-per-file invariant, `created` semantics, nominations and curated overrides.
+8. **measure and check joins** - `measure_joins` (`measures/joins.sql`) records the row and matched counts for both declared `x-joins` (`edgar` CIKs and `gleif` LEIs) in the Run record alongside the input asset hashes, and `check_join_edgar` / `check_join_gleif` (`checks/join_edgar.sql`, `checks/join_gleif.sql`) fail the Run if either join stops matching rows.
+9. **validate, check and publish** - `validate` gates the published Parquet against `schema.finetype.json`, `validate_descriptor` runs Frictionless, shared `contracts/licence/` and `contracts/label_agreement/` checks enforce licence notices and label agreement against the lake bundle, `check_row_count_bound` checks the row-count bound, and `publish` upserts `library.edgar_lei` into the open lake on (`key_type`, `key`, `lei`). See [`docs/publishing.md`](../../docs/publishing.md#before-the-publish) for the shared pre-publish checks.
 
 ## The identifier
 
@@ -215,29 +183,7 @@ placeholder filtering, GLEIF-published legacy LEIs surviving on both routes, and
 
 ## What is not in it
 
-**An LEI that resolves to nothing is refused, and a filer key left with no resolvable
-identifier is absent from this crosswalk.** An edge asserts that two identifiers name
-the same thing. An identifier that names nothing cannot carry that assertion at any
-confidence, so labelling it with a weaker `tier` does not make it publishable — the
-assertion is the problem, not its strength.
-
-**Read an absent filer as *"no identity edge we are willing to publish"*, not as *"no
-such filer"*.** The company exists and its filing exists; what is missing is a
-counterparty identifier we could stand behind. Causes include a placeholder — a row of
-zeroes — written where a null belongs, a single-character transcription of a real LEI,
-and a value matching no issued identifier at all.
-
-Two things bound what this removes. The rule fires when a value fails **both** admission
-tests above, so it cannot reach a filer whose LEI resolves. And a key disappears where
-the unresolvable value was the sole LEI reported for it: where the same key also carries
-a registration-sourced or resolver-sourced edge, that edge stays and the key is still
-here.
-
-**The size of the excluded set is not quoted here.** It moves with each Run, and a
-number written into this file would be stale at the first rebuild with nothing to redden
-when it went wrong. Derive it instead. Join on the **SEC identifier** — `REGISTRANT.CIK`
-and `FUND_REPORTED_INFO.SERIES_ID`, which are what `key` holds — not on the N-CEN LEI
-column, which shares no domain with `key` and matches nothing:
+A filer whose sole reported LEI fails both admission tests above is absent from this crosswalk. Read an absent filer as *"no identity edge we are willing to publish"*, not *"no such filer"*. The size of the excluded set moves with each Run, so derive it by joining N-CEN on the **SEC identifier** (`REGISTRANT.CIK` and `FUND_REPORTED_INFO.SERIES_ID`, which match `key`), not on the N-CEN LEI column:
 
 ```sql
 -- N-CEN filers this crosswalk carries no row for.
@@ -259,57 +205,19 @@ WHERE NOT EXISTS (
 );
 ```
 
-**Read the result in one direction.** A filer it returns reported no usable LEI. The
-converse does not follow, for the reason the bound above gives: a filer that reported an
-unresolvable value can still be here, carried by an edge from another source. The rule
-takes effect at the Run that applies it rather than retroactively, so a snapshot
-published earlier can still carry rows it now removes — run this against one of those
-and expect few rows or none, because the values it removes are still in there.
+Read the result in one direction: a returned filer reported no usable LEI, whereas a filer that reported an unresolvable LEI can still appear in the crosswalk via a registration-sourced or resolver-sourced edge.
 
 ## Publish
 
-The last step publishes `library.edgar_lei` into the open lake (<https://openlake.meridian.online/>), a DuckLake catalog on R2 that readers attach over https without a credential, and writes its readable copy, one Parquet file at <https://openlake.meridian.online/library/edgar_lei.parquet>. Each publish upserts the table on (`key_type`, `key`, `lei`): edges the resolution adds are inserted, changed edges updated, and edges it no longer finds deleted, all in one snapshot a reader can time-travel back through. The catalogue's two views over the table, `crosswalk.edgar_gleif` and `main.edgar_gleif`, read through to it. With all three of `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_ACCOUNT_ID` set, from a `.env` here (`cp .env.example .env`, fill it in; `.env` and its variants are gitignored) or from the environment, every `arc run` publishes into the live lake. `arc run --publish` only makes a missing credential fail the run instead of falling back. With any of the three unset, a plain `arc run` still succeeds: the step says it published locally, names the missing variables, and writes a lake into `build/lake/open.ducklake` that attaches and reads back offline. For local work, keep `.env` absent and the variables unset. Better still, keep the credential in a file outside the Protocol folder and export it only for the publishing command, in a subshell: `(set -a; . /path/outside/repo/openlake.env; set +a; arc run --publish --param as_of=<date>)`. Readers need DuckDB 2.0 or later. An unchanged rebuild commits nothing.
+`publish` upserts `library.edgar_lei` into the open lake on (`key_type`, `key`, `lei`) and writes `https://openlake.meridian.online/library/edgar_lei.parquet`; the catalogue views `crosswalk.edgar_gleif` and `main.edgar_gleif` read through to it. Publish the crosswalk after `edgar` and `gleif`, since it fetches their published copies.
 
-`library.edgar_lei` is already in the lake, so `publish` refuses a rebuild that dropped, retyped or reordered one of the live table's columns, and `check_row_count_bound` refuses a row count more than 10% from the last successful run's in this checkout ([`contracts/README.md`](../../contracts/README.md) says what it compares with, and when it has nothing to compare). Each run's new `as_of` leaves that bound no earlier run to compare with, so before a live publish compare the build's row count with the live table's from the repository root, and stop on a move of more than 10% that no one has checked: `duckdb -c "INSTALL ducklake; LOAD ducklake; INSTALL httpfs; LOAD httpfs; ATTACH 'ducklake:https://openlake.meridian.online/catalog/open.ducklake' AS lake (READ_ONLY); SELECT (SELECT count(*) FROM lake.library.edgar_lei) AS live, (SELECT count(*) FROM 'datasets/edgar_gleif/build/edgar_gleif.parquet') AS built"`. Publish the crosswalk after `edgar` and `gleif`, since it reads their published copies. [`docs/publishing.md`](../../docs/publishing.md) says what else a publisher needs first.
+Because every run takes a new `--param as_of=YYYY-MM-DD`, `check_row_count_bound` has no same-parameter history to compare against ([`contracts/README.md`](../../contracts/README.md)). Before a live publish, compare the built row count with the live table from the repository root and stop on an unexplained move over 10%:
 
-## Boundaries (deliberate)
+```sh
+duckdb -c "INSTALL ducklake; LOAD ducklake; INSTALL httpfs; LOAD httpfs; ATTACH 'ducklake:https://openlake.meridian.online/catalog/open.ducklake' AS lake (READ_ONLY); SELECT (SELECT count(*) FROM lake.library.edgar_lei) AS live, (SELECT count(*) FROM 'datasets/edgar_gleif/build/edgar_gleif.parquet') AS built"
+```
 
-- The arcform **engine** and the **operator catalog** live in the `arcform` repo; this
-  Protocol only *references* operators by `name@version` (e.g. `splink@1`). The
-  operators embed their frozen script bytes (`splink.py`, `describe.py`, the dlt
-  paginator), so `@1` addresses an exact, reproducible implementation — the path-call
-  the `resolve`/`describe`/fetch steps used before is retired.
-- **Describe** — `build/datapackage.json` is **emitted**, not hand-authored. The `describe`
-  step reads the staged Parquet, `build/stage/edgar_gleif.parquet`, and writes
-  `build/stage/described.json`; the stamp step alone writes `build/datapackage.json`. The
-  `describe` step splits the descriptor by authority:
-  - `finetype profile build/stage/edgar_gleif.parquet -o datapackage` types every column
-    from its taxonomy — the *machine-decidable* half: per-field `type` / `format`,
-    the `x-finetype-*` semantic labels + observed constraints, and the resource
-    `bytes` / `hash` / `format` (computed straight from the staged Parquet; the stamp
-    step measures `bytes` and `hash` off the published file).
-  - the `datapackage_describe` operator (which embeds the former `describe.py`) overlays
-    **`descriptor.overrides.json`** — the *curated* half finetype cannot infer — and
-    writes `build/stage/described.json`. Overrides win; finetype fills the rest.
-  - **finetype gap (deliberate split, not a workaround).** finetype emits exactly
-    one typed Data Resource and nothing above the field level: no package identity
-    (`title` / `description` / `homepage` / `licenses` / `sources`), no published
-    resource `path`, no per-field prose `description`, and no relational metadata
-    (`primaryKey`, `x-joins`, and their evidence). None of that is
-    derivable from column values, so it lives in the sidecar. finetype's semantic
-    labels are also only as good as the installed finetype, so a column whose label
-    must not depend on a run is declared in **`nominations.finetype.json`**, which the
-    step passes to finetype: a nominated column carries the label the file names and
-    that label's constraints, is marked `x-finetype-nominated`, and states no
-    confidence. The sidecar curates around that typing and not over it: it sets a
-    field's `constraints` and prose and no `x-finetype-label` or
-    `x-finetype-confidence`, and `datapackage_describe` refuses `type`,
-    `x-finetype-label` or `x-finetype-confidence` on a nominated column and warns about
-    them on any other.
-  - The step **hard-fails** if a curated `primaryKey` / `foreignKey` names a column
-    absent from the built Parquet — the descriptor-drift guard. Keep the sidecar in
-    step with `models/package.sql`'s output columns.
-  - **That guard reads `primaryKey` and `foreignKeys`, and nothing else.** `x-joins` is a non-structural key, so the overlay copies it through unread: a column name that has gone stale there does not stop the describe step, and the join checks name their columns in SQL. Instead, `contracts/repo/` holds each declared join's `fields`, `where.field` and `reference.fields` to the two tables' overrides `fields` on every pull request, while `datapackage_describe` refuses an overrides `fields` entry the built Parquet does not carry.
+See [`docs/publishing.md`](../../docs/publishing.md) for R2 credentials, the local fallback, descriptor construction, and the full publish sequence.
 
 ## The joins
 
@@ -342,8 +250,8 @@ each can fail.
   `build_sec_entities` (`models/sec_entities.sql`) + `export_sec_entities`
   (parquet_export) build the ~1.05M-filer resolution left side (cik-lookup + former
   names), and the blocking keys `models/splink_inputs.sql` derives are
-  tuned for it (compound keys, stopword handling, **country as a blocking dimension** —
-  only ~355k of 3.36M GLEIF entities are US). Individuals (insider Form 3/4/5 filers)
+  tuned for it (compound keys, stopword handling, **country as a blocking dimension** -
+  as of November 2026, ~355k of 3.36M GLEIF entities were US; GLEIF has since grown to ~3.5M). Individuals (insider Form 3/4/5 filers)
   are left in but carry no LEI, so they never match — the **output is entity-only by
   construction** (no PII published).
 - **Run**: needs the `arc` binary, `uv` on `PATH` (the `splink`,

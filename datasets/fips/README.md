@@ -8,7 +8,7 @@ The Census Bureau's FIPS codes (ANSI/INCITS 38 for states, 31 for counties) for 
 | `build/datapackage.json` | **Descriptor** — what it is (built by `arc run`, not committed: the open lake holds the published copy) | schema, finetype labels, the code-list declaration |
 | `../registry.json` (this dataset's entry) | **Address** — how it's found | stable `uid`, `census/fips`, catalogue pointer |
 
-`census/fips` was first published on 2026-11-16, after the Protocol merged; its descriptor and registry entry were committed with that publish, since CI holds every committed descriptor to the object the lake serves. The repository no longer commits a descriptor: the run builds it under `build/`, and the open lake holds the published copy.
+`census/fips` was first published on 2026-11-16, after the Protocol merged; its descriptor and registry entry were committed with that publish, since CI then held every committed descriptor to the object the lake serves. The repository no longer commits a descriptor: the run builds it under `build/`, and the open lake holds the published copy.
 
 ## The Protocol
 
@@ -115,4 +115,4 @@ The last step publishes `census.fips` into the open lake (<https://openlake.meri
 
 ## Run
 
-Needs `arc` 0.3.0 or later (the first release with `arc test` and `on_descriptor_change`), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's three files takes a few seconds; the tests take about two minutes.
+Needs `arc` at the `ARC_REV` in `.github/workflows/descriptors.yml` (0.4.0 or later), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's three files takes a few seconds; the tests take about two minutes.
