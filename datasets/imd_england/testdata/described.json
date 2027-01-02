@@ -1138,8 +1138,8 @@
   "x-meridian-notes": [
     "Rank 1 and decile 1 are the most deprived, on every index. A rank runs from 1 to 33,755, the number of 2021 LSOAs in England, and a decile from 1 (the most deprived 10% of LSOAs) to 10 (the least deprived 10%). For most uses imd_rank or imd_decile is the column to take.",
     "The indices are relative. They say which areas are more deprived than others in England, not how deprived an area is, and not everyone in a deprived area is deprived. Scores for the IMD, five of its domains and the sub-domains have no unit; use their ranks and deciles. Four scores are rates from 0 to 1 that can be compared directly: income_score, employment_score, idaci_score and idaopi_score.",
-    "Editions do not form a time series. The 2025 edition uses new data, methods and areas, so a rank here does not compare with a rank in the 2019 edition, and the indices do not compare with those of Scotland, Wales or Northern Ireland.",
-    "To attach deprivation to a postcode in England, join lsoa_code to lsoa21_code in ons.postcodes_gb. Postcodes in Scotland and Wales have no row here.",
+    "Editions do not form a time series. The 2025 edition uses new data, methods and areas, so a rank here does not compare with a rank in the 2019 edition, and the indices do not compare with those of Scotland, Wales (welsh_government.wimd) or Northern Ireland.",
+    "To attach deprivation to a postcode in England, join lsoa_code to lsoa21_code in ons.postcodes_gb. Postcodes in Scotland and Wales have no row here; Wales's index is welsh_government.wimd.",
     "imd_rank is unique. On other indices a few LSOAs share a rank, so those rank columns are not keys.",
     "To summarise a larger area, weight each LSOA by the population MHCLG gives for the index: population_working_age_18_66 for the Employment domain, population_children_0_15 for IDACI, population_older_60_plus for IDAOPI, and population_total for everything else."
   ]

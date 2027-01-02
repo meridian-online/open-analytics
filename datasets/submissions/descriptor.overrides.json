@@ -1,6 +1,6 @@
 {
   "name": "submissions",
-  "title": "Companies that file with the SEC, with their SIC codes",
+  "title": "SIC Codes — Companies by Industry",
   "description": "The companies that file with the U.S. Securities and Exchange Commission (SEC): one row per company, with its Central Index Key (CIK), name, four-digit Standard Industrial Classification (SIC) code and that code's description, tickers and exchanges, SEC's entity type and filer category, state or country of incorporation, fiscal year end and the date of its latest filing. Look up a company's SIC code by name, ticker or CIK, or list the companies under a code. It holds companies only. SEC's file also carries the people who file ownership reports and does not mark them, so Meridian keeps a filer only when it has a SIC code, acts as an issuer of securities and has a name that reads as a company's; some companies are left out by that rule, and it is not a register of every company SEC has a record of. Most of the companies no longer file: last_filing_date shows which do. Street addresses and phone numbers are left out. SEC rebuilds its file every night and Meridian refreshes this dataset fortnightly, so it can be up to two weeks behind; release gives the date of the file it was built from. Source: U.S. Securities and Exchange Commission, EDGAR submissions data. SEC does not endorse this dataset or Meridian, and does not guarantee the data's accuracy.",
   "keywords": [
     "companies",
@@ -12,7 +12,7 @@
   "x-meridian-notes": [
     "The data is as of the date in its release column. SEC rebuilds its file every night; Meridian refreshes this dataset fortnightly, in place under the same name, so it can be up to two weeks behind.",
     "Companies only. A person who files ownership reports has a CIK too, and SEC does not mark which filers are people. A filer is kept when it has a SIC code other than 0000, acts as an issuer (a ticker, SEC's issuer-transactions flag, or a recent filing of a kind a person does not make) and has a name that reads as a company's. The rule errs towards leaving a filer out, so a CIK that is missing here can still be a company.",
-    "The SIC code is the one SEC assigned the filer. It belongs to an older classification than the Census Bureau's NAICS, with codes of SEC's own: do not join the two on the code.",
+    "The SIC code is the one SEC assigned the filer. It belongs to an older classification than the Census Bureau's NAICS (census.naics_2022), with codes of SEC's own: do not join the two on the code.",
     "sic is text, so a leading zero is kept: 0100 is agricultural production of crops.",
     "cik is an integer with no leading zeros. SEC pads it to ten digits in web addresses and file names (CIK0000320193); strip the zeros before joining.",
     "A company with several securities has them all in tickers, separated by commas. sec/company_tickers_exchange has one row per ticker, and is the table to join a ticker column to."
