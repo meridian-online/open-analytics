@@ -323,6 +323,38 @@
   expect:
     fails_with: "check 'check_join_links' failed"
 
+- name: invalid json in overrides file is refused
+  risk: an overrides file with broken JSON syntax is silently ignored by join and dependents checks
+  fixtures: *fixtures
+  break:
+    stage_overrides: UPDATE fixture SET raw = '{not valid json' WHERE rel_path = 'datasets/gadgets/gadgets.overrides.json'
+  expect:
+    fails_with: "check 'check_protocol_dependents' failed"
+
+- name: malformed x-joins block in overrides file is refused
+  risk: an overrides file with a misnamed or non-object x-joins block is silently skipped
+  fixtures: *fixtures
+  break:
+    stage_overrides: UPDATE fixture SET raw = '{"fields":{"id":{}},"x-joins":{"join":[]}}' WHERE rel_path = 'datasets/gadgets/gadgets.overrides.json'
+  expect:
+    fails_with: "check 'check_protocol_dependents' failed"
+
+- name: invalid json in unlinked overrides file is refused by join check
+  risk: check_join_links silently drops an overrides file with broken JSON syntax
+  fixtures: *fixtures
+  break:
+    stage_overrides: INSERT INTO fixture VALUES ('datasets/extra/descriptor.overrides.json', 'datasets/extra/arcform.yaml', '{not valid json')
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+- name: malformed x-joins block in unlinked overrides file is refused by join check
+  risk: check_join_links silently skips an overrides file with a malformed x-joins block
+  fixtures: *fixtures
+  break:
+    stage_overrides: INSERT INTO fixture VALUES ('datasets/extra/descriptor.overrides.json', 'datasets/extra/arcform.yaml', '{"fields":{"id":{}},"x-joins":[]}')
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
 # ── Example descriptors and shared lake fixtures ────────────────────────────────
 - name: example descriptor missing licenses is refused
   risk: a shipped example commits a descriptor with no licence identifier

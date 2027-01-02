@@ -1,13 +1,39 @@
 -- Each declared join (`x-joins` in `datasets/*/*overrides.json`) points to the website
 -- address of a published table, names its resource, and names columns declared in both
 -- tables' overrides files.
-WITH dataset_overrides AS (
+WITH all_overrides AS (
   SELECT
     rel_path,
     raw,
     json_valid(raw) AS is_valid,
     CASE WHEN json_valid(raw) THEN raw::JSON ELSE NULL END AS doc
   FROM repo_overrides
+),
+bad_override_json AS (
+  SELECT
+    rel_path AS subject,
+    rel_path || ': overrides file is not a valid JSON object' AS detail
+  FROM all_overrides
+  WHERE NOT is_valid OR json_type(doc) IS DISTINCT FROM 'OBJECT'
+),
+bad_x_joins_shape AS (
+  SELECT
+    rel_path AS subject,
+    rel_path || ': `x-joins` must be an object with a `joins` array' AS detail
+  FROM all_overrides
+  WHERE is_valid
+    AND json_type(doc) = 'OBJECT'
+    AND json_exists(doc, '$."x-joins"')
+    AND json_type(json_extract(doc, '$."x-joins"')) <> 'NULL'
+    AND (
+      json_type(json_extract(doc, '$."x-joins"')) IS DISTINCT FROM 'OBJECT'
+      OR NOT json_exists(doc, '$."x-joins".joins')
+      OR json_type(json_extract(doc, '$."x-joins".joins')) IS DISTINCT FROM 'ARRAY'
+    )
+),
+dataset_overrides AS (
+  SELECT rel_path, raw, is_valid, doc
+  FROM all_overrides
   WHERE starts_with(rel_path, 'datasets/')
 ),
 published_tables AS (
@@ -226,7 +252,9 @@ missing_ref_cols AS (
       SELECT 1 FROM own_field_keys k WHERE k.rel_path = r.target_rel AND k.col = c.col
     )
 )
-SELECT subject, detail FROM no_joins_err
+SELECT subject, detail FROM bad_override_json
+UNION ALL SELECT subject, detail FROM bad_x_joins_shape
+UNION ALL SELECT subject, detail FROM no_joins_err
 UNION ALL SELECT subject, detail FROM bad_local_fields_shape
 UNION ALL SELECT subject, detail FROM missing_local_cols
 UNION ALL SELECT subject, detail FROM where_errs

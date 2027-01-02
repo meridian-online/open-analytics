@@ -69,6 +69,32 @@ table_reads AS (
   JOIN attached_aliases aa ON aa.protocol_manifest = pt.protocol_manifest,
        unnest(regexp_extract_all(pt.text, '\b' || aa.alias || '\.([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)\b', 1)) AS u(tbl)
 ),
+parsed_overrides AS (
+  SELECT
+    o.rel_path,
+    o.protocol_manifest,
+    json_valid(o.raw) AS is_valid,
+    CASE WHEN json_valid(o.raw) THEN o.raw::JSON ELSE NULL END AS doc
+  FROM repo_overrides o
+  JOIN repo_protocol_manifests m ON m.rel_path = o.protocol_manifest
+),
+bad_overrides AS (
+  SELECT
+    rel_path AS subject,
+    rel_path || ': overrides file is not a valid JSON object or has malformed `x-joins`' AS detail
+  FROM parsed_overrides
+  WHERE NOT is_valid
+     OR json_type(doc) IS DISTINCT FROM 'OBJECT'
+     OR (
+       json_exists(doc, '$."x-joins"')
+       AND json_type(json_extract(doc, '$."x-joins"')) <> 'NULL'
+       AND (
+         json_type(json_extract(doc, '$."x-joins"')) IS DISTINCT FROM 'OBJECT'
+         OR NOT json_exists(doc, '$."x-joins".joins')
+         OR json_type(json_extract(doc, '$."x-joins".joins')) IS DISTINCT FROM 'ARRAY'
+       )
+     )
+),
 join_reads AS (
   SELECT DISTINCT
     o.protocol_manifest,
@@ -77,12 +103,11 @@ join_reads AS (
       'meridian\.online/datasets/([a-z][a-z0-9_]*/[a-z][a-z0-9_]*)/datapackage\.json$',
       1
     ) AS address
-  FROM repo_overrides o
-  JOIN repo_protocol_manifests m ON m.rel_path = o.protocol_manifest,
-       unnest(from_json(json_extract(o.raw::JSON, '$."x-joins".joins'), '["JSON"]')) AS j(item)
-  WHERE json_valid(o.raw)
-    AND json_type(o.raw::JSON) = 'OBJECT'
-    AND json_type(json_extract(o.raw::JSON, '$."x-joins".joins')) = 'ARRAY'
+  FROM parsed_overrides o,
+       unnest(from_json(json_extract(o.doc, '$."x-joins".joins'), '["JSON"]')) AS j(item)
+  WHERE o.is_valid
+    AND json_type(o.doc) = 'OBJECT'
+    AND json_type(json_extract(o.doc, '$."x-joins".joins')) = 'ARRAY'
     AND json_extract_string(j.item, '$.package') IS NOT NULL
     AND regexp_matches(
       json_extract_string(j.item, '$.package'),
@@ -132,6 +157,8 @@ extra_dependents AS (
     SELECT 1 FROM wanted w WHERE w.address = l.address AND w.dependent = l.dependent
   )
 )
+SELECT subject, detail FROM bad_overrides
+UNION ALL
 SELECT subject, detail FROM missing_dependents
 UNION ALL
 SELECT subject, detail FROM extra_dependents
