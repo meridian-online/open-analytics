@@ -1,4 +1,4 @@
-# `sec/submissions` - companies that file with the SEC, with their SIC codes
+# `sec/submissions` - SIC codes: companies by industry
 
 One row per company that files with the U.S. Securities and Exchange Commission (SEC), keyed on its Central Index Key (`cik`), with its name, Standard Industrial Classification (SIC) code and description, tickers, exchanges, entity type, filer category, state or country of incorporation, fiscal year end and latest filing date. It answers "what is this company's SIC code?" and "which companies are in this industry?".
 

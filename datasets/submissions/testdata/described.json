@@ -306,7 +306,7 @@
       "title": "Bulk submissions file (submissions.zip), U.S. Securities and Exchange Commission"
     }
   ],
-  "title": "Companies that file with the SEC, with their SIC codes",
+  "title": "SIC Codes — Companies by Industry",
   "x-finetype-version": "0.6.71",
   "x-joins": {
     "$comment": "How to join this table to the two others here that carry a CIK. These are not `schema.foreignKeys`: each table is built from a source of its own on a day of its own, so neither holds every CIK of the other. Coverage is measured in every Run by the Protocol's `measure_joins` step (recorded in the run record) and guarded by `check_join_edgar` and `check_join_edgar_gleif`.",
@@ -351,7 +351,7 @@
   "x-meridian-notes": [
     "The data is as of the date in its release column. SEC rebuilds its file every night; Meridian refreshes this dataset fortnightly, in place under the same name, so it can be up to two weeks behind.",
     "Companies only. A person who files ownership reports has a CIK too, and SEC does not mark which filers are people. A filer is kept when it has a SIC code other than 0000, acts as an issuer (a ticker, SEC's issuer-transactions flag, or a recent filing of a kind a person does not make) and has a name that reads as a company's. The rule errs towards leaving a filer out, so a CIK that is missing here can still be a company.",
-    "The SIC code is the one SEC assigned the filer. It belongs to an older classification than the Census Bureau's NAICS, with codes of SEC's own: do not join the two on the code.",
+    "The SIC code is the one SEC assigned the filer. It belongs to an older classification than the Census Bureau's NAICS (census.naics_2022), with codes of SEC's own: do not join the two on the code.",
     "sic is text, so a leading zero is kept: 0100 is agricultural production of crops.",
     "cik is an integer with no leading zeros. SEC pads it to ten digits in web addresses and file names (CIK0000320193); strip the zeros before joining.",
     "A company with several securities has them all in tickers, separated by commas. sec/company_tickers_exchange has one row per ticker, and is the table to join a ticker column to."

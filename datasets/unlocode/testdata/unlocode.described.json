@@ -20,6 +20,14 @@
   "created": "2026-12-09T09:15:04Z",
   "description": "UNECE's UN/LOCODE, the United Nations Code for Trade and Transport Locations (UN/CEFACT Recommendation 16): one row per country and per location code, the five-character codes (USNYC, NLRTM, SGSIN) that shipping, customs, trade and logistics data use for ports, airports, rail and road terminals, inland clearance depots, border crossings and other places goods move through. Each location carries UNECE's name, with and without diacritics, the subdivision it is in, its functions, its status, the date of its entry, its coordinates and UNECE's remarks. Built from UNECE's official release, which is published twice a year; reference entries that only point one name at another are left out, and UNECE's IATA column is not carried. UN/LOCODE, release 2025-1, © United Nations Economic Commission for Europe, from unlocode.unece.org, licensed under CC BY 4.0. Meridian prepared this table from UNECE's files; UNECE does not endorse it.",
   "homepage": "https://meridian.online/datasets/unece/unlocode",
+  "keywords": [
+    "classification",
+    "geography",
+    "logistics",
+    "reference",
+    "trade",
+    "transport"
+  ],
   "licenses": [
     {
       "name": "CC-BY-4.0",
@@ -886,5 +894,12 @@
       "country",
       "location"
     ]
-  }
+  },
+  "x-meridian-notes": [
+    "One row per country (two-letter code) and per location (five-character code without spaces, such as USNYC or NLRTM). Join shipping, customs and trade data on code; code_display carries UNECE's spaced form (US NYC).",
+    "Built from UNECE's official biannual release (named in release), not the pre-release snapshot. Reference entries marked = carry no code and are left out; where UNECE lists a code on more than one line under other names, those names sit in alternative_names.",
+    "UNECE's IATA column is left out because IATA's airport code list is proprietary. A location code UNECE adopted from IATA (status AI) is UNECE's own code under UNECE's licence and is kept.",
+    "UNECE's eight-position function classifier is kept verbatim in function_code and unpacked into eight boolean columns (function_port to function_border_crossing). coordinates keeps UNECE's degrees and minutes as printed; latitude and longitude convert well-formed entries to decimal degrees, leaving entries with 60 or more minutes or a missing hemisphere letter as NULL.",
+    "Meridian prepared this table from UNECE's files under CC BY 4.0; UNECE does not endorse it, and no UN emblem is used."
+  ]
 }

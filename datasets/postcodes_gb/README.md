@@ -81,7 +81,7 @@ One row per postcode, 2,655,278 in the November 2026 release: 2,281,744 in Engla
 - **Areas.** `country_code` and `country` are on every row. `region_code` and `region` are filled for England only. `local_authority_code` and `local_authority`, `ward_code`, `constituency_code`, `oa21_code`, `lsoa21_code`, `msoa21_code` and `rural_urban_2021` are filled wherever the postcode has a position. ONS's pseudo codes (`S99999999`, `W99999999` and the like, which mean the geography does not apply) are NULL.
 - **Names** of the country, region and local authority district come from ONS's lookups, in English. The lookups' Welsh names are not carried.
 - **`GIR 0AA`**, the old Girobank postcode, is in ONS's file as a live large-user postcode of England with no position, and is kept as that. With the terminated `NPT` postcodes of Newport it is one of two shapes outside the usual pattern, and the `postcode` pattern names both.
-- `lsoa21_code` joins `mhclg/imd_england` on `lsoa_code` for England's rows. No foreign key is declared, since Scotland's and Wales's rows have no match there.
+- `lsoa21_code` joins `mhclg/imd_england` on `lsoa_code` for England's rows and `welsh_government/wimd` on `lsoa_code` for Wales's rows. No foreign key is declared, since neither covers all three countries.
 
 ## Rows left out
 

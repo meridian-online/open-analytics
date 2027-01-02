@@ -472,7 +472,7 @@
             "constraints": {
               "pattern": "^(E01|S01|W01)[0-9]{6}$"
             },
-            "description": "The 2021 Census Lower layer Super Output Area in England (E01) and Wales (W01), and the 2022 Data Zone in Scotland (S01) (lsoa21cd). For England's rows it joins mhclg.imd_england on lsoa_code. NULL for a postcode with no position.",
+            "description": "The 2021 Census Lower layer Super Output Area in England (E01) and Wales (W01), and the 2022 Data Zone in Scotland (S01) (lsoa21cd). For England's rows it joins mhclg.imd_england on lsoa_code, and for Wales's rows it joins welsh_government.wimd on lsoa_code. NULL for a postcode with no position.",
             "name": "lsoa21_code",
             "type": "string",
             "x-curated-constraints": [
@@ -562,7 +562,7 @@
     "8,217 postcodes have no position: grid_quality is 9, the four position columns are NULL, and so is every area column but country_code and country. Nearly all of them (8,041) are large users' postcodes, and most (7,328) are terminated.",
     "A large user's postcode (user_type = 'large') often sits at a Royal Mail sorting office or at the centre of its postcode sector, not at the addressee's premises, so check grid_quality before using a position for distance or mapping work. A terminated postcode keeps a position (for 225,688 of them ONS's last known one, grid_quality 8) and is placed in today's areas, not the areas of its day.",
     "The area codes are ONS's nine-character GSS codes. local_authority_code and ward_code follow the boundaries in force in 2026, constituency_code the 2024 Westminster constituencies, and the three census columns the 2021 Census areas in England and Wales and the 2022 Census areas in Scotland. region_code and region are filled for England only.",
-    "lsoa21_code joins mhclg.imd_england on lsoa_code for England's rows, which gives each English postcode its deprivation ranks. Scotland's and Wales's rows have no match there.",
+    "lsoa21_code joins mhclg.imd_england on lsoa_code for England's rows and welsh_government.wimd on lsoa_code for Wales's rows, which gives each English or Welsh postcode its deprivation ranks. Do not compare English and Welsh ranks directly. Scotland's rows have no match in either.",
     "Northern Ireland's postcodes are left out as whole rows. ONS's licence excludes Northern Ireland data, which it defines as postcodes starting BT, from the Open Government Licence, and a commercial user needs a licence from Land and Property Services. The Channel Islands' and the Isle of Man's postcodes are left out too: ONS states nothing about their terms, and its file gives them no position or area."
   ]
 }

@@ -69,7 +69,7 @@ arc lake descriptor census.fips --catalog https://openlake.meridian.online/catal
 |---|---|---|---|---|
 | GLEIF — Legal Entity Identifiers | 3.5M | CC0-1.0 | [GLEIF](https://www.gleif.org/) | [lei.parquet](https://openlake.meridian.online/gleif/lei.parquet) |
 | SEC EDGAR — Company Tickers | 10K | Public domain | [SEC](https://www.sec.gov/) | [company_tickers_exchange.parquet](https://openlake.meridian.online/sec/company_tickers_exchange.parquet) |
-| Companies that file with the SEC, with their SIC codes (up to two weeks behind SEC) | 64K | Public domain | [SEC](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | [submissions.parquet](https://openlake.meridian.online/sec/submissions.parquet) |
+| SIC Codes — Companies by Industry (up to two weeks behind SEC) | 64K | Public domain | [SEC](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | [submissions.parquet](https://openlake.meridian.online/sec/submissions.parquet) |
 | NAICS — Industry Classification (2022) | 2,125 | Public domain | [U.S. Census Bureau](https://www.census.gov/naics/) | [naics_2022.parquet](https://openlake.meridian.online/census/naics_2022.parquet) |
 | NAICS 2017 to 2022 concordance | 1,150 | Public domain | [U.S. Census Bureau](https://www.census.gov/naics/) | [naics_2017_to_2022.parquet](https://openlake.meridian.online/census/naics_2017_to_2022.parquet) |
 | NAICS 2022 index — business descriptions coded to industries | 20,373 | Public domain | [U.S. Census Bureau](https://www.census.gov/naics/) | [naics_2022_titles.parquet](https://openlake.meridian.online/census/naics_2022_titles.parquet) |
