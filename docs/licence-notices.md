@@ -1,62 +1,97 @@
 # How a hosted dataset carries its licence's notice
 
-Most hosted datasets are CC0 or public domain and ask nothing of a copy. Four licences do ask of a single-source dataset, and geoBoundaries' divisions add nine more that ask (CC BY 2.5, 3.0 and 3.0 IGO, DL-DE-BY 2.0, Licence Ouverte 2.0, OGL Canada 2.0, swisstopo OGD, Spain's INE Legal Notice and KOGL Type 1, below) and PDDL 1.0, which asks nothing. The four are the UK's Open Government Licence v3.0 (SOC 2020, from ONS), the Unicode License v3 (ISO 3166 country and subdivision codes and ISO 4217 currency codes, from Unicode CLDR), Apache License 2.0 (country calling codes, from Google's libphonenumber metadata) and CC BY 4.0 (UN/LOCODE, from UNECE). Each asks for something to travel with every copy, and a hosted dataset reaches a reader by three routes: the Parquet file, whose footer carries the descriptor; the lake's `meta.descriptors` table; and the dataset page on meridian.online. This guide says what each licence asks, how a descriptor carries it so that all three routes hold it, and the lines each source's descriptor carries.
+Most hosted datasets are CC0 or public domain and ask nothing of a copy. Thirteen licences in `datasets/licence-notices.json` do ask for attribution, a statement of changes, or the licence's full text to travel with every copy: four on single-source datasets (`OGL-UK-3.0`, `Unicode-3.0`, `Apache-2.0`, and `CC-BY-4.0`, covering UK government tables, CLDR codes, libphonenumber calling codes, UN/LOCODE, and ABS postal areas) and nine more brought in by `geoboundaries/adm2_simplified` and `geoboundaries/adm3_simplified` (`CC-BY-2.5`, `CC-BY-3.0`, `CC-BY-3.0-IGO`, `DL-DE-BY-2.0`, `etalab-2.0`, `OGL-Canada-2.0`, `swisstopo-OGD`, `INE-ES`, and `KOGL-BY`).
+
+A hosted dataset reaches readers through three routes: the Parquet file footer, the open lake's `meta.descriptors` table, and the dataset page on meridian.online. This reference documents what each licence requires, how descriptors store it so all three routes carry it, and the exact wording each source uses.
+
+## Inspect licence notices in DuckDB
+
+Query `meta.descriptors` in DuckDB 2.0 or later to read the licence identifier and attribution line stored for any hosted table:
+
+```sql
+INSTALL ducklake;
+INSTALL httpfs;
+ATTACH 'ducklake:https://openlake.meridian.online/catalog/open.ducklake' AS meridian (READ_ONLY);
+
+SELECT
+  table_name,
+  json_extract_string(descriptor, '$.licenses[0].name') AS licence,
+  json_extract_string(descriptor, '$.licenses[0]."x-attribution"') AS attribution
+FROM meridian.meta.descriptors
+WHERE table_name IN ('ons.soc_2020', 'unece.unlocode', 'abs.poa_2021')
+ORDER BY table_name;
+```
 
 ## What each licence asks of a copy
 
-Read from each licence's text.
+Each row below is read directly from the licence text.
 
 | Licence | Asks for | Does not ask for |
 |---|---|---|
-| OGL v3.0 (`OGL-UK-3.0`) | the attribution statement the provider specifies (ONS: "Source: Office for National Statistics licensed under the Open Government Licence v3.0."), and where possible a link to the licence | a copy of the licence; a statement of changes (it does forbid implying official status or endorsement) |
-| Unicode License v3 (`Unicode-3.0`) | the copyright and permission notice to appear "with all copies of the Data Files or Software, or in associated Documentation": the licence's full text, which opens with Unicode's copyright line | a statement of changes |
-| Apache 2.0 (`Apache-2.0`) | section 4: a copy of the licence to every recipient; prominent notice that modified files were changed; the source's copyright and attribution notices retained (libphonenumber's is "Copyright (C) 2009 The Libphonenumber Authors"; it has no NOTICE file) | |
-| CC BY 4.0 (`CC-BY-4.0`) | section 3(a)(1)(A), where supplied by the licensor: identification of the creator, a copyright notice, a notice that refers to the licence, a notice that refers to the disclaimer of warranties, and a URI to the material; and an indication of changes (3(a)(1)(B)); and that it is under CC BY 4.0 with the licence's text or URI (3(a)(1)(C)) | a copy of the licence (a URI is enough) |
-| CC BY 2.5, 3.0 and 3.0 IGO (`CC-BY-2.5`, `CC-BY-3.0`, `CC-BY-3.0-IGO`) | section 4(b): the copyright notices kept intact, the original author's name, the work's title and URI where supplied, and for an adaptation a credit identifying the work's use in it; section 4(a): a copy of the licence or its URI with every copy | a statement of what changed beyond that credit |
-| DL-DE-BY 2.0 (`DL-DE-BY-2.0`) | the provider's designation, the annotation `dl-de/by-2-0` with a link to the licence, and a reference to the dataset; changes marked as such | a copy of the licence |
-| Licence Ouverte 2.0 (`etalab-2.0`) | the source (at least the producer's name) and the date of its last update, which a link may give | a statement of changes |
-| OGL Canada 2.0 (`OGL-Canada-2.0`) | the provider's attribution statement, or where none is given "Contains information licensed under the Open Government Licence – Canada", and where possible a link to the licence | a statement of changes |
-| swisstopo Terms of Use for Free Geodata (`swisstopo-OGD`) | one of swisstopo's specified source references (including "Federal Office of Topography swisstopo" or `©swisstopo`) attached to any digital or analogue representation, publication or dissemination | a copy of the licence; a statement of changes |
-| Spain INE Legal Notice (`INE-ES`) | CC BY 4.0 plus INE's general reuse conditions: source citation naming `www.ine.es` ("Prepared by the author using data extracted from the INE website: www.ine.es" when processed), date of last update where included in the original, indication of changes, and no suggestion of INE sponsorship or support | a copy of the licence |
-| Korea Open Government License Type 1 (`KOGL-BY`) | source or copyright indication (institution, year, work and KOGL Type 1) and a hyperlink to the source website where possible online; no suggestion of sponsorship or a special relationship with the institution | a copy of the licence; a statement of changes |
+| OGL v3.0 (`OGL-UK-3.0`) | The attribution statement the provider specifies (for ONS: "Source: Office for National Statistics licensed under the Open Government Licence v3.0.") and, where possible, a link to the licence. | A copy of the licence; a statement of changes (it does forbid implying official status or endorsement). |
+| Unicode License v3 (`Unicode-3.0`) | The copyright and permission notice to appear "with all copies of the Data Files or Software, or in associated Documentation": the licence's full text, which opens with Unicode's copyright line. | A statement of changes. |
+| Apache 2.0 (`Apache-2.0`) | Section 4: a copy of the licence to every recipient; prominent notice that modified files were changed; the source's copyright and attribution notices retained (libphonenumber's is "Copyright (C) 2009 The Libphonenumber Authors"; it has no NOTICE file). | None of the above omitted. |
+| CC BY 4.0 (`CC-BY-4.0`) | Section 3(a)(1)(A), where supplied by the licensor: creator identification, copyright notice, licence notice, disclaimer-of-warranties notice, and a URI to the material; an indication of changes (3(a)(1)(B)); and CC BY 4.0 with the licence's text or URI (3(a)(1)(C)). | A copy of the licence (a URI is enough). |
+| CC BY 2.5, 3.0 and 3.0 IGO (`CC-BY-2.5`, `CC-BY-3.0`, `CC-BY-3.0-IGO`) | Section 4(b): copyright notices kept intact, original author's name, work's title and URI where supplied, and for an adaptation a credit identifying the work's use in it; section 4(a): a copy of the licence or its URI with every copy. | A statement of what changed beyond that credit. |
+| DL-DE-BY 2.0 (`DL-DE-BY-2.0`) | The provider's designation, the annotation `dl-de/by-2-0` with a link to the licence, and a reference to the dataset; changes marked as such. | A copy of the licence. |
+| Licence Ouverte 2.0 (`etalab-2.0`) | The source (at least the producer's name) and the date of its last update, which a link may give. | A statement of changes. |
+| OGL Canada 2.0 (`OGL-Canada-2.0`) | The provider's attribution statement, or where none is given "Contains information licensed under the Open Government Licence – Canada", and where possible a link to the licence. | A statement of changes. |
+| swisstopo Terms of Use for Free Geodata (`swisstopo-OGD`) | One of swisstopo's specified source references (including "Federal Office of Topography swisstopo" or `©swisstopo`) attached to any digital or analogue representation, publication, or dissemination. | A copy of the licence; a statement of changes. |
+| Spain INE Legal Notice (`INE-ES`) | CC BY 4.0 plus INE's general reuse conditions: source citation naming `www.ine.es` ("Prepared by the author using data extracted from the INE website: www.ine.es" when processed), date of last update where included in the original, indication of changes, and no suggestion of INE sponsorship or support. | A copy of the licence. |
+| Korea Open Government License Type 1 (`KOGL-BY`) | Source or copyright indication (institution, year, work, and KOGL Type 1) and a hyperlink to the source website where possible online; no suggestion of sponsorship or a special relationship with the institution. | A copy of the licence; a statement of changes. |
 
-`CC0-1.0`, `PDDL-1.0`, `other-pd` and `notspecified` ask nothing, and their descriptors carry no notice.
+`CC0-1.0`, `PDDL-1.0`, `other-pd`, and `notspecified` ask nothing of a copy, and their descriptors carry no notice keys.
 
 ## How a descriptor carries it
 
-The notice rides on the `licenses[]` entry it answers to, in three extension keys:
+The notice sits on the `licenses[]` entry it answers to, using three extension keys:
 
-- `x-attribution`: the line the source asks for: who, the copyright, the source, the licence's name.
-- `x-changes`: what Meridian did to the source.
-- `x-licence-text`: the licence's full text, where the licence asks for a copy.
+- **`x-attribution`:** the line the source asks for (creator, copyright, source, and licence name).
+- **`x-changes`:** what Meridian changed in preparing the table.
+- **`x-licence-text`:** the licence's full text, when the licence requires a copy.
 
-It sits beside its licence so a package built from two sources under two licences carries two notices without a second structure. A notice at package level does not count, because the entry names the licence and so carries what it asks.
+Placing the keys on the `licenses[]` entry allows a multi-source package under several licences to carry each notice beside its licence without a separate structure. A package-level notice does not satisfy the check.
 
-The package `description` must also contain the `x-attribution` line verbatim, so a reader of the description, and the lake's table comment, see it without opening the entry.
+The package `description` must also repeat each `x-attribution` line verbatim so a reader of the description, or the lake's table comment, sees the notice without inspecting `licenses[]`.
 
-`datasets/licence-notices.json` says, per licence identifier, what that licence asks, with the `clause` it is read from. A clause is the reading of the licence, a paraphrase or excerpts stitched together, not a quotation. Its keys are `path` (the licence URL the entry's `path` must be; held only for a licence that asks for a notice, since the public-domain and CC0 descriptors point at their several issuers' terms pages), `attribution` (`x-attribution` required), `copyright` (the attribution must carry `©` or `Copyright`), `names_licence` (a string the attribution must contain; for OGL it means the attribution must name the licence, which ONS's specified statement does, and a provider whose specified statement does not would need the table entry revisited), `changes` (`x-changes` required) and `text_marker` (`x-licence-text` required and must contain it). `contracts/licence/notice.sql`, a check every publishing Protocol runs on the descriptors it builds, holds each to its licence's entry, so a descriptor that lacks its notice is stopped before it publishes. A licence identifier the table does not list is refused: a new licence cannot publish until someone has read it and added it. A table that is missing, unparseable or carries an unknown key is an error, not a pass. Descriptors under `examples/` are not read by this rule, since their Parquet is published nowhere.
+`datasets/licence-notices.json` declares what every known licence identifier requires, along with a `clause` summarising the licence text. Its per-licence keys are:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `path` | string | Required canonical licence URL on the entry's `path` (set only for licences requiring a notice; public-domain and CC0 entries link to their issuers' own terms pages). |
+| `attribution` | boolean | Requires `x-attribution` on the entry and verbatim inside package `description`. |
+| `copyright` | boolean | Requires `©` or `Copyright` in `x-attribution`. |
+| `names_licence` | string | Substring that `x-attribution` must contain (for example, `Open Government Licence v3.0`). |
+| `changes` | boolean | Requires `x-changes`. |
+| `text_marker` | string | Requires `x-licence-text` containing this marker string. |
+
+Every publishing Protocol runs `contracts/licence/notice.sql` before publishing. Any descriptor missing a required notice, or naming a licence identifier absent from `datasets/licence-notices.json`, fails the run before anything is written. A missing, unparseable, or unknown-key `datasets/licence-notices.json` also fails. Demo descriptors under `examples/` are excluded from this check because their Parquet files are not published.
 
 ## Where it travels
 
-- **The download.** The Parquet footer carries the whole descriptor, and the lake check holds the footer to the descriptor the lake stores, so a footer that lacks or differs from the stored notice is drift.
-- **The lake.** arcform's lake publish writes the whole descriptor into the lake's `meta.descriptors` table and the package description as the table comment, so the notice and the attribution line arrive there with it. The SOC 2020 tables' were read back from the live catalogue at their first publish on 2026-11-14 (see [`docs/publishing.md`](publishing.md)). This repo's CI does not read the lake and does not check this.
-- **The page.** The dataset page shows each licence entry's `x-attribution` and `x-changes`, with the entry's `path` as a link to the licence. The page lives in the website repo and transcribes descriptor fields by hand, held to the descriptors by that repo's parity test, so the page and its test change there.
+- **Parquet download:** the Parquet footer stores the full descriptor, and the weekly lake check verifies that the footer matches the descriptor stored in the lake.
+- **Open lake:** `ducklake_write@1` writes the full descriptor to `meta.descriptors` and the package `description` as the table comment. The SOC 2020 tables were verified against the live catalogue at their first publish on 2026-11-14 (see [`docs/publishing.md`](publishing.md)). Pull-request CI does not read the live lake.
+- **Dataset page:** meridian.online renders each licence entry's `x-attribution` and `x-changes` alongside its `path` link. The website repository holds its own parity tests against the published descriptors.
 
 ## Each source's lines
 
-Each source's lines go in its Protocol's overrides, on the `licenses` entry, and the description repeats the attribution.
+Each source's lines live in its Protocol's overrides file on the `licenses[]` entry, and the package `description` repeats the attribution line verbatim.
 
 ### SOC 2020
 
-`x-attribution` is the same on all three descriptors: "Source: Office for National Statistics licensed under the Open Government Licence v3.0." `x-changes` says what Meridian did for each table, as committed in `datasets/soc_2020/*.overrides.json`. Published through the lake publish on 2026-11-14.
+`x-attribution` is identical across all three descriptors:
+
+> Source: Office for National Statistics licensed under the Open Government Licence v3.0.
+
+`x-changes` describes what Meridian prepared for each table in `datasets/soc_2020/*.overrides.json`. Published on 2026-11-14.
 
 ### CLDR codes (country, subdivision, currency)
 
-`x-attribution`, with `<NN>` the CLDR release and `<year>` the year of Unicode's copyright line in that release's `license.txt`:
+`x-attribution`, with `<NN>` the CLDR release and `<year>` the year in Unicode's copyright line in that release's `license.txt`:
 
 > Codes and English names from the Unicode Common Locale Data Repository (CLDR) v<NN>, © 1991–<year> Unicode, Inc., under the Unicode License v3. Code elements are assigned by ISO 3166/MA.
 
-For the currency codes, name SIX as the maintenance agency in place of the ISO 3166/MA sentence. `x-licence-text` is the full `license.txt` of that CLDR release. No `x-changes` is required.
+For currency codes, replace the ISO 3166/MA sentence with SIX as the maintenance agency. `x-licence-text` holds the full `license.txt` of that CLDR release. No `x-changes` is required.
 
 ### Country calling codes (libphonenumber)
 
@@ -64,7 +99,7 @@ For the currency codes, name SIX as the maintenance agency in place of the ISO 3
 
 > Country calling codes derived from libphonenumber's PhoneNumberMetadata.xml (v<X.Y.Z>), Copyright (C) 2009 The Libphonenumber Authors, licensed under the Apache License 2.0. Assignments are made by the ITU.
 
-`x-changes`: "Meridian grouped and sorted the entries." `x-licence-text` is the full Apache License 2.0 text.
+`x-changes` is `"Meridian grouped and sorted the entries."` and `x-licence-text` holds the full Apache License 2.0 text.
 
 ### UN/LOCODE
 
@@ -72,38 +107,45 @@ For the currency codes, name SIX as the maintenance agency in place of the ISO 3
 
 > UN/LOCODE, release <release>, © United Nations Economic Commission for Europe, from unlocode.unece.org, licensed under CC BY 4.0.
 
-`x-changes`, as `unece/unlocode`'s descriptor carries it: "Meridian kept one row per code, taking the names of a code's other lines as its alternative names; added a row for each country; added columns derived from UNECE's (the code as data carries it, the parent code, the subdivision's name from UNECE's subdivision list, a true or false column for each function, the entry date as a year and month, and latitude and longitude in decimal degrees); left out the reference entries, which carry no code, and the IATA column; and sorted the rows by code." The licensing review's shorter line ("Meridian selected columns and sorted the entries") was written before the table was built, and would understate the changes the licence asks a copy to indicate. The licence's URI is the entry's `path`, which is enough; no licence text is carried. The descriptor was built on 2026-12-09, the first under CC BY 4.0, and was published on 2026-12-16.
+`x-changes`, as carried on `unece/unlocode`: `"Meridian kept one row per code, taking the names of a code's other lines as its alternative names; added a row for each country; added columns derived from UNECE's (the code as data carries it, the parent code, the subdivision's name from UNECE's subdivision list, a true or false column for each function, the entry date as a year and month, and latitude and longitude in decimal degrees); left out the reference entries, which carry no code, and the IATA column; and sorted the rows by code."` The licence URI sits in `path`; no full licence text is carried. Built on 2026-12-09 and first published on 2026-12-16.
 
 ### geoBoundaries divisions
 
-`geoboundaries/adm2_simplified` and `geoboundaries/adm3_simplified` carry one `licenses[]` entry for each licence their rows are under, and each row's `licence` names its entry. `x-attribution` names geoBoundaries' release and its citation, and says that the copyright is the source each row names in `source`, so one line covers every source under that licence; `CC-BY-4.0`'s also names geoBoundaries itself, whose own work is CC BY 4.0, and is on both tables whatever their rows. OGL Canada's line opens with the statement the licence gives where a provider specifies none, DL-DE-BY's names the licence by `dl-de/by-2-0` and points at each row's `source_url` for the dataset, Etalab's points at `boundary_year` for the date, swisstopo's carries its mandatory source reference (`Federal Office of Topography swisstopo` and `©swisstopo`), INE's carries its processed-data wording (`Prepared by the author using data extracted from the INE website: www.ine.es`) with `boundary_year` and CC BY 4.0, and KOGL Type 1's points at `source`, `source_url` and `boundary_year` and names `KOGL Type 1`. `x-changes`, on the CC BY, DL-DE-BY and INE-ES entries, is the same for each: "geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id." The licences' URIs are the entries' `path`; no licence text is carried. The descriptors were rebuilt on 2026-12-12 after reading swisstopo, INE, KOGL Type 1 and Singapore's Open Data Licence v1.0 (which stays out because it requires indemnifying the agency and grants no rights to downstream sub-licensees), and first published on 2026-12-16.
+`geoboundaries/adm2_simplified` and `geoboundaries/adm3_simplified` carry one `licenses[]` entry for every licence represented in their rows, and each row's `licence` column names its entry.
+
+- `x-attribution` names geoBoundaries' release and citation and points to each row's `source` column for per-country copyright. The `CC-BY-4.0` entry also credits geoBoundaries itself and appears on both tables.
+- Licence-specific wording: OGL Canada uses the default statement above; DL-DE-BY includes `dl-de/by-2-0` and points to `source_url`; Etalab points to `boundary_year`; swisstopo includes `Federal Office of Topography swisstopo` and `©swisstopo`; INE includes `Prepared by the author using data extracted from the INE website: www.ine.es`, `boundary_year`, and CC BY 4.0; KOGL Type 1 points to `source`, `source_url`, and `boundary_year` and names `KOGL Type 1`.
+- `x-changes` on the CC BY, DL-DE-BY, and INE-ES entries reads: `"geoBoundaries standardised the source's boundaries and simplified their outlines; Meridian combined geoBoundaries' simplified per-country files into one table per level, added to each division its country file's source, licence and year, set a shapeISO not in ISO 3166-2's shape to NULL, left out countries whose licence asks for more than attribution, and sorted the rows by shape_id."`
+- Singapore's Open Data Licence v1.0 is excluded because it requires indemnifying the agency and grants no rights to downstream sub-licensees.
+
+The licence URIs sit in `path`; no full licence text is carried. Descriptors were rebuilt on 2026-12-12 and first published on 2026-12-16.
 
 ### SEC filers (`sec/submissions`)
 
-Read at the issuer on 2026-12-23. [SEC's privacy and security policy](https://www.sec.gov/about/privacy-information) says information on its site is public and may be copied or distributed without its permission, and asks to be cited as the source, so the licence is `other-pd` and needs no `x-attribution`. The description cites SEC and says it does not endorse the table. SEC's seal and logo are not used, and its name appears only to say where the data comes from. The licence covers the file; leaving people's records out of the table is Meridian's own rule, set out in [`datasets/submissions/README.md`](../datasets/submissions/README.md).
+Checked at the issuer on 2026-12-23. [SEC's privacy and security policy](https://www.sec.gov/about/privacy-information) states that information on its site is public and may be copied or distributed without permission, requesting citation as the source. The licence is `other-pd` with no `x-attribution`; the description cites the SEC and notes non-endorsement. SEC seals and logos are not used. Excluding individuals' records is Meridian's own rule, documented in [`datasets/submissions/README.md`](../datasets/submissions/README.md).
 
 ### Postcode reference data (Census, ONS, MHCLG, ABS, Welsh Government)
 
-Each licence and its notice were read at the issuer on 2026-12-22, and the Welsh Government's on 2026-12-23.
+Checked at each issuer on 2026-12-22 (Welsh Government on 2026-12-23):
 
-- **Census Bureau (`other-pd`)**, for `census/zcta_2020`, `census/acs_zcta` and `census/zcta_2020_outlines`. A US Government work in the public domain, which asks for no notice. The descriptions cite the Census Bureau as the source, as Census asks, and say Census does not endorse the tables.
-- **ONS Postcode Directory (`OGL-UK-3.0`)**, for `ons/postcodes_gb`. ONS specifies three statements, carried verbatim as `x-attribution` and in the description:
+- **U.S. Census Bureau (`other-pd`)** for `census/zcta_2020`, `census/acs_zcta`, and `census/zcta_2020_outlines`: US Government public-domain work requiring no notice keys. Descriptions cite the Census Bureau and note non-endorsement.
+- **ONS Postcode Directory (`OGL-UK-3.0`)** for `ons/postcodes_gb`: ONS specifies three statements carried verbatim in `x-attribution` and `description` (with the release year):
 
   > Contains OS data © Crown copyright and database right 2026. Contains Royal Mail data © Royal Mail copyright and database right 2026. Source: Office for National Statistics licensed under the Open Government Licence v.3.0.
 
-  ONS writes `v.3.0` and the notice check looks for `Open Government Licence v3.0`, so the attribution ends with one more sentence, "Licensed under the Open Government Licence v3.0." The year is the release's. `x-changes` says which rows and columns were left out and what was derived. ONS's grant excludes "Northern Ireland data (postcodes starting with BT)"; [`postcode-reference-data.md`](postcode-reference-data.md) says how the Protocol keeps those rows out. The Gridlink name and logo are not used.
-- **MHCLG (`OGL-UK-3.0`)**, for `mhclg/imd_england`. MHCLG specifies no statement, so the licence's default applies after a line naming the source: "Source: Ministry of Housing, Communities and Local Government, English Indices of Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0."
-- **Welsh Government (`OGL-UK-3.0`)**, for `welsh_government/wimd`. The guidance sheet of its spreadsheet of WIMD 2025 ranks says "All content is available under the Open Government Licence v3.0, except where otherwise stated", nothing on the ranks states otherwise, and the copyright statement StatsWales links to (<https://www.gov.wales/copyright-statement>) gives the same licence for everything but logos. It specifies no attribution statement, so the licence's default applies after a line naming the source: "Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0." The logo is not used.
-- **ABS (`CC-BY-4.0`)**, for `abs/poa_2021`, `abs/seifa_poa_2021` and `abs/poa_2021_outlines`: "Based on Australian Bureau of Statistics data: <product>, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0.", with `x-changes`. "Based on" is used because the tables are derived, not copied. The ABS logo and the Commonwealth Coat of Arms are not used, and nothing suggests the ABS endorses the tables.
-- **Statistics Canada: not hosted.** Its forward sortation area table is marked as holding material copied with permission from Canada Post Corporation, and its licence FAQ excludes third-party material and "postal products". [`postcode-reference-data.md`](postcode-reference-data.md) records the finding.
+  Because ONS prints `v.3.0` while `datasets/licence-notices.json` checks for `Open Government Licence v3.0`, `x-attribution` appends `"Licensed under the Open Government Licence v3.0."`. `x-changes` records omitted rows, omitted columns, and derived fields. Northern Ireland postcodes (`BT`) are excluded as required by ONS's open grant (see [`postcode-reference-data.md`](postcode-reference-data.md)). The Gridlink name and logo are not used.
+- **MHCLG (`OGL-UK-3.0`)** for `mhclg/imd_england`: uses the OGL default after naming the source: `"Source: Ministry of Housing, Communities and Local Government, English Indices of Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0."`
+- **Welsh Government (`OGL-UK-3.0`)** for `welsh_government/wimd`: the WIMD 2025 spreadsheet guidance sheet and [gov.wales/copyright-statement](https://www.gov.wales/copyright-statement) release everything except logos under OGL v3.0. Uses `"Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0."` The logo is not used.
+- **ABS (`CC-BY-4.0`)** for `abs/poa_2021`, `abs/seifa_poa_2021`, and `abs/poa_2021_outlines`: `"Based on Australian Bureau of Statistics data: <product>, © Commonwealth of Australia, from abs.gov.au, licensed under CC BY 4.0."` with `x-changes`. "Based on" reflects that the tables are derived rather than verbatim copies. ABS logos and the Commonwealth Coat of Arms are not used, and no endorsement is implied.
+- **Statistics Canada (not hosted):** table 98-10-0019-01 notes material copied with permission from Canada Post Corporation, and Statistics Canada's licence FAQ excludes third-party material and postal products. See [`postcode-reference-data.md`](postcode-reference-data.md).
 
 ## Decisions
 
-- **The notice rides on the licence entry.** The alternatives were a package-level `x-meridian-attribution` object, which mirrors `x-meridian-code-list` but separates the notice from its licence, so a two-licence package needs a list keyed back to the identifiers; and side files or a second footer key (a `NOTICE` object beside the Parquet, or the licence text under its own footer key), which miss the lake, since it keeps the descriptor and nothing else, and break the rule that a URL is the only thing a reader needs. The entry route was measured: the Frictionless reference implementation (5.19.0) loads a licence entry with an extra key. If `describe` ever drops the keys from a licence entry, the package-level object is the fallback.
-- **The full licence text goes into the descriptor for Unicode and Apache**, not a link. Apache asks that every recipient get a copy and Unicode that its notice appear "with all copies", and the footer and the lake copy are copies.
-- **An unread licence identifier fails the check**, so a new licence cannot publish without someone reading what it asks.
-- **The rule reads unpublished descriptors too**, because its point is to stop a descriptor before it publishes.
-- **The description repeats the attribution line**, so the lake's table comment and any reader of the description see it.
-- **`path` is held only for licences that ask for a notice.** Public-domain and CC0 descriptors keep their issuers' terms pages.
-- **No statement of changes is required for OGL or Unicode**, since their texts do not ask for one. SOC 2020 carries one anyway because its descriptions already say what Meridian did.
-- **Nothing is required of public-domain sources.** Credits they ask for as courtesy (Census, CDC's reuse lines) can use the same keys later.
+- **Notices sit on `licenses[]` entries, not at package level or in side files.** Placing keys on each licence entry lets multi-licence packages carry distinct notices without a secondary lookup map. Side files or extra Parquet footer keys would be dropped by the open lake, which stores only the descriptor. Frictionless 5.19.0 accepts extra keys on `licenses[]` entries.
+- **Full licence text is embedded for Unicode and Apache.** Both licences require the notice or licence copy to travel with every copy of the data, and both the Parquet file and lake table are copies.
+- **Unlisted licences fail the build.** A new licence identifier cannot publish until someone reads its terms and adds an entry to `datasets/licence-notices.json`.
+- **The check runs before publishing.** Checking built descriptors inside every Protocol Run stops missing notices before any object reaches the lake.
+- **`description` repeats `x-attribution` verbatim.** Readers inspecting the package summary or DuckLake table comment see the attribution without opening `licenses[]`.
+- **`path` is pinned only for licences that require a notice.** Public-domain and CC0 descriptors keep links to their issuers' own terms pages.
+- **No `x-changes` is required for OGL or Unicode.** Neither licence requires a statement of changes; SOC 2020 includes one because its descriptions already document Meridian's preparation steps.
+- **Public-domain sources require no notice keys.** Courtesy citations requested by US Government agencies (Census, CDC, SEC) live in `description`.
