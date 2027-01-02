@@ -1455,12 +1455,21 @@ def command_publish_protocol(args: argparse.Namespace) -> int:
     )
 
     if args.check_edge:
-        check_edge_script = Path(__file__).with_name("check_edge.py")
+        edge_catalog = (
+            catalog_override
+            if catalog_override.startswith(
+                ("http://", "https://", "ducklake:http://", "ducklake:https://")
+            )
+            else cfg.catalog_url
+        )
         edge_cmd = [
-            sys.executable,
-            str(check_edge_script),
+            args.arc_bin,
+            "lake",
+            "edge-check",
             "--lake",
             cfg.public_base,
+            "--catalog",
+            edge_catalog,
             "--reference-index",
             *cfg.dataset_addresses,
         ]
@@ -1468,7 +1477,7 @@ def command_publish_protocol(args: argparse.Namespace) -> int:
         try:
             edge_proc = subprocess.run(edge_cmd, check=False)
         except OSError as exc:
-            raise IndexError_(f"cannot run {check_edge_script}: {exc}") from exc
+            raise IndexError_(f"cannot run {args.arc_bin!r}: {exc}") from exc
         if edge_proc.returncode != 0:
             return edge_proc.returncode
 
@@ -1551,7 +1560,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_proto.add_argument(
         "--check-edge",
         action="store_true",
-        help="run scripts/check_edge.py --reference-index on the published addresses after upload",
+        help="run `arc lake edge-check --reference-index` on the published addresses after upload",
     )
     p_proto.add_argument("--quiet", action="store_true", help="suppress per-table progress lines")
     p_proto.set_defaults(handler=command_publish_protocol)

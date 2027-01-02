@@ -59,11 +59,10 @@
 #
 #   Remaining Python jobs cover post-publish tooling and guards without an `arc` command
 #   yet: `reference-index-self-test` covers the compact reference-dataset discovery index
-#   builder, its catalogue reader, SigV4 uploader and publish wrapper; `edge-check-self-test`
-#   covers the post-publish edge handover check; `uv-script-digests` holds every `uv@1`
-#   step's pinned `sha256` to its script's bytes; and `lambda-syntax` refuses any shipped
-#   `.sql` under `datasets/`, `contracts/`, `examples/` or `analyses/` that sets, resets or
-#   pragmas DuckDB's `lambda_syntax`.
+#   builder, its catalogue reader, SigV4 uploader and publish wrapper; `uv-script-digests`
+#   holds every `uv@1` step's pinned `sha256` to its script's bytes; and `lambda-syntax`
+#   refuses any shipped `.sql` under `datasets/`, `contracts/`, `examples/` or `analyses/`
+#   that sets, resets or pragmas DuckDB's `lambda_syntax`.
 name: descriptors
 
 on:
@@ -256,19 +255,6 @@ jobs:
         run: python scripts/test_lake_catalogue.py
       - name: scratch lake, Bloom filters, SigV4 upload, verify and publish-protocol wrapper
         run: python scripts/test_reference_index.py
-
-  edge-check-self-test:
-    name: the edge check can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: a local edge and origin, exit status and message
-        run: python scripts/test_check_edge.py
 
   uv-script-digests:
     name: every uv@1 step's pinned digest is its script's

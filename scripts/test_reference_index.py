@@ -173,7 +173,7 @@ class MockLakeAndS3:
                         "content_type": self.headers.get("Content-Type"),
                         "cache_control": self.headers.get("Cache-Control"),
                     }
-                    # Also expose under the public path (strip `/<bucket>`) so GET verify/check_edge can read it.
+                    # Also expose under the public path (strip `/<bucket>`) so GET verify can read it.
                     parts = s3_path.lstrip("/").split("/", 1)
                     if len(parts) == 2:
                         parent.objects["/" + parts[1]] = body
@@ -899,7 +899,7 @@ steps:
         marker = self.root / "arc-called.txt"
         fake_arc = self.root / "fake-arc"
         fake_arc.write_text(
-            f"#!/bin/sh\necho \"$@\" > \"{marker}\"\nexit ${{FAKE_ARC_EXIT:-0}}\n",
+            f"#!/bin/sh\necho \"$@\" >> \"{marker}\"\nif [ \"$1\" = \"lake\" ]; then\n  exit ${{FAKE_EDGE_EXIT:-0}}\nfi\nexit ${{FAKE_ARC_EXIT:-0}}\n",
             encoding="utf-8",
         )
         fake_arc.chmod(fake_arc.stat().st_mode | stat.S_IXUSR)
@@ -910,7 +910,7 @@ steps:
             "R2_ACCOUNT_ID": "test-account",
         }
 
-        # When arc fails, reference-index.json.gz must NOT be uploaded.
+        # When arc fails, reference-index.json.gz must NOT be uploaded and edge-check must NOT run.
         r_fail = self._run_cli(
             "publish-protocol",
             str(proto_dir),
@@ -918,11 +918,12 @@ steps:
             str(fake_arc),
             "--endpoint-url",
             self.lake.s3_endpoint,
+            "--check-edge",
             "--quiet",
             env_extra={**creds, "FAKE_ARC_EXIT": "1"},
         )
         self.assertEqual(r_fail.returncode, ri.EXIT_FAILED)
-        self.assertEqual(marker.read_text(encoding="utf-8").strip(), "run --publish")
+        self.assertEqual(marker.read_text(encoding="utf-8").splitlines(), ["run --publish"])
         self.assertNotIn("/meridian-open/catalog/reference-index.json.gz", self.lake.s3_objects)
 
         # Nonexistent --arc-bin fails cleanly with exit 2 and no traceback.
@@ -941,7 +942,8 @@ steps:
         self.assertNotIn("Traceback", r_noarc.stderr)
 
         # When arc succeeds, extra args are forwarded, reference-index.json.gz is uploaded
-        # automatically, and --check-edge verifies both the published dataset and the index.
+        # automatically, and --check-edge invokes `arc lake edge-check` on the published addresses.
+        marker.unlink()
         self.lake.objects["/census/fips.parquet"] = make_parquet(
             self.root / "p/fips_edge.parquet", "SELECT '06001' AS code"
         )
@@ -961,11 +963,36 @@ steps:
         )
         self.assertEqual(r_ok.returncode, ri.EXIT_OK, r_ok.stdout + r_ok.stderr)
         self.assertEqual(
-            marker.read_text(encoding="utf-8").strip(),
-            "run --publish --param as_of=2026-12-27",
+            marker.read_text(encoding="utf-8").splitlines(),
+            [
+                "run --publish --param as_of=2026-12-27",
+                f"lake edge-check --lake {self.lake.base} --catalog {cat_url} --reference-index census/fips",
+            ],
         )
-        self.assertIn("catalog/reference-index.json.gz: edge matches origin", r_ok.stdout)
         self.assertIn("/meridian-open/catalog/reference-index.json.gz", self.lake.s3_objects)
+
+        # When `arc lake edge-check` fails, publish-protocol propagates its exit status.
+        marker.unlink()
+        r_edge_fail = self._run_cli(
+            "publish-protocol",
+            str(proto_dir),
+            "--arc-bin",
+            str(fake_arc),
+            "--endpoint-url",
+            self.lake.s3_endpoint,
+            "--check-edge",
+            "--quiet",
+            env_extra={**creds, "FAKE_EDGE_EXIT": "1"},
+        )
+        self.assertEqual(r_edge_fail.returncode, ri.EXIT_FAILED)
+        self.assertEqual(
+            marker.read_text(encoding="utf-8").splitlines(),
+            [
+                "run --publish",
+                f"lake edge-check --lake {self.lake.base} --catalog {cat_url} --reference-index census/fips",
+            ],
+        )
+
         # Verify the uploaded index matches the catalogue!
         r_ver = self._run_cli(
             "verify",
