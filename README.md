@@ -69,7 +69,7 @@ All 39 published datasets are listed below. Row counts are checked against the s
 | ICD-10-CM: U.S. Diagnosis Codes | `cdc/icd_10_cm` | 98,403 | Public domain ("Source: CDC, National Center for Health Statistics") | [CDC, National Center for Health Statistics](https://www.cdc.gov/nchs/icd/icd-10-cm/files.html) | [icd_10_cm.parquet](https://openlake.meridian.online/cdc/icd_10_cm.parquet) |
 | Welsh Index of Multiple Deprivation 2025, by LSOA | `welsh_government/wimd` | 1,917 | OGL v3.0 ("Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.") | [Welsh Government](https://www.gov.wales/welsh-index-multiple-deprivation-2025) | [wimd.parquet](https://openlake.meridian.online/welsh_government/wimd.parquet) |
 
-Column semantic types come from [FineType](https://github.com/meridian-online/finetype) (or explicit declarations in `nominations.finetype.json`), and cross-package joins are declared at the package root under `x-joins` with `fields`, `reference`, `package`, `cardinality` and `evidence`.
+Column semantic types come from [FineType](https://github.com/meridian-online/finetype) (or explicit declarations in `nominations.finetype.json`). Most cross-package joins are declared at the package root under `x-joins` with `fields`, `reference`, `package`, `cardinality` and `evidence`; joins whose full containment is checked in the same Run (such as `census/acs_zcta.zcta` to `census/zcta_2020.zcta`) use `schema.foreignKeys` with `x-package`.
 
 Further guides in this repository:
 
