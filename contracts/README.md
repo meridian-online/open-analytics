@@ -74,3 +74,16 @@ What the bound compares against, and when it has nothing to compare:
 - **A refused run is not a baseline.** History holds only successful runs, so a refused count is compared with the last good one again on the next run.
 
 **Accepting a real move.** When a count moved past the bound for a reason a person has checked, such as a new edition or an upstream that grew, set the Protocol's `check_row_count_bound` step to `severity: warn` in a pull request, publish from `main`, then take the line out in a second pull request. The warned run succeeds, so it becomes the baseline the next run is compared with, and its run record counts the warning in `run.checks`.
+
+## `repo/`: repository-level policy checks
+
+`contracts/repo/` is a Protocol of its own that runs repository-wide SQL checks across `datasets/registry.json`, every shipped Protocol manifest and overrides file, every committed `examples/*/datapackage.json`, and every Protocol's `testdata/lake_descriptors.json`. Run `arc run --force` in `contracts/repo/` to check the real repository, and `arc test` to exercise every rule against small fixtures and one deliberate `break:` mutation per rule:
+
+- `checks/registry_structure.sql`: top-level `datasets/registry.json` structure, UID uniqueness, unique `reserved` list, every schema and namespace in `reserved`, namespace `kind` / `claimed` / `issuer` rules, and public-repository hygiene.
+- `checks/registry_addresses.sql`: `<namespace>/<name>` address format, namespace membership, address uniqueness, and `<schema>.<name>` alias schema and reservation rules.
+- `checks/registry_lifecycle.sql`: allowed entry keys, lifecycle `status` values, required and disallowed lifecycle fields, `YYYY-MM-DD` date validity, 90-day notice and 365-day snapshot windows, and valid `successor` addresses.
+- `checks/protocol_names.sql`: every Protocol manifest named in `datasets/registry.json` exists and declares a `name:` matching its dataset address (or shared namespace for a multi-table Protocol).
+- `checks/protocol_dependents.sql`: every registry entry's `dependents` matches the exact set of other Protocols in the repository that read its published dataset or declare a join to it.
+- `checks/join_links.sql`: every `x-joins` entry under `datasets/*/*overrides.json` points to a published table's `meridian.online` descriptor address, names the right `reference.resource`, and names columns present in both tables' overrides files.
+- `../licence/identifier.sql` and `../licence/noncommercial_restriction.sql`: reused directly over every committed `examples/*/datapackage.json`.
+- `checks/lake_fixtures_agree.sql`: every `datasets/*/testdata/lake_descriptors.json` copy hashes to the same SHA-256.

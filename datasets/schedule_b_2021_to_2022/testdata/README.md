@@ -16,6 +16,6 @@ The lake and describe fixtures (the two lake descriptors were emitted from the l
 
 | Fixture | Stands in for | Kept |
 |---|---|---|
-| `lake_descriptors.json` | `emit_descriptors`' `all`, every published table's descriptor | The same bundle every Protocol keeps (including `census.schedule_b_2021_to_2022`). The label check before publish compares the build against it. `scripts/test_lake_fixtures.py` fails if the copies differ, so it is regenerated with all of them |
+| `lake_descriptors.json` | `emit_descriptors`' `all`, every published table's descriptor | The same bundle every Protocol keeps (including `census.schedule_b_2021_to_2022`). The label check before publish compares the build against it. `contracts/repo/` fails if the copies differ, so it is regenerated with all of them |
 | `published/census.schedule_b_2021_to_2022.datapackage.json` | `emit_descriptors`' `out`, the table's descriptor as the lake holds it | Emitted from the live lake with `arc lake descriptor census.schedule_b_2021_to_2022`. Its `hash` is the full table's, so a fixture build that does not match keeps the `created` that `describe` wrote |
 | `schedule_b_2021_to_2022.described.json` | `describe`, in the test that a new code missing from the 2022 schedule is refused | The descriptor `describe` wrote over the full table. arc's describe step refuses a descriptor that does not hold over the rows it reads, and finetype's reading of the fixture's few rows may not, so the run would stop at `describe` before the check the test is about |

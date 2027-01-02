@@ -1,0 +1,3 @@
+package,raw
+movies,"{""name"":""movies"",""description"":""Public movies sample."",""licenses"":[{""name"":""CC0-1.0""}]}"
+scienceqa,"{""name"":""scienceqa"",""description"":""Licensed CC BY-NC-SA 4.0. Commercial use is prohibited."",""licenses"":[{""name"":""CC-BY-NC-SA-4.0""}]}"

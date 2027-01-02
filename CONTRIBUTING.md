@@ -51,7 +51,7 @@ The Protocols in [`examples/`](examples/README.md) are different. They fetch a f
 
 ## Fix a Protocol
 
-Each dataset's Protocol is a folder under [`datasets/`](datasets/), with a README that explains its steps. To test a change you need `arc`, `finetype` and its DuckDB extension, `uv`, and DuckDB's command line. Use the versions pinned under `env:` in [`descriptors.yml`](.github/workflows/descriptors.yml). Its `protocol-tests` job shows how to install each one, and builds `arc` from the commit in `ARC_REV`.
+Each dataset's Protocol is a folder under [`datasets/`](datasets/), with a README that explains its steps. To test a change you need `arc`, `finetype` and its DuckDB extension, `uv`, and DuckDB's command line. Use the versions pinned under `env:` in [`descriptors.yml`](.github/workflows/descriptors.yml). Its `protocol-tests` job shows how to install each one, including the `arc` release pinned in `ARC_VERSION`.
 
 1. Set `FINETYPE_DUCKDB_EXT` to the path of FineType's DuckDB extension.
 2. Change the Protocol, and add a test to its `tests.yaml` that fails without your change.
@@ -64,15 +64,15 @@ Each dataset's Protocol is a folder under [`datasets/`](datasets/), with a READM
 
    `arc test "<test name>"` runs one of them.
 
-4. If you added, removed or renamed a step, update the step list in the README. Run this from the repository root, with PyYAML installed:
+4. If you added, removed or renamed a step, update the step list in the README. Run this from the repository root:
 
    ```sh
-   python3 scripts/check_protocol_readme.py --write
+   arc protocol readme --write datasets analyses examples/medmcqa examples/supergpqa
    ```
 
 To build the whole dataset, run `arc run --force` in the Protocol's folder. `datasets/edgar_gleif` also needs the date to stamp on its rows: `arc run --force --param as_of=YYYY-MM-DD`. A run downloads the source. Without our publishing credential, it writes to `build/` on your machine and changes nothing that we serve.
 
-If you changed a script, run its test, such as `python3 scripts/test_registry.py`. Some of these need the Python packages `duckdb` and `pyyaml`, at the versions `descriptors.yml` pins. Your pull request runs these tests and the others in `descriptors.yml`.
+To run the repository-wide SQL checks (registry, joins, example licences, and lake fixtures), run `arc test` and `arc run --force` in `contracts/repo/`. If you changed one of the remaining Python scripts under `scripts/`, run its test, such as `python3 scripts/test_reference_index.py` (some need `duckdb` and `pyyaml` at the versions `descriptors.yml` pins). Your pull request runs these checks and the others in `descriptors.yml`.
 
 ## Fixing a Protocol here is not publishing one
 

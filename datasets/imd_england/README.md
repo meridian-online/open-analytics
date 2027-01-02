@@ -25,7 +25,7 @@ It is a plain table, not a code list: an LSOA has a name but no description text
 
 Produces `build/imd_england.parquet`.
 
-<!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
+<!-- protocol-steps: generated from arcform.yaml by arc protocol readme - do not edit this block by hand -->
 
 All 22 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
@@ -121,4 +121,4 @@ The last step publishes `mhclg.imd_england` into the open lake (<https://openlak
 
 ## Run
 
-Needs the `arc` binary at a revision with `arc test` (the `ARC_REV` in `.github/workflows/descriptors.yml`), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over MHCLG's file takes a few minutes, most of it in `validate`; the tests take about four minutes.
+Needs the `arc` binary at `ARC_VERSION` in `.github/workflows/descriptors.yml` or later, `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over MHCLG's file takes a few minutes, most of it in `validate`; the tests take about four minutes.

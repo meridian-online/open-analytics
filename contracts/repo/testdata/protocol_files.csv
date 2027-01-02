@@ -1,0 +1,10 @@
+protocol_manifest,rel_path,content
+analyses/study/arcform.yaml,analyses/study/models/read.sql,"ATTACH 'ducklake:https://openlake.meridian.online/catalog/open.ducklake' AS lake (READ_ONLY);
+SELECT * FROM lake.acme.gadgets;
+"
+datasets/gadgets/arcform.yaml,datasets/gadgets/arcform.yaml,"# https://openlake.meridian.online/library/widgets.parquet
+url: https://openlake.meridian.online/acme/gadgets.parquet
+"
+datasets/widgets/arcform.yaml,datasets/widgets/models/load.sql,"-- meridian.acme.gadgets_titles
+SELECT * FROM meridian.acme.gadgets;
+"

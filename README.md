@@ -94,7 +94,7 @@ Further guides in this repository:
 
 ## Checks
 
-Every publishing Protocol validates its staged Parquet, Frictionless descriptor, licence notices and cross-package label agreement (and, except `datasets/unlocode`, its row-count bound) before `publish` writes anything. On every pull request, [`.github/workflows/descriptors.yml`](.github/workflows/descriptors.yml) runs `arc test` on fixtures for every Protocol and `contracts/`, checks every README step list against its manifest (`scripts/check_protocol_readme.py`), validates example licences (`scripts/test_example_licences.py`), and checks the registry (`scripts/test_registry.py`) without reading the live lake. Weekly and on demand, [`.github/workflows/lake.yml`](.github/workflows/lake.yml) runs `arc lake check` against the served files and catalogue.
+Every publishing Protocol validates its staged Parquet, Frictionless descriptor, licence notices and cross-package label agreement (and, except `datasets/unlocode`, its row-count bound) before `publish` writes anything. On every pull request, [`.github/workflows/descriptors.yml`](.github/workflows/descriptors.yml) runs `arc protocol check` across all manifests (enforcing one writer per file), `arc protocol readme` on every README step list, `contracts/repo/` (`arc test` and `arc run --force`) for the registry, declared joins, example licences and lake fixture agreement, and `arc test` on fixtures for every Protocol and `contracts/` without reading the live lake. Weekly and on demand, [`.github/workflows/lake.yml`](.github/workflows/lake.yml) runs `arc lake check` against the served files and catalogue.
 
 ## Request a dataset
 

@@ -1,0 +1,4 @@
+rel_path,protocol_manifest,raw
+datasets/gadgets/gadgets.overrides.json,datasets/gadgets/arcform.yaml,"{""fields"":{""id"":{}}}"
+datasets/gadgets/gadgets_titles.overrides.json,datasets/gadgets/arcform.yaml,"{""fields"":{""title_id"":{}}}"
+datasets/widgets/descriptor.overrides.json,datasets/widgets/arcform.yaml,"{""fields"":{""gadget_id"":{},""kind"":{}},""x-joins"":{""joins"":[{""name"":""to_gadgets"",""package"":""https://meridian.online/datasets/acme/gadgets/datapackage.json"",""fields"":[""gadget_id""],""where"":{""field"":""kind"",""equals"":""a""},""reference"":{""resource"":""gadgets"",""fields"":[""id""]}}]}}"

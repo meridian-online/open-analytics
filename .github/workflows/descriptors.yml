@@ -12,7 +12,7 @@
 #   constraint (activating per table once it is republished with marks).
 #   `frictionless_validate@1` validates each built descriptor through the Frictionless
 #   reference implementation, shared `contracts/licence/` `check:` steps enforce the
-#   licence and licence-notice rules, and shared `contracts/label_agreement/` `check:`
+#   licence and licence-notice rules, shared `contracts/label_agreement/` `check:`
 #   steps enforce strict label agreement against the lake bundle, and the shared
 #   `contracts/row_count/` `check:` step holds each published table's row count within
 #   10% of the last successful run's. A refusal stops the Run before anything is written.
@@ -24,70 +24,46 @@
 #   issue. A finding against a repository file is reported, in the weekly report issue, as
 #   main disagreeing with the lake or as awaiting publish, and fails nothing.
 #
-# What stays here is what can be judged without the lake. `protocol-tests` runs each
-# Protocol's own checks, and the shared contracts, on fixtures that each break one rule, so a
-# check that runs elsewhere is known to be able to fail. `reference-index-self-test` covers
-# the compact reference-dataset discovery index builder, its catalogue reader, SigV4 uploader
-# and publish wrapper, and `edge-check-self-test` the check a publisher runs straight after a
-# publish, that the edge hands each stable address over to the origin's new bytes.
+# What stays here is what can be judged without the lake:
 #
-# A descriptor is stamped into the footer of the object it describes and declares that
-# object's sha256, so correcting a published declaration is a republish. That is why
-# `datasets/label-agreement.json` records stated reasons and corrections, and
-# `datasets/frictionless-rejections.json` known refusals, that close or adjudicate a
-# difference rather than edit it away: each entry pins the exact values it covers, so a stale
-# entry fails the check as surely as an unexplained difference does.
+#   `protocol-check` installs the pinned `arc` release (`ARC_VERSION`) and runs
+#   `arc protocol check` across `datasets/`, `examples/`, `analyses/`, the nested child
+#   Protocols (`datasets/hts/outline`, `datasets/naics/code_list`), `contracts/` and
+#   `contracts/repo/`. `Manifest::load` validates each manifest's schema, operator pins,
+#   and load-time one-writer-per-file rule (refusing any path declared by two steps unless
+#   each sits in a distinct `only_if:` block), while per-root floors ensure an emptied
+#   subtree never passes silently.
 #
-# The shipped `examples/` keep their descriptors, which no publish and no lake check reads, so
-# `committed-descriptors` holds each to the contracts' licence rule. It also holds every
-# Protocol's copy of the lake's descriptors, a test fixture, to being the same bundle.
+#   `protocol-readme` runs `arc protocol readme` across every `datasets/*/`, `analyses/*/`
+#   and documented `examples/*/` README.md, regenerating each step block from the parsed
+#   `arcform.yaml` (including SHA-256 fingerprints of any `command:` step) and comparing
+#   byte for byte.
 #
-# `protocol-readme-self-test` and `protocol-readme` read `arcform.yaml` as YAML and hold
-# each README's step list to its manifest. The manifest is PARSED, never grepped:
-# `grep -c 'command:' datasets/edgar_gleif/arcform.yaml` is not 0, with no `command:` step.
+#   `repo-checks` runs `contracts/repo/` through `arc test` (proving every rule can fail
+#   against deliberate `break:` mutations) and `arc run --force` against the repository
+#   checkout. It enforces `datasets/registry.json` self-consistency (structure, addresses,
+#   namespaces, reserved names, aliases, lifecycle dates and notice/snapshot windows,
+#   public-repo hygiene), Protocol `name:` and `dependents` agreement, declared `x-joins`
+#   links and column names against both tables' overrides, the shared licence contract on
+#   every committed `examples/*/datapackage.json`, and SHA-256 equality across every
+#   Protocol's `testdata/lake_descriptors.json` copy.
 #
-# `arc-manifest-load-self-test` and `arc-manifest-load` ask `arc` itself.
-# `scripts/arc_manifest_load` links `arc`'s spec loader, `arc::spec::Manifest::load`, at
-# `ARC_REV` below, hands it every `arcform.yaml` under `datasets/`, `examples/` and
-# `analyses/`, and fails on a refusal with the loader's own message, unedited. The walk prints how many
-# manifests it loaded and refuses fewer than four under `datasets/`, eleven under
-# `examples/`, one under `analyses/` or sixteen in all, because a walk over an emptied subtree otherwise reads
-# like full coverage.
+#   `protocol-tests` runs each Protocol's own checks, and the shared contracts, on fixtures
+#   that each break one rule, so a check that runs elsewhere is known to be able to fail.
+#   It holds each Protocol to running from its own folder, as a copy published on its own
+#   does: it runs `arc test` in a scratch tree holding only that folder, `contracts/`, the
+#   four policy files under `datasets/` (`registry.json`, `label-agreement.json`,
+#   `licence-notices.json`, `frictionless-rejections.json`), and any Protocol folder named
+#   in `shares` for `run_protocol@1` callers (`datasets/naics/code_list` and
+#   `datasets/hts/outline`).
 #
-# WHAT `arc-manifest-load` DOES NOT COVER. `Manifest::load` judges one document in
-# isolation. A `depends_on:` naming a step that does not exist loads, and `arc` runs it,
-# resolving the name as an external file source. A `sql:` step's model is never opened,
-# so a missing or broken one passes. The self-test pins both as accepted, so the day the
-# loader refuses either, a test reddens and this paragraph is due for an edit. Running
-# the pipeline is `protocol-tests`' job, on fixtures, for the Protocols with a tests.yaml.
-#
-# `protocol-tests` also holds each Protocol to running from its own folder, as a copy
-# published on its own does. It runs `arc test` in a scratch tree holding only that
-# folder and Meridian's policy inputs at their repository paths: `contracts/` and the
-# four policy files under `datasets/` (`registry.json`, `label-agreement.json`,
-# `licence-notices.json`, `frictionless-rejections.json`). A step that reads any other
-# file outside its folder fails there. Three Protocols run another Protocol as a step
-# (`run_protocol@1`) to share a model with its owner: the NAICS index and concordance
-# run `datasets/naics/code_list`, and Schedule B runs `datasets/hts/outline`. The
-# matrix's `shares` names each Protocol folder a step runs, which is copied in beside
-# the Protocol whole. A step reading a file from a sibling's folder still fails.
-#
-# `uv-script-digests` holds every `uv@1` step's pinned `sha256` to the bytes of the script
-# it runs. `arc` refuses such a step when the two disagree, and `protocol-tests` runs one
-# only where a Protocol's tests.yaml does not fixture it out, so without this an edit to
-# the script (a docstring is enough) in any other Protocol or example passes every job and
-# fails only at the next rebuild. It reads each manifest under `datasets/`, `examples/`
-# and `analyses/` as YAML, needs no `arc`, and its test asserts it checked at least one `uv@` step.
-#
-# `lambda-syntax` refuses any shipped `.sql` under `datasets/`, `contracts/`,
-# `examples/` or `analyses/` that sets, resets or pragmas DuckDB's `lambda_syntax`. For a Protocol in
-# its matrix, `protocol-tests` already refuses a bare single-arrow lambda, since its
-# DuckDB will not bind one, but `SET lambda_syntax='ENABLE_SINGLE_ARROW'` turns the
-# arrow back on and passes; a model restoring both would break only at the engine bump
-# that drops the setting. The matrix holds every Protocol under `datasets/`; those under
-# `examples/` are never run, so this check is the only lambda guard they have, and it does
-# not see a bare arrow. Comments, strings and `build/` folders are skipped, and a root holding
-# no SQL is refused.
+#   Remaining Python jobs cover post-publish tooling and guards without an `arc` command
+#   yet: `reference-index-self-test` covers the compact reference-dataset discovery index
+#   builder, its catalogue reader, SigV4 uploader and publish wrapper; `edge-check-self-test`
+#   covers the post-publish edge handover check; `uv-script-digests` holds every `uv@1`
+#   step's pinned `sha256` to its script's bytes; and `lambda-syntax` refuses any shipped
+#   `.sql` under `datasets/`, `contracts/`, `examples/` or `analyses/` that sets, resets or
+#   pragmas DuckDB's `lambda_syntax`.
 name: descriptors
 
 on:
@@ -105,55 +81,166 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The DuckDB the Python jobs below install to run their own checks.
+  # The DuckDB and Python versions the remaining Python jobs below install.
   DUCKDB_VERSION: "2.0.1"
   PYTHON_VERSION: "3.12"
-  # `arcform.yaml` is read as YAML by scripts/check_protocol_readme.py. Pinned for the
-  # same reason every other version on this page is: a resolver picking the version of
-  # the day makes what ran a property of the day rather than of this file.
   PYYAML_VERSION: "6.0.3"
-  # The `arc` revision `arc-manifest-load` links, by git rev because `arc` has no
-  # release channel. brightfield loads these same manifests through its own `arc`, and
-  # two pins that drift can give two answers to whether a manifest is valid; this one is
-  # ahead of brightfield's because every Protocol here sets `ducklake_write@1`'s
-  # `on_descriptor_change`, and reads the lake with `lake_descriptor@1` and stamps with
-  # `parquet_export@1`'s `descriptor`, which older revisions refuse. It is also the `arc` that
-  # `protocol-tests` and lake.yml build, and a publisher's `arc` must be this revision or later. scripts/arc_manifest_load/Cargo.toml carries the rev once and says how to
-  # move all four literals together; `arc-manifest-load` refuses a Cargo.lock whose
-  # arcform sources are not all at this rev, and `--locked` refuses a Cargo.toml the lock
-  # does not match.
-  ARC_REV: "adc2e77fad5c9e19237ade07d3ceebc954f5dd5e"
-  # The toolchain and the DuckDB C library arcform's own CI builds `arc` with at
-  # `ARC_REV`, and they move with it. The loader calls no DuckDB function; it links the
-  # library because `arc` does. This is a separate literal from `DUCKDB_VERSION`, which
-  # is the Python reader's pin; the two are kept equal while both sit on one 2.0.x release,
-  # and `ARC_LIBDUCKDB_VERSION` below is the one the protocol-tests job builds `arc` against.
-  ARC_RUST_TOOLCHAIN: "1.94"
-  # What `protocol-tests` runs a Protocol's tests.yaml with, beside `arc` at ARC_REV: the
-  # finetype release whose binary and DuckDB extension the describe and validate steps
-  # load (0.6.69, the first build with the `finetype_` function names that arc at ARC_REV
-  # calls; most published descriptors record 0.6.67 or 0.6.68), the `uv` that runs
-  # `frictionless_validate@1` and `dlt@1` / `splink@1` operators, and DuckDB's command
-  # line, which `arc test` runs a break's SQL on.
+  # The tagged `arc` release every job on this page and `lake.yml` installs from GitHub
+  # Releases (with SHA-256 verification). The release binary bundles DuckDB statically, so
+  # no Rust toolchain or system libduckdb is needed. Bump `ARC_VERSION` in `lake.yml`
+  # together with this line.
+  ARC_VERSION: "0.4.0"
+  # DuckDB's command line, which `arc test` runs `break:` SQL on and `arc` uses for SQL steps.
+  DUCKDB_CLI_VERSION: "v2.0.1"
+  # The finetype release whose binary and DuckDB extension `protocol-tests` loads (0.6.69,
+  # the first build with the `finetype_` function names that arc 0.4.0 calls), and `uv`
+  # for `frictionless_validate@1` and `dlt@1` / `splink@1` operators.
   FINETYPE_VERSION: "0.6.69"
   UV_VERSION: "0.13.8"
-  ARC_LIBDUCKDB_VERSION: "v2.0.1"
 
 jobs:
-  committed-descriptors:
-    name: the examples state their licences, and the lake fixtures agree
+  protocol-check:
+    name: every manifest loads through arc and declares each written file once
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: install arc
+        run: |
+          set -euo pipefail
+          base="https://github.com/meridian-online/arcform/releases/download/v${ARC_VERSION}"
+          name="arc-v${ARC_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$HOME/arc"
+          cd "$HOME/arc"
+          curl -fsSL -o "$name" "$base/$name"
+          curl -fsSL -o "$name.sha256" "$base/$name.sha256"
+          echo "$(awk '{print $1}' "$name.sha256")  $name" | sha256sum -c -
+          tar -xzf "$name"
+          echo "$HOME/arc" >> "$GITHUB_PATH"
+      - name: every manifest through arc protocol check
+        shell: bash
+        run: |
+          set +e
+          arc --version
+          arc protocol check \
+            --floor datasets=26 \
+            --floor examples=11 \
+            --floor analyses=1 \
+            datasets/hts/outline \
+            datasets/naics/code_list \
+            contracts \
+            contracts/repo > protocol-check.log 2>&1
+          status=$?
+          set -e
+          cat protocol-check.log
+          {
+            echo "### Every manifest through \`arc protocol check\` (v${ARC_VERSION})"
+            echo
+            echo '```'
+            cat protocol-check.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+  protocol-readme:
+    name: every README's step list is its manifest's
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install arc
+        run: |
+          set -euo pipefail
+          base="https://github.com/meridian-online/arcform/releases/download/v${ARC_VERSION}"
+          name="arc-v${ARC_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$HOME/arc"
+          cd "$HOME/arc"
+          curl -fsSL -o "$name" "$base/$name"
+          curl -fsSL -o "$name.sha256" "$base/$name.sha256"
+          echo "$(awk '{print $1}' "$name.sha256")  $name" | sha256sum -c -
+          tar -xzf "$name"
+          echo "$HOME/arc" >> "$GITHUB_PATH"
+      - name: every datasets/*/, analyses/*/ and documented examples/*/ README.md against its manifest
+        shell: bash
+        run: |
+          set +e
+          arc --version
+          example_readmes=(examples/*/README.md)
+          arc protocol readme --min 30 datasets analyses "${example_readmes[@]%/README.md}" > protocol-readme.log 2>&1
+          status=$?
+          set -e
+          cat protocol-readme.log
+          {
+            echo "### README step list vs manifest (\`arc protocol readme\`, v${ARC_VERSION})"
+            echo
+            echo '```'
+            cat protocol-readme.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+  repo-checks:
+    name: registry, joins, example licences and lake fixtures pass SQL checks under arc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install arc and the DuckDB command line
+        run: |
+          set -euo pipefail
+          base="https://github.com/meridian-online/arcform/releases/download/v${ARC_VERSION}"
+          name="arc-v${ARC_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$HOME/arc" "$HOME/duckdb-cli"
+          cd "$HOME/arc"
+          curl -fsSL -o "$name" "$base/$name"
+          curl -fsSL -o "$name.sha256" "$base/$name.sha256"
+          echo "$(awk '{print $1}' "$name.sha256")  $name" | sha256sum -c -
+          tar -xzf "$name"
+          curl -fsSL -o "$RUNNER_TEMP/duckdb-cli.tar.gz" \
+            "https://github.com/duckdb/duckdb/releases/download/${DUCKDB_CLI_VERSION}/duckdb-cli-linux-amd64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/duckdb-cli.tar.gz" -C "$HOME/duckdb-cli"
+          echo "$HOME/arc" >> "$GITHUB_PATH"
+          echo "$HOME/duckdb-cli" >> "$GITHUB_PATH"
+      - name: every repo check can fail on a deliberate break (arc test)
+        working-directory: contracts/repo
+        shell: bash
+        run: |
+          set +e
+          arc --version
+          duckdb --version
+          arc test --junit "$RUNNER_TEMP/repo-checks-junit.xml" > "$RUNNER_TEMP/repo-checks-test.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/repo-checks-test.log"
+          {
+            echo "### \`arc test\` in contracts/repo (v${ARC_VERSION})"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/repo-checks-test.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: every repo check passes on the repository checkout (arc run)
+        working-directory: contracts/repo
+        shell: bash
+        run: |
+          set +e
+          arc run --force > "$RUNNER_TEMP/repo-checks-run.log" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/repo-checks-run.log"
+          {
+            echo "### \`arc run --force\` in contracts/repo (v${ARC_VERSION})"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/repo-checks-run.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: upload the JUnit file
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install duckdb
-        run: python -m pip install --disable-pip-version-check "duckdb==${DUCKDB_VERSION}"
-      - name: every shipped example's descriptor, and examples that each break the licence rule
-        run: python scripts/test_example_licences.py
-      - name: every Protocol's copy of the lake's descriptors is the same bundle
-        run: python scripts/test_lake_fixtures.py
+          name: arc-test-repo-checks
+          path: ${{ runner.temp }}/repo-checks-junit.xml
+          if-no-files-found: ignore
 
   reference-index-self-test:
     name: the compact reference-index builder, uploader and publish wrapper work offline
@@ -183,19 +270,6 @@ jobs:
       - name: a local edge and origin, exit status and message
         run: python scripts/test_check_edge.py
 
-  one-writer-per-file:
-    name: a restructured Protocol declares each file it writes once
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install pyyaml
-        run: python -m pip install --disable-pip-version-check "pyyaml==${PYYAML_VERSION}"
-      - name: the manifests, and a scratch one that shares a path
-        run: python scripts/test_manifest_one_writer.py
-
   uv-script-digests:
     name: every uv@1 step's pinned digest is its script's
     runs-on: ubuntu-latest
@@ -222,159 +296,8 @@ jobs:
       - name: every shipped SQL file
         run: python scripts/check_lambda_syntax.py
 
-  registry-agrees-with-itself:
-    name: the registry's addresses, namespaces and reserved names agree
-    # `datasets/registry.json` states its address rules in prose and carries the same rules
-    # as data. Nothing else on this page reads it, so an address (an entry's `moves_to`, or its
-    # `schema` and `name`) in a namespace the registry does not list, or a
-    # namespace that is not reserved, would pass every job here.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: the shipped registry, and scratch ones that each break a rule
-        run: python scripts/test_registry.py
-
-  protocol-readme-self-test:
-    name: the step-list check can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install pyyaml
-        run: python -m pip install --disable-pip-version-check "pyyaml==${PYYAML_VERSION}"
-      - name: scratch manifests, exit status and message
-        run: python scripts/test_check_protocol_readme.py
-
-  protocol-readme:
-    name: every README's step list is its manifest's
-    needs: protocol-readme-self-test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - name: install pyyaml
-        run: python -m pip install --disable-pip-version-check "pyyaml==${PYYAML_VERSION}"
-      - name: every datasets/*/, examples/*/ and analyses/*/ README.md against the manifest beside it
-        shell: bash
-        run: |
-          set +e
-          python scripts/check_protocol_readme.py > protocol-readme.log 2>&1
-          status=$?
-          set -e
-          cat protocol-readme.log
-          {
-            echo '### README step list vs manifest'
-            echo
-            echo '```'
-            cat protocol-readme.log
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit $status
-
-  arc-manifest-load-self-test:
-    name: the manifest-load check can fail
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.ARC_RUST_TOOLCHAIN }}
-      # One cache for both jobs: the self-test's `cargo test` builds the gate binary in
-      # the same profile the gate job runs it from.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: scripts/arc_manifest_load
-          shared-key: arc-manifest-load
-      # `arc` links a system DuckDB, so the C library is fetched as arcform's own CI
-      # fetches it and the linker, the bindings build script and the runtime are pointed
-      # at it.
-      - name: install libduckdb
-        run: |
-          set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/libduckdb.tar.gz" \
-            "https://github.com/duckdb/duckdb/releases/download/${ARC_LIBDUCKDB_VERSION}/duckdb-shared-libs-linux-amd64.tar.gz"
-          mkdir -p "$HOME/libduckdb"
-          tar -xzf "$RUNNER_TEMP/libduckdb.tar.gz" -C "$HOME/libduckdb"
-          {
-            echo "DUCKDB_LIB_DIR=$HOME/libduckdb"
-            echo "DUCKDB_INCLUDE_DIR=$HOME/libduckdb"
-            echo "LD_LIBRARY_PATH=$HOME/libduckdb${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          } >> "$GITHUB_ENV"
-      - name: scratch trees, exit status and message
-        working-directory: scripts/arc_manifest_load
-        run: cargo test --locked
-
-  arc-manifest-load:
-    name: every manifest loads through arc's own loader
-    needs: arc-manifest-load-self-test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Cargo.lock links arcform at ARC_REV and nowhere else
-        shell: bash
-        run: |
-          set -euo pipefail
-          lock=scripts/arc_manifest_load/Cargo.lock
-          sources=$(grep -E '^source = "git\+https://github\.com/meridian-online/arcform' "$lock" || true)
-          if [ -z "$sources" ]; then
-            echo "::error::$lock names no arcform source, so no arc revision is linked"
-            exit 1
-          fi
-          stray=$(grep -vF "?rev=${ARC_REV}#${ARC_REV}\"" <<<"$sources" || true)
-          if [ -n "$stray" ]; then
-            echo "::error::$lock links arcform at a revision other than ARC_REV=${ARC_REV}"
-            echo "$stray"
-            exit 1
-          fi
-          echo "every arcform source in $lock is at ${ARC_REV}"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.ARC_RUST_TOOLCHAIN }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: scripts/arc_manifest_load
-          shared-key: arc-manifest-load
-      - name: install libduckdb
-        run: |
-          set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/libduckdb.tar.gz" \
-            "https://github.com/duckdb/duckdb/releases/download/${ARC_LIBDUCKDB_VERSION}/duckdb-shared-libs-linux-amd64.tar.gz"
-          mkdir -p "$HOME/libduckdb"
-          tar -xzf "$RUNNER_TEMP/libduckdb.tar.gz" -C "$HOME/libduckdb"
-          {
-            echo "DUCKDB_LIB_DIR=$HOME/libduckdb"
-            echo "DUCKDB_INCLUDE_DIR=$HOME/libduckdb"
-            echo "LD_LIBRARY_PATH=$HOME/libduckdb${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          } >> "$GITHUB_ENV"
-      - name: build the loader
-        working-directory: scripts/arc_manifest_load
-        run: cargo build --locked
-      - name: every datasets/, examples/ and analyses/ manifest through Manifest::load
-        shell: bash
-        run: |
-          set +e
-          scripts/arc_manifest_load/target/debug/arc-manifest-load "$GITHUB_WORKSPACE" > arc-manifest-load.log 2>&1
-          status=$?
-          set -e
-          cat arc-manifest-load.log
-          {
-            echo "### Every manifest through arc's loader at \`${ARC_REV}\`"
-            echo
-            echo '```'
-            cat arc-manifest-load.log
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit $status
-
   # Each Protocol with a tests.yaml (and the shared contracts harness), run by `arc test`
-  # at ARC_REV: its real steps against the fixture files committed beside it, with no
+  # at ARC_VERSION: its real steps against the fixture files committed beside it, with no
   # network for data and no publish. A test asserts the run succeeds with its inline checks
   # returning no rows, or fails with the loader's or check's own message, and arc reruns
   # every break without its change to show the failure comes from it. The JUnit file is
@@ -417,31 +340,21 @@ jobs:
           - { name: zcta_2020_outlines, dir: datasets/zcta_2020_outlines }
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.ARC_RUST_TOOLCHAIN }}
-      # The built arc, by revision and toolchain, so a run at the same ARC_REV skips the
-      # compile. libduckdb is installed on every run, since arc links it at run time.
-      - id: arc-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/arc
-          key: arc-${{ env.ARC_REV }}-rust-${{ env.ARC_RUST_TOOLCHAIN }}-libduckdb-${{ env.ARC_LIBDUCKDB_VERSION }}
-      - name: install libduckdb and the DuckDB command line
+      - name: install arc and the DuckDB command line
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/libduckdb.tar.gz" \
-            "https://github.com/duckdb/duckdb/releases/download/${ARC_LIBDUCKDB_VERSION}/duckdb-shared-libs-linux-amd64.tar.gz"
+          base="https://github.com/meridian-online/arcform/releases/download/v${ARC_VERSION}"
+          name="arc-v${ARC_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$HOME/arc" "$HOME/duckdb-cli"
+          cd "$HOME/arc"
+          curl -fsSL -o "$name" "$base/$name"
+          curl -fsSL -o "$name.sha256" "$base/$name.sha256"
+          echo "$(awk '{print $1}' "$name.sha256")  $name" | sha256sum -c -
+          tar -xzf "$name"
           curl -fsSL -o "$RUNNER_TEMP/duckdb-cli.tar.gz" \
-            "https://github.com/duckdb/duckdb/releases/download/${ARC_LIBDUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
-          mkdir -p "$HOME/libduckdb" "$HOME/duckdb-cli"
-          tar -xzf "$RUNNER_TEMP/libduckdb.tar.gz" -C "$HOME/libduckdb"
+            "https://github.com/duckdb/duckdb/releases/download/${DUCKDB_CLI_VERSION}/duckdb-cli-linux-amd64.tar.gz"
           tar -xzf "$RUNNER_TEMP/duckdb-cli.tar.gz" -C "$HOME/duckdb-cli"
-          {
-            echo "DUCKDB_LIB_DIR=$HOME/libduckdb"
-            echo "DUCKDB_INCLUDE_DIR=$HOME/libduckdb"
-            echo "LD_LIBRARY_PATH=$HOME/libduckdb${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          } >> "$GITHUB_ENV"
+          echo "$HOME/arc" >> "$GITHUB_PATH"
           echo "$HOME/duckdb-cli" >> "$GITHUB_PATH"
       - name: install finetype, its DuckDB extension and uv
         run: |
@@ -463,13 +376,6 @@ jobs:
           echo "FINETYPE_DUCKDB_EXT=$HOME/finetype/finetype.duckdb_extension" >> "$GITHUB_ENV"
           curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | env UV_INSTALL_DIR="$HOME/uv" sh
           echo "$HOME/uv" >> "$GITHUB_PATH"
-      - name: build arc at ARC_REV
-        if: steps.arc-cache.outputs.cache-hit != 'true'
-        run: |
-          cargo install --locked --git https://github.com/meridian-online/arcform \
-            --rev "${ARC_REV}" --bin arc --root "$HOME/arc"
-      - name: put arc on PATH
-        run: echo "$HOME/arc/bin" >> "$GITHUB_PATH"
       # The Protocol alone, beside Meridian's policy inputs and any Protocol folder the
       # matrix names in `shares` (one its steps run), so a step reading anything else
       # outside its folder fails.
@@ -511,7 +417,7 @@ jobs:
           set -e
           cat "$RUNNER_TEMP/arc-test.log"
           {
-            echo "### \`arc test\` in ${{ matrix.dir }} at \`${ARC_REV}\`"
+            echo "### \`arc test\` in ${{ matrix.dir }} (v${ARC_VERSION})"
             echo
             echo '```'
             cat "$RUNNER_TEMP/arc-test.log"

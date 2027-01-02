@@ -1,0 +1,23 @@
+rel_path,content
+analyses/study/arcform.yaml,"name: study
+engine: duckdb
+"
+datasets/gadgets/arcform.yaml,"name: acme
+engine: duckdb
+steps:
+  - name: publish
+    op: ducklake_write@1
+    with:
+      tables:
+        - table: acme.gadgets
+        - table: acme.gadgets_titles
+"
+datasets/widgets/arcform.yaml,"name: widgets
+engine: duckdb
+steps:
+  - name: publish
+    op: ducklake_write@1
+    with:
+      tables:
+        - table: library.widgets
+"

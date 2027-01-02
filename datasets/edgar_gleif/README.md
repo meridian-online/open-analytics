@@ -17,13 +17,13 @@ orthogonal facets:
 freshness lever.
 
 The step list below is **generated from `arcform.yaml`** by
-`scripts/check_protocol_readme.py`, and the job `protocol-readme` in
+`arc protocol readme`, and the job `protocol-readme` in
 `.github/workflows/descriptors.yml` reddens when this copy is not the manifest's. That
 includes the sentence about shell steps: it is derived from the parsed step list rather
 than written, so it cannot be true when typed and false a commit later — which is what
 happened to the sentence it replaces, and for months.
 
-<!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
+<!-- protocol-steps: generated from arcform.yaml by arc protocol readme - do not edit this block by hand -->
 
 All 44 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 

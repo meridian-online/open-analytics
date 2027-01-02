@@ -29,7 +29,7 @@ The U.S. Census Bureau's own concordance from the 2017 North American Industry C
 
 Produces `build/naics_2017_to_2022.parquet`.
 
-<!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
+<!-- protocol-steps: generated from arcform.yaml by arc protocol readme - do not edit this block by hand -->
 
 All 40 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
@@ -127,4 +127,4 @@ The last step publishes `census.naics_2017_to_2022` into the open lake (<https:/
 
 ## Run
 
-Needs `arc` built from arcform's `main` at the `ARC_REV` in `.github/workflows/descriptors.yml`, since the Protocol uses `run_protocol@1`, which arc 0.3.0 does not have; `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's two workbooks takes under a minute; the tests take under three minutes.
+Needs `arc` at `ARC_VERSION` in `.github/workflows/descriptors.yml` or later (the Protocol uses `run_protocol@1`, which arc 0.3.0 does not have), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run over Census's two workbooks takes under a minute; the tests take under three minutes.
