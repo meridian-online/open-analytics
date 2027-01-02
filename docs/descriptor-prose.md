@@ -1,31 +1,53 @@
 # The prose a descriptor carries
 
-A dataset's descriptor carries the words that describe the data, so anyone who asks the dataset what it is gets the same account meridian.online shows: someone reading the Parquet footer, an agent reading the lake's `meta.descriptors`, or a Protocol that joins it. Each Protocol's `descriptor.overrides.json` (or `<table>.overrides.json`) holds that prose, and the next publish carries it into the lake.
+Every published dataset carries its human-readable prose inside its Data Package descriptor so the Parquet footer, the open lake's `meta.descriptors` table, and [meridian.online/datasets](https://meridian.online/datasets) all give the same account. Each Protocol stores that prose in `descriptor.overrides.json` (or `<table>.overrides.json` in multi-table Protocols), and the next publish writes it into the lake.
 
-Text that sells a page stays with the website: gallery taglines, page titles cut to fit a results list, the pitch for a maintained feed, starter queries, and each page's researched background entry.
+Website-only copy stays in the website repository: gallery taglines, shortened titles for result lists, hosted-feed pitches, starter queries, and researched background entries.
+
+## Read descriptor prose in DuckDB
+
+Attach the open lake in DuckDB 2.0 or later to inspect any published table's title, keywords, and reading notes:
+
+```sql
+INSTALL ducklake;
+INSTALL httpfs;
+ATTACH 'ducklake:https://openlake.meridian.online/catalog/open.ducklake' AS meridian (READ_ONLY);
+
+SELECT
+  table_name,
+  json_extract_string(descriptor, '$.title') AS title,
+  json_extract(descriptor, '$.keywords') AS keywords,
+  json_array_length(json_extract(descriptor, '$."x-meridian-notes"')) AS note_count
+FROM meridian.meta.descriptors
+WHERE table_name = 'census.naics_2022';
+```
+
+See [`docs/publishing.md`](publishing.md#where-a-descriptor-lives) for the other ways to read a descriptor (Parquet footer, `arc lake descriptor`, and `meridian.online`).
 
 ## Where each piece lives
 
-| What a reader sees | Descriptor key | Notes |
+| What a reader sees | Descriptor key | Rules and usage |
 |---|---|---|
-| The dataset's title | `title` | Standard Data Package property. |
-| The long description | `description` | Standard. Says what one row is, where the data comes from and how far it reaches. The licence is held in `licenses`. The description must repeat a licence's `x-attribution` notice verbatim ([`licence-notices.md`](licence-notices.md)) and a NonCommercial licence's commercial-use restriction ([`contracts/README.md`](../contracts/README.md#licence-descriptor-licence-and-notice-policy-rules-9-and-10)), and may say how the source releases the data, as the public-domain and CC0 datasets do, with any caveat such as non-endorsement or trademarks. |
-| Topic tags | `keywords` | Standard. A short list of lowercase topics, with a country code (`US`, `UK`) where the data covers one country. |
-| Notes under the page header | `x-meridian-notes` | A Meridian extension: a list of plain paragraphs, in reading order, on how to read the data and whom it credits. Each stands alone, names columns and other tables by their SQL names, and refers to no page element. |
-| How a join edge was established | `x-joins.joins[].evidence` | A sentence. Where the evidence is an object of match weights, as the EDGAR to GLEIF crosswalk's GLEIF edge is, its `summary` is that sentence. |
-| Whose files a curated dataset is kept from | `contributors` | The contributor with the `author` role. Meridian is the author only of what it built itself, the EDGAR to GLEIF crosswalk; for OurAirports, OurAirports is the author and Meridian the publisher and wrangler. |
+| Dataset title | `title` | Standard Data Package property. |
+| Long description | `description` | Standard. States what one row represents, where the data comes from, and its scope. Licence terms sit in `licenses`, but `description` must repeat any `x-attribution` line verbatim ([`licence-notices.md`](licence-notices.md)) and state the commercial-use restriction for any NonCommercial licence ([`contracts/README.md`](../contracts/README.md#licence-descriptor-licence-and-notice-policy-rules-9-and-10)). May note how public-domain or CC0 sources release the data, including non-endorsement or trademark caveats. |
+| Topic tags | `keywords` | Standard. Short list of lowercase topics, plus a country code (`US`, `UK`) when the dataset covers one country. |
+| Reading notes under the page header | `x-meridian-notes` | Meridian extension: an ordered list of standalone paragraphs covering how to read the data and whom it credits. Names columns and tables by their SQL identifiers and never refers to website UI elements. |
+| Join edge explanation | `x-joins[].evidence` | One sentence explaining how the join edge was established. When `evidence` is an object of match weights (as on `library/edgar_lei`'s GLEIF edge), its `summary` field holds that sentence. |
+| Source author | `contributors` | The contributor carrying the `author` role. Meridian is listed as `author` only for datasets it builds itself (`library/edgar_lei`); for curated third-party datasets such as `library/ourairports`, the upstream project is `author` and Meridian is `publisher` and `wrangler`. |
 
-## Why notes are an extension
+## Why reading notes use an extension
 
-The Data Package standard has no property for a list of reading notes. Folding them into `description` would make one long paragraph that a page cannot set out as separate statements, and a reader cannot tell the description from the advice. `x-meridian-notes` follows the package-level `x-meridian-code-list`, `x-meridian-title-index` and `x-meridian-crosswalk` the code-list Protocols already carry. `datapackage_describe@1` copies every package-level key of the overrides into the descriptor, and Frictionless accepts an `x-` property, so no check needs a change.
+The Data Package specification has no standard property for a list of reading notes. Folding them into `description` would produce one long paragraph that a web page cannot render as separate callouts and a reader cannot separate from the core summary.
 
-## How the wording was chosen
+`x-meridian-notes` follows the package-level `x-meridian-code-list`, `x-meridian-title-index`, and `x-meridian-crosswalk` extensions that code-list Protocols already carry. `datapackage_describe@1` copies package-level keys from the overrides file into the built descriptor, and Frictionless accepts `x-` extension properties without schema changes.
 
-In December 2026 each published dataset's title, description, notes and join evidence on meridian.online were compared with its overrides. Where the descriptor was already more exact, as most descriptions were, it was kept, and the site switches to reading it. Where the site said more, its wording moved here:
+## How the wording was aligned
 
-- **Notes.** Every dataset with notes on its page took them as `x-meridian-notes`. Two notes that pointed at the page were reworded: NAICS's note on the grid's search box now names `corpus`, and NDC's as-of note no longer points at the page's summary.
-- **Descriptions.** The HTS description took the site's roll-up sentence and names `release` as USITC's revision; the HCPCS description says `release` gives CMS's quarter and file date; the EDGAR to GLEIF crosswalk's description took the site's account of `key_type` and the four tiers, without the feed pitch.
-- **Titles.** FIPS and OurAirports took the site's titles, which name what the rows are. NAICS keeps "(2022)", which the site's title dropped.
-- **Join evidence.** The crosswalk's GLEIF edge took the site's sentence as `summary`. The other two edges kept the descriptor's sentences, which say more.
+In December 2026 we compared every published dataset's title, description, notes, and join evidence on meridian.online against its overrides file. Where the descriptor was already more exact, we kept it; where the website added useful detail, that wording moved into the overrides:
 
-The tables with no page of their own on meridian.online carry no `keywords` or notes yet, since the site had no wording for them to take: the SOC job titles and crosswalks, the Schedule B 2021 to 2022 obsolete-to-new table, and Natural Earth's tables.
+- **Notes:** datasets with notes on their website pages adopted them under `x-meridian-notes`. Two notes that referred to page controls were reworded: NAICS now names the `corpus` column rather than the search box, and NDC's freshness note no longer refers to the page summary.
+- **Descriptions:** HTS added the roll-up sentence and named `release` as USITC's revision; HCPCS noted that `release` holds CMS's quarter and file date; `library/edgar_lei` added the account of `key_type` and its four tiers without the hosted-feed pitch.
+- **Titles:** `census/fips` and `library/ourairports` adopted the website titles that state what their rows represent. `census/naics_2022` kept `(2022)`.
+- **Join evidence:** `library/edgar_lei`'s GLEIF edge adopted the website sentence as `evidence.summary`; its other edges kept the descriptor's fuller sentences.
+
+Tables without dedicated website pages currently carry neither `keywords` nor `x-meridian-notes`: the SOC job-title indexes and edition crosswalks (`bls/soc_2018_titles`, `bls/soc_2010_to_2018`, `ons/soc_2020_titles`, `ons/soc_2010_to_2020`), `census/schedule_b_2021_to_2022`, the six Natural Earth tables, and the two geoBoundaries tables. Three tables (`sec/company_tickers_exchange`, `gleif/lei`, and `library/edgar_lei`) carry `keywords` and no `x-meridian-notes`.
