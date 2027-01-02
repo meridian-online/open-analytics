@@ -230,7 +230,7 @@ Structured cross-package relationships take three forms:
 
 ### The address a join links to
 
-Crosswalk `x-joins[].package` links point to `https://meridian.online/datasets/<namespace>/<name>/datapackage.json` rather than git paths, because descriptors are no longer committed. Every live descriptor uses the website address; older test fixtures in `testdata/` retain the URLs captured when those fixtures were cut.
+Crosswalk `x-joins.joins[].package` links point to `https://meridian.online/datasets/<namespace>/<name>/datapackage.json` rather than git paths, because descriptors are no longer committed. Every live descriptor uses the website address; older test fixtures in `testdata/` retain the URLs captured when those fixtures were cut.
 
 ## Publishing decisions
 
