@@ -1,0 +1,23 @@
+rel_path,content
+analyses/study/models/read.sql,"-- this model once ran SET lambda_syntax='ENABLE_SINGLE_ARROW';
+/* SET lambda_syntax = 'ENABLE_SINGLE_ARROW'; */
+SELECT 'SET lambda_syntax=''x''' AS note, ""a"" FROM t;
+SELECT list_transform([1, 2], lambda x: x + 1);
+"
+contracts/sample/check.sql,"SELECT $$SET lambda_syntax='x'$$;
+/* outer /* inner */ SET lambda_syntax='x'; */
+SELECT 1;
+"
+datasets/widgets/build/models/load.sql,"SET lambda_syntax='ENABLE_SINGLE_ARROW';
+SELECT 1;
+"
+datasets/widgets/models/load.sql,"SET threads = 4;
+SET lambda_syntax_note = 1;
+SELECT ""lambda_syntax"" FROM t;
+"
+datasets/widgets/outline/models/outline.sql,"SELECT 1;
+"
+examples/movies/models/load.sql,"SELECT $q$SET lambda_syntax='x'$q$;
+SELECT E'don\'t SET lambda_syntax=\'x\'';
+SELECT list_transform([1, 2], lambda x: x + 1);
+"

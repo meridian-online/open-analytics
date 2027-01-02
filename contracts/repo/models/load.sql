@@ -28,3 +28,7 @@ FROM read_csv('build/example_descriptors.csv', header = true, all_varchar = true
 CREATE OR REPLACE VIEW repo_lake_fixtures AS
 SELECT rel_path::VARCHAR AS rel_path, digest::VARCHAR AS digest
 FROM read_csv('build/lake_fixtures.csv', header = true, all_varchar = true);
+
+CREATE OR REPLACE VIEW repo_sql_files AS
+SELECT rel_path::VARCHAR AS rel_path, content::VARCHAR AS content
+FROM read_csv('build/sql_files.csv', header = true, all_varchar = true, max_line_size = 10485760);
