@@ -1,6 +1,6 @@
 # Meridian open datasets
 
-Open reference datasets, code lists, geographic tables and entity crosswalks served as immutable Parquet files on a public, zero-egress endpoint, with no account or API key required. Browse the catalogue at [meridian.online/datasets](https://meridian.online/datasets) and read usage guides in the [dataset documentation](https://meridian.online/docs/datasets). This repository holds the [arcform](https://github.com/meridian-online/arcform) Protocols that build each dataset, the schema contracts that check them, and the dataset request queue. Code and descriptors are [MIT-licensed](LICENSE); each dataset carries its own open licence.
+Open reference datasets, code lists, geographic tables and entity crosswalks served as Parquet files at stable URLs on a public, zero-egress endpoint, with no account or API key required (refreshed in place at `<namespace>/<name>.parquet`, with versioned snapshots in the DuckLake catalogue). Browse the catalogue at [meridian.online/datasets](https://meridian.online/datasets) and read usage guides in the [dataset documentation](https://meridian.online/docs/datasets). This repository holds the [arcform](https://github.com/meridian-online/arcform) Protocols that build each dataset, the schema contracts that check them, and the dataset request queue. Code and descriptors are [MIT-licensed](LICENSE); each dataset carries its own open licence.
 
 ## Quick start
 
@@ -69,7 +69,7 @@ All 39 published datasets are listed below. Row counts are checked against the s
 | ICD-10-CM: U.S. Diagnosis Codes | `cdc/icd_10_cm` | 98,403 | Public domain ("Source: CDC, National Center for Health Statistics") | [CDC, National Center for Health Statistics](https://www.cdc.gov/nchs/icd/icd-10-cm/files.html) | [icd_10_cm.parquet](https://openlake.meridian.online/cdc/icd_10_cm.parquet) |
 | Welsh Index of Multiple Deprivation 2025, by LSOA | `welsh_government/wimd` | 1,917 | OGL v3.0 ("Source: Welsh Government, Welsh Index of Multiple Deprivation 2025. Contains public sector information licensed under the Open Government Licence v3.0.") | [Welsh Government](https://www.gov.wales/welsh-index-multiple-deprivation-2025) | [wimd.parquet](https://openlake.meridian.online/welsh_government/wimd.parquet) |
 
-Column semantic types come from [FineType](https://github.com/meridian-online/finetype) (or explicit declarations in `nominations.finetype.json`). Cross-package joins are declared at the package root under `x-joins` with `fields`, `reference`, `package`, `cardinality` and `evidence`; the one exception is `census/acs_zcta.zcta` to `census/zcta_2020.zcta`, which is declared under `schema.foreignKeys` with `x-package`.
+Column semantic types come from [FineType](https://github.com/meridian-online/finetype) (or explicit declarations in `nominations.finetype.json`). Cross-package joins are declared in three forms: general table joins live at the package root under `x-joins` (`fields`, `reference`, `package`, `cardinality` and `evidence`), title indexes and edition crosswalks name their target code list under `x-meridian-title-index.codeList` or `x-meridian-crosswalk.toCodeList` (see [`docs/code-lists.md`](docs/code-lists.md)), and `census/acs_zcta.zcta` to `census/zcta_2020.zcta` is the sole join declared under `schema.foreignKeys` with `x-package`.
 
 Further guides in this repository:
 
