@@ -50,7 +50,7 @@ The final step in every publishing Protocol is `publish` (`op: ducklake_write@1`
 
 ### The local fallback
 
-When any of the three R2 environment variables is unset, `arc run` still succeeds: `publish` reports the missing variables and writes to `build/lake/open.ducklake` instead, allowing full offline verification during development and review.
+When any of the three R2 environment variables is unset, `arc run` still succeeds: `publish` reports the missing variables and writes to `build/lake/open.ducklake` instead, which can be attached and queried offline. Unlike `arc test`, `arc run` still fetches upstream sources and live lake descriptors, so this fallback lets you run full builds during development and review without publishing credentials.
 
 ### Publishing live
 
