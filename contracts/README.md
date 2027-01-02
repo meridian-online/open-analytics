@@ -77,7 +77,7 @@ What the bound compares against, and when it has nothing to compare:
 
 ## `repo/`: repository-level policy checks
 
-`contracts/repo/` is a Protocol of its own that runs repository-wide SQL checks across `datasets/registry.json`, every shipped Protocol manifest and overrides file, every committed `examples/*/datapackage.json`, and every Protocol's `testdata/lake_descriptors.json`. Run `arc run --force` in `contracts/repo/` to check the real repository, and `arc test` to exercise every rule against small fixtures and one deliberate `break:` mutation per rule:
+`contracts/repo/` is a Protocol of its own that runs repository-wide SQL checks across `datasets/registry.json`, every shipped Protocol manifest and overrides file, every committed `examples/*/datapackage.json`, every Protocol's `testdata/lake_descriptors.json`, and every shipped `.sql` file under `datasets/`, `contracts/`, `examples/` and `analyses/`. Run `arc run --force` in `contracts/repo/` to check the real repository, and `arc test` to exercise every rule against small fixtures and one deliberate `break:` mutation per rule:
 
 - `checks/registry_structure.sql`: top-level `datasets/registry.json` structure, UID uniqueness, unique `reserved` list, every schema and namespace in `reserved`, namespace `kind` / `claimed` / `issuer` rules, and public-repository hygiene.
 - `checks/registry_addresses.sql`: `<namespace>/<name>` address format, namespace membership, address uniqueness, and `<schema>.<name>` alias schema and reservation rules.
@@ -87,3 +87,4 @@ What the bound compares against, and when it has nothing to compare:
 - `checks/join_links.sql`: every `x-joins` entry under `datasets/*/*overrides.json` points to a published table's `meridian.online` descriptor address, names the right `reference.resource`, and names columns present in both tables' overrides files.
 - `../licence/identifier.sql` and `../licence/noncommercial_restriction.sql`: reused directly over every committed `examples/*/datapackage.json`.
 - `checks/lake_fixtures_agree.sql`: every `datasets/*/testdata/lake_descriptors.json` copy hashes to the same SHA-256.
+- `checks/lambda_syntax.sql`: every root (`datasets`, `contracts`, `examples`, `analyses`) holds shipped `.sql` files and none sets, resets or pragmas DuckDB's deprecated `lambda_syntax` option (after blanking comments and string literals, and skipping `build/` directories).

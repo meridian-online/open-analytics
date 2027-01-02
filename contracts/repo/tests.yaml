@@ -11,6 +11,7 @@
     stage_overrides: testdata/overrides.csv
     stage_example_descriptors: testdata/example_descriptors.csv
     stage_lake_fixtures: testdata/lake_fixtures.csv
+    stage_sql_files: testdata/sql_files.csv
 
 # ── Registry structure, reserved names, namespaces and public hygiene ─────────────
 - name: repeated uid in registry is refused
@@ -403,3 +404,137 @@
     stage_lake_fixtures: DELETE FROM fixture WHERE rel_path = 'datasets/widgets/testdata/lake_descriptors.json'
   expect:
     fails_with: "check 'check_lake_fixtures_agree' failed"
+
+# ── Shipped SQL lambda_syntax guard ─────────────────────────────────────────────
+- name: planted SET lambda_syntax in dataset model is refused
+  risk: a shipped dataset model turns the deprecated single-arrow lambda back on
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SET lambda_syntax=''ENABLE_SINGLE_ARROW'';' || chr(10) || content WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: lowercase SET lambda_syntax is refused
+  risk: lowercase SET lambda_syntax slips past a case-sensitive check
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'set lambda_syntax = ''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SET GLOBAL lambda_syntax is refused
+  risk: a scoped SET GLOBAL lambda_syntax TO statement slips past the guard
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SET GLOBAL lambda_syntax TO ''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SET SESSION quoted lambda_syntax is refused
+  risk: double-quoting the lambda_syntax setting name slips past the guard
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SET SESSION "lambda_syntax" = ''DEFAULT'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SET LOCAL lambda_syntax is refused
+  risk: a scoped SET LOCAL lambda_syntax statement slips past the guard
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SET LOCAL lambda_syntax = ''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: RESET lambda_syntax is refused
+  risk: RESET lambda_syntax slips past the guard
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'RESET lambda_syntax;' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: PRAGMA lambda_syntax is refused
+  risk: PRAGMA lambda_syntax slips past the guard
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'PRAGMA lambda_syntax = ''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: multiline SET lambda_syntax is refused
+  risk: splitting SET and lambda_syntax across lines slips past the guard
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SELECT 1;' || chr(10) || '  SET' || chr(10) || '    lambda_syntax=''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SET lambda_syntax after escaped string is refused
+  risk: an E'...' string containing an escaped quote desynchronises string blanking
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SELECT E''don\''t'';' || chr(10) || 'SET lambda_syntax=''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SET lambda_syntax after dollar-quoted string is refused
+  risk: an apostrophe inside $$...$$ desynchronises string blanking
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SELECT $$don''t$$;' || chr(10) || 'SET lambda_syntax=''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SET lambda_syntax after tagged dollar-quoted string is refused
+  risk: an apostrophe inside $tag$...$tag$ desynchronises string blanking
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SELECT $q$it''s$q$;' || chr(10) || 'SET lambda_syntax=''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SET lambda_syntax in nested protocol SQL is refused
+  risk: a nested Protocol SQL file escapes the lambda_syntax guard
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SET lambda_syntax=''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'datasets/widgets/outline/models/outline.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SET lambda_syntax in example SQL is refused
+  risk: an example SQL file outside protocol-tests turns lambda_syntax back on
+  fixtures: *fixtures
+  break:
+    stage_sql_files: |
+      UPDATE fixture SET content = 'SET lambda_syntax=''ENABLE_SINGLE_ARROW'';' WHERE rel_path = 'examples/movies/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: empty SQL root is refused
+  risk: lambda_syntax check passes vacuously when a root holds no SQL files
+  fixtures: *fixtures
+  break:
+    stage_sql_files: DELETE FROM fixture WHERE starts_with(rel_path, 'examples/')
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"
+
+- name: SQL root with only build files is refused
+  risk: build/ SQL files satisfy the non-empty root check when shipped SQL is missing
+  fixtures: *fixtures
+  break:
+    stage_sql_files: UPDATE fixture SET rel_path = 'examples/movies/build/models/load.sql' WHERE rel_path = 'examples/movies/models/load.sql'
+  expect:
+    fails_with: "check 'check_lambda_syntax' failed"

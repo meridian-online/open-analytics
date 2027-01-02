@@ -1,7 +1,7 @@
 # Repository-level policy verification Protocol.
 # Runs every repository-wide SQL check over `datasets/registry.json`, every shipped
-# Protocol manifest and overrides file, every committed example descriptor, and every
-# Protocol's `testdata/lake_descriptors.json` copy.
+# Protocol manifest and overrides file, every committed example descriptor, every
+# Protocol's `testdata/lake_descriptors.json` copy, and every shipped `.sql` file.
 #
 #   arc run --force    checks the real repository tree
 #   arc test           runs every check against fixtures and one deliberate break per rule
@@ -35,6 +35,10 @@ steps:
     sql: models/stage_lake_fixtures.sql
     produces: [build/lake_fixtures.csv]
 
+  - name: stage_sql_files
+    sql: models/stage_sql_files.sql
+    produces: [build/sql_files.csv]
+
   - name: load
     sql: models/load.sql
     depends_on:
@@ -44,6 +48,7 @@ steps:
       - build/overrides.csv
       - build/example_descriptors.csv
       - build/lake_fixtures.csv
+      - build/sql_files.csv
     produces:
       - repo_registry
       - repo_protocol_manifests
@@ -51,6 +56,7 @@ steps:
       - repo_overrides
       - contract_licence_descriptors
       - repo_lake_fixtures
+      - repo_sql_files
 
   # ── Dataset registry self-consistency ───────────────────────────────────────────
   - name: check_registry_structure
@@ -101,3 +107,9 @@ steps:
     check: checks/lake_fixtures_agree.sql
     depends_on: [repo_lake_fixtures]
     risk: a Protocol's testdata/lake_descriptors.json copy drifted from the rest of the repository
+
+  # ── Shipped SQL lambda_syntax guard ─────────────────────────────────────────────
+  - name: check_lambda_syntax
+    check: checks/lambda_syntax.sql
+    depends_on: [repo_sql_files]
+    risk: a shipped SQL file sets, resets or pragmas DuckDB's deprecated lambda_syntax option, or a SQL root is empty
