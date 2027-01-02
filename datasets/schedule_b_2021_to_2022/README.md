@@ -29,7 +29,7 @@ The Protocol is built and checked on its branch with no credential, and is publi
 
 Produces `build/schedule_b_2021_to_2022.parquet`.
 
-<!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
+<!-- protocol-steps: generated from arcform.yaml by arc protocol readme - do not edit this block by hand -->
 
 All 38 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
@@ -153,4 +153,4 @@ The last step publishes `census.schedule_b_2021_to_2022` into the open lake (<ht
 
 ## Run
 
-Needs the `arc` binary at the `ARC_REV` in `.github/workflows/descriptors.yml`, `duckdb`, `uv` (for the extract step and `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run takes under a minute once uv has cached the script's requirements.
+Needs the `arc` binary at `ARC_VERSION` in `.github/workflows/descriptors.yml` or later, `duckdb`, `uv` (for the extract step and `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run takes under a minute once uv has cached the script's requirements.

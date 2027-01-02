@@ -17,13 +17,13 @@ orthogonal facets:
 freshness lever.
 
 The step list below is **generated from `arcform.yaml`** by
-`scripts/check_protocol_readme.py`, and the job `protocol-readme` in
+`arc protocol readme`, and the job `protocol-readme` in
 `.github/workflows/descriptors.yml` reddens when this copy is not the manifest's. That
 includes the sentence about shell steps: it is derived from the parsed step list rather
 than written, so it cannot be true when typed and false a commit later — which is what
 happened to the sentence it replaces, and for months.
 
-<!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
+<!-- protocol-steps: generated from arcform.yaml by arc protocol readme - do not edit this block by hand -->
 
 All 44 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
@@ -166,7 +166,7 @@ What those steps do, in phases:
     wall clock. The footer no longer carries `created`, and in `build/datapackage.json` it
     means *when the published file was created*: a stamp that writes the object the lake
     already serves keeps the lake's `created`, and one that rewrites the file, even for a
-    descriptor-only change, takes a new one. `scripts/test_manifest_one_writer.py` holds the manifest to one writer per file.
+    descriptor-only change, takes a new one. `arc protocol check` holds the manifest to one writer per file.
 9. **measure and check joins** — `measure_joins` (`measures/joins.sql`) records the row
    and matched counts for both declared `x-joins` (`edgar` CIKs and `gleif` LEIs) in the
    Run record alongside the input asset hashes, and `check_join_edgar` /
@@ -309,7 +309,7 @@ The last step publishes `library.edgar_lei` into the open lake (<https://openlak
   - The step **hard-fails** if a curated `primaryKey` / `foreignKey` names a column
     absent from the built Parquet — the descriptor-drift guard. Keep the sidecar in
     step with `models/package.sql`'s output columns.
-  - **That guard reads `primaryKey` and `foreignKeys`, and nothing else.** `x-joins` is a non-structural key, so the overlay copies it through unread: a column name that has gone stale there does not stop the describe step, and the join checks name their columns in SQL. Instead, `scripts/test_registry.py` holds each declared join's `fields`, `where.field` and `reference.fields` to the two tables' overrides `fields` on every pull request, while `datapackage_describe` refuses an overrides `fields` entry the built Parquet does not carry.
+  - **That guard reads `primaryKey` and `foreignKeys`, and nothing else.** `x-joins` is a non-structural key, so the overlay copies it through unread: a column name that has gone stale there does not stop the describe step, and the join checks name their columns in SQL. Instead, `contracts/repo/` holds each declared join's `fields`, `where.field` and `reference.fields` to the two tables' overrides `fields` on every pull request, while `datapackage_describe` refuses an overrides `fields` entry the built Parquet does not carry.
 
 ## The joins
 

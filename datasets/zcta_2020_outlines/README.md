@@ -21,7 +21,7 @@ The outline of each of the Census Bureau's 33,791 ZIP Code Tabulation Areas (ZCT
 
 Produces `build/zcta_2020_outlines.parquet`.
 
-<!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
+<!-- protocol-steps: generated from arcform.yaml by arc protocol readme - do not edit this block by hand -->
 
 All 23 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 

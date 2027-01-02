@@ -54,9 +54,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ARC_REV: "adc2e77fad5c9e19237ade07d3ceebc954f5dd5e"
-  ARC_RUST_TOOLCHAIN: "1.94"
-  ARC_LIBDUCKDB_VERSION: "v2.0.1"
+  ARC_VERSION: "0.4.0"
+  DUCKDB_CLI_VERSION: "v2.0.1"
   FINETYPE_VERSION: "0.6.69"
   UV_VERSION: "0.13.8"
 
@@ -70,31 +69,21 @@ jobs:
           # A finding is sorted by when the files it reads last changed in git, so the
           # checkout needs full history; `arc lake check` refuses a shallow one.
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.ARC_RUST_TOOLCHAIN }}
-      # The built arc, by revision and toolchain, so a run at the same ARC_REV skips the
-      # compile. libduckdb is installed on every run, since arc links it at run time.
-      - id: arc-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/arc
-          key: arc-${{ env.ARC_REV }}-rust-${{ env.ARC_RUST_TOOLCHAIN }}-libduckdb-${{ env.ARC_LIBDUCKDB_VERSION }}
-      - name: install libduckdb and the DuckDB command line
+      - name: install arc and the DuckDB command line
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/libduckdb.tar.gz" \
-            "https://github.com/duckdb/duckdb/releases/download/${ARC_LIBDUCKDB_VERSION}/duckdb-shared-libs-linux-amd64.tar.gz"
+          base="https://github.com/meridian-online/arcform/releases/download/v${ARC_VERSION}"
+          name="arc-v${ARC_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$HOME/arc" "$HOME/duckdb-cli"
+          cd "$HOME/arc"
+          curl -fsSL -o "$name" "$base/$name"
+          curl -fsSL -o "$name.sha256" "$base/$name.sha256"
+          echo "$(awk '{print $1}' "$name.sha256")  $name" | sha256sum -c -
+          tar -xzf "$name"
           curl -fsSL -o "$RUNNER_TEMP/duckdb-cli.tar.gz" \
-            "https://github.com/duckdb/duckdb/releases/download/${ARC_LIBDUCKDB_VERSION}/duckdb-cli-linux-amd64.tar.gz"
-          mkdir -p "$HOME/libduckdb" "$HOME/duckdb-cli"
-          tar -xzf "$RUNNER_TEMP/libduckdb.tar.gz" -C "$HOME/libduckdb"
+            "https://github.com/duckdb/duckdb/releases/download/${DUCKDB_CLI_VERSION}/duckdb-cli-linux-amd64.tar.gz"
           tar -xzf "$RUNNER_TEMP/duckdb-cli.tar.gz" -C "$HOME/duckdb-cli"
-          {
-            echo "DUCKDB_LIB_DIR=$HOME/libduckdb"
-            echo "DUCKDB_INCLUDE_DIR=$HOME/libduckdb"
-            echo "LD_LIBRARY_PATH=$HOME/libduckdb${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-          } >> "$GITHUB_ENV"
+          echo "$HOME/arc" >> "$GITHUB_PATH"
           echo "$HOME/duckdb-cli" >> "$GITHUB_PATH"
       - name: install finetype, its DuckDB extension and uv
         run: |
@@ -116,13 +105,6 @@ jobs:
           echo "FINETYPE_DUCKDB_EXT=$HOME/finetype/finetype.duckdb_extension" >> "$GITHUB_ENV"
           curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | env UV_INSTALL_DIR="$HOME/uv" sh
           echo "$HOME/uv" >> "$GITHUB_PATH"
-      - name: build arc at ARC_REV
-        if: steps.arc-cache.outputs.cache-hit != 'true'
-        run: |
-          cargo install --locked --git https://github.com/meridian-online/arcform \
-            --rev "${ARC_REV}" --bin arc --root "$HOME/arc"
-      - name: put arc on PATH
-        run: echo "$HOME/arc/bin" >> "$GITHUB_PATH"
       - name: the lake against itself and against main
         run: |
           arc lake check --catalog https://openlake.meridian.online/catalog/open.ducklake \

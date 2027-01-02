@@ -27,7 +27,7 @@ A run with no credential builds and checks the table and writes a local lake und
 
 Produces `build/postcodes_gb.parquet`.
 
-<!-- protocol-steps: generated from arcform.yaml by scripts/check_protocol_readme.py — do not edit this block by hand -->
+<!-- protocol-steps: generated from arcform.yaml by arc protocol readme - do not edit this block by hand -->
 
 All 25 steps are `sql:` models, `check:` or `measure:` steps, or typed `op:` operators from the arcform catalog. This Protocol runs no opaque `command:`/shell step.
 
@@ -129,4 +129,4 @@ The last step publishes `ons.postcodes_gb` into the open lake (<https://openlake
 
 ## Run
 
-Needs the `arc` binary at a revision with `arc test` (the `ARC_REV` in `.github/workflows/descriptors.yml`), `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run downloads 254 MB, unpacks a 1.5 GB file into `build/` and takes about six minutes, most of it `validate`; `load` reads the 1.5 GB file in about 13 seconds. The tests take about seven minutes and read no network.
+Needs the `arc` binary at `ARC_VERSION` in `.github/workflows/descriptors.yml` or later, `duckdb`, `uv` (for `frictionless_validate@1`), and `finetype` with its DuckDB extension (`FINETYPE_DUCKDB_EXT`): `arc run`, and `arc test` for the tests. The full run downloads 254 MB, unpacks a 1.5 GB file into `build/` and takes about six minutes, most of it `validate`; `load` reads the 1.5 GB file in about 13 seconds. The tests take about seven minutes and read no network.

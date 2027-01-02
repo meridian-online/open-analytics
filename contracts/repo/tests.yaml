@@ -1,0 +1,357 @@
+# Tests for the repository-level SQL checks in `contracts/repo/`.
+# Run by `arc test` from this folder. Every check is proven able to pass on valid
+# fixtures and fail on each deliberate break.
+
+- name: valid repository fixtures pass all checks
+  risk: valid registry, protocol manifests, joins, example descriptors or lake fixtures are refused
+  fixtures: &fixtures
+    stage_registry: testdata/registry.csv
+    stage_protocol_manifests: testdata/protocol_manifests.csv
+    stage_protocol_files: testdata/protocol_files.csv
+    stage_overrides: testdata/overrides.csv
+    stage_example_descriptors: testdata/example_descriptors.csv
+    stage_lake_fixtures: testdata/lake_fixtures.csv
+
+# ── Registry structure, reserved names, namespaces and public hygiene ─────────────
+- name: repeated uid in registry is refused
+  risk: two registry entries share one opaque uid
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-2"', '"uid":"u-1"')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+- name: namespace missing from reserved is refused
+  risk: a registered namespace can be claimed twice because it was not reserved
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"acme","main"', '"main"')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+- name: schema missing from reserved is refused
+  risk: a schema name is left unreserved in the registry
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"source":"Held', '"loose":"Unreserved.","source":"Held')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+- name: duplicate entry in reserved is refused
+  risk: the reserved list carries repeated names
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"new"]', '"new","acme"]')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+- name: held namespace missing claimed boolean is refused
+  risk: a held namespace omits its claim state
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, ',"claimed":false', '')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+- name: held namespace missing issuer is refused
+  risk: a held namespace omits its issuer name
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"issuer":"Acme Institute",', '')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+- name: unknown namespace kind is refused
+  risk: a namespace carries an unknown kind value
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"kind":"library"', '"kind":"curated"')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+- name: missing namespaces object is refused
+  risk: a registry missing namespaces passes silently
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"namespaces":', '"other_spaces":')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+- name: private reference or local path in registry is refused
+  risk: private planning text or a local path leaks into the public registry
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, 'Acme Institute.', 'see ' || '/Vol' || 'umes/Dev')
+  expect:
+    fails_with: "check 'check_registry_structure' failed"
+
+# ── Registry addresses and aliases ──────────────────────────────────────────────
+- name: malformed moves_to address is refused
+  risk: an entry moves to an address outside <namespace>/<name>
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-3",', '"uid":"u-3","moves_to":"Acme/bad",')
+  expect:
+    fails_with: "check 'check_registry_addresses' failed"
+
+- name: dataset in unlisted namespace is refused
+  risk: an entry uses a namespace not declared under namespaces
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-3","schema":"library"', '"uid":"u-3","schema":"nowhere"')
+  expect:
+    fails_with: "check 'check_registry_addresses' failed"
+
+- name: duplicate dataset address is refused
+  risk: two registry entries claim the same address
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"name":"gadgets_titles"', '"name":"gadgets"')
+  expect:
+    fails_with: "check 'check_registry_addresses' failed"
+
+- name: dataset with missing address is refused
+  risk: an entry without schema/name or moves_to passes
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-3","schema":"library",', '"uid":"u-3",')
+  expect:
+    fails_with: "check 'check_registry_addresses' failed"
+
+- name: malformed alias is refused
+  risk: an alias outside <schema>.<name> passes
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"source.acme"', '"alpha"')
+  expect:
+    fails_with: "check 'check_registry_addresses' failed"
+
+- name: alias in unlisted schema is refused
+  risk: an alias names a schema not held in schemas
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"source.acme"', '"legacy.acme"')
+  expect:
+    fails_with: "check 'check_registry_addresses' failed"
+
+- name: alias with unreserved old name is refused
+  risk: an alias names a retired flat slug not in reserved
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"source.acme"', '"source.gamma"')
+  expect:
+    fails_with: "check 'check_registry_addresses' failed"
+
+# ── Registry lifecycle fields, dates and successor ──────────────────────────────
+- name: unknown entry field is refused
+  risk: a misspelled lifecycle key on a registry entry passes silently
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-3",', '"uid":"u-3","staus":"frozen",')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: unknown lifecycle status is refused
+  risk: an unrecognised status value passes
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"status":"delisted"', '"status":"retired"')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: invalid calendar date on lifecycle field is refused
+  risk: an impossible date such as 2030-02-30 passes
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"delists_at":"2030-04-01"', '"delists_at":"2030-02-30"')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: fewer than 90 days delisting notice is refused
+  risk: a dataset delists with less than 90 days notice
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"delists_at":"2030-04-01"', '"delists_at":"2030-03-31"')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: delisted before delists_at is refused
+  risk: a dataset is marked delisted before its notice window ends
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"delisted_at":"2030-04-01"', '"delisted_at":"2030-03-31"')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: snapshots kept fewer than 365 days is refused
+  risk: pinned snapshots expire in under a year after delisting
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"snapshots_expire_at":"2031-04-01"', '"snapshots_expire_at":"2031-03-31"')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: missing required lifecycle field is refused
+  risk: a delisted entry omits its delisting_reason
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"delisting_reason":"Little used.",', '')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: lifecycle field on active entry is refused
+  risk: an active entry carries stray delisting dates
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-3",', '"uid":"u-3","delists_at":"2030-04-01",')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: successor pointing at unknown address is refused
+  risk: a retired entry names a successor that does not exist
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"successor":"library/widgets"', '"successor":"library/nothing"')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+- name: successor pointing at itself is refused
+  risk: a retired entry names itself as its successor
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"successor":"library/widgets"', '"successor":"library/old_widgets"')
+  expect:
+    fails_with: "check 'check_registry_lifecycle' failed"
+
+# ── Protocol names and dependents ───────────────────────────────────────────────
+- name: protocol manifest name disagreeing with address is refused
+  risk: a Protocol keeps an old slug name that disagrees with its published address
+  fixtures: *fixtures
+  break:
+    stage_protocol_manifests: |
+      UPDATE fixture SET content = replace(content, 'name: widgets', 'name: old_slug') WHERE rel_path = 'datasets/widgets/arcform.yaml'
+  expect:
+    fails_with: "check 'check_protocol_names' failed"
+
+- name: registry pointing at missing manifest is refused
+  risk: a registry protocol path points at a manifest that does not exist
+  fixtures: *fixtures
+  break:
+    stage_protocol_manifests: DELETE FROM fixture WHERE rel_path = 'datasets/widgets/arcform.yaml'
+  expect:
+    fails_with: "check 'check_protocol_names' failed"
+
+- name: missing dependent in registry is refused
+  risk: a Protocol reads a dataset without being listed in its registry dependents
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"analyses/study/arcform.yaml",', '')
+  expect:
+    fails_with: "check 'check_protocol_dependents' failed"
+
+- name: stale dependent in registry is refused
+  risk: a registry entry lists a Protocol that no longer reads or joins it
+  fixtures: *fixtures
+  break:
+    stage_registry: UPDATE fixture SET raw = replace(raw, '"uid":"u-3",', '"uid":"u-3","dependents":["analyses/study/arcform.yaml"],')
+  expect:
+    fails_with: "check 'check_protocol_dependents' failed"
+
+# ── Declared join links and column names ────────────────────────────────────────
+- name: non-site join package url is refused
+  risk: a declared join links to GitHub instead of the meridian.online descriptor address
+  fixtures: *fixtures
+  break:
+    stage_overrides: |
+      UPDATE fixture SET raw = replace(raw, 'https://meridian.online/datasets/acme/gadgets/datapackage.json', 'https://github.com/acme/data/blob/main/datasets/gadgets/datapackage.json') WHERE rel_path = 'datasets/widgets/descriptor.overrides.json'
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+- name: join linking unpublished table is refused
+  risk: a declared join points to a table no Protocol publishes
+  fixtures: *fixtures
+  break:
+    stage_overrides: UPDATE fixture SET raw = replace(raw, '/acme/gadgets/', '/acme/gizmos/') WHERE rel_path = 'datasets/widgets/descriptor.overrides.json'
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+- name: join naming wrong resource is refused
+  risk: a declared join references the wrong resource name on the target package
+  fixtures: *fixtures
+  break:
+    stage_overrides: UPDATE fixture SET raw = replace(raw, '"resource":"gadgets"', '"resource":"gadgets_titles"') WHERE rel_path = 'datasets/widgets/descriptor.overrides.json'
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+- name: join naming undeclared local field is refused
+  risk: a declared join names a local column absent from its own overrides
+  fixtures: *fixtures
+  break:
+    stage_overrides: UPDATE fixture SET raw = replace(raw, '"fields":["gadget_id"]', '"fields":["old_id"]') WHERE rel_path = 'datasets/widgets/descriptor.overrides.json'
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+- name: join naming undeclared where field is refused
+  risk: a declared join where.field names a column absent from its own overrides
+  fixtures: *fixtures
+  break:
+    stage_overrides: UPDATE fixture SET raw = replace(raw, '"field":"kind"', '"field":"old_kind"') WHERE rel_path = 'datasets/widgets/descriptor.overrides.json'
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+- name: join naming undeclared reference field is refused
+  risk: a declared join reference.fields names a column absent from the linked table overrides
+  fixtures: *fixtures
+  break:
+    stage_overrides: UPDATE fixture SET raw = replace(raw, '"fields":["id"]', '"fields":["old_id"]') WHERE rel_path = 'datasets/widgets/descriptor.overrides.json'
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+- name: join with mismatched field counts is refused
+  risk: a declared join maps two local columns onto one target column
+  fixtures: *fixtures
+  break:
+    stage_overrides: UPDATE fixture SET raw = replace(raw, '"fields":["gadget_id"]', '"fields":["gadget_id","kind"]') WHERE rel_path = 'datasets/widgets/descriptor.overrides.json'
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+- name: join whose linked table lacks overrides file is refused
+  risk: a declared join skips target column checks when the linked overrides file is missing
+  fixtures: *fixtures
+  break:
+    stage_overrides: DELETE FROM fixture WHERE rel_path = 'datasets/gadgets/gadgets.overrides.json'
+  expect:
+    fails_with: "check 'check_join_links' failed"
+
+# ── Example descriptors and shared lake fixtures ────────────────────────────────
+- name: example descriptor missing licenses is refused
+  risk: a shipped example commits a descriptor with no licence identifier
+  fixtures: *fixtures
+  break:
+    stage_example_descriptors: UPDATE fixture SET raw = '{"name":"movies","description":"Public movies sample."}' WHERE package = 'movies'
+  expect:
+    fails_with: "check 'check_example_licence_identifier' failed"
+
+- name: noncommercial example omitting restriction sentence is refused
+  risk: a NonCommercial example names the licence without stating its commercial-use restriction
+  fixtures: *fixtures
+  break:
+    stage_example_descriptors: UPDATE fixture SET raw = replace(raw, ' Commercial use is prohibited.', '') WHERE package = 'scienceqa'
+  expect:
+    fails_with: "check 'check_example_licence_noncommercial' failed"
+
+- name: diverging lake fixture copies are refused
+  risk: one Protocol regenerates lake_descriptors.json without updating the rest
+  fixtures: *fixtures
+  break:
+    stage_lake_fixtures: UPDATE fixture SET digest = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' WHERE rel_path = 'datasets/widgets/testdata/lake_descriptors.json'
+  expect:
+    fails_with: "check 'check_lake_fixtures_agree' failed"
+
+- name: fewer than two lake fixture copies is refused
+  risk: lake fixture agreement passes vacuously on an emptied tree
+  fixtures: *fixtures
+  break:
+    stage_lake_fixtures: DELETE FROM fixture WHERE rel_path = 'datasets/widgets/testdata/lake_descriptors.json'
+  expect:
+    fails_with: "check 'check_lake_fixtures_agree' failed"

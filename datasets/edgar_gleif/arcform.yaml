@@ -5,7 +5,7 @@
 # ALL-CONFIG. Every step is a first-class `sql:`, `check:`, `measure:`, or typed `op:`
 # step from the arcform catalog — there is no `command:` step or repository script in this
 # file, and README.md's step table is generated from the list below by
-# scripts/check_protocol_readme.py, which reddens when the two disagree. Join
+# arc protocol readme, which reddens when the two disagree. Join
 # coverage is measured and checked in-engine by `measure_joins`, `check_join_edgar` and
 # `check_join_gleif`. The retired scripts/*.sh + scripts/describe.py did fetch/unzip/
 # paginate/describe as bash; those are now the http_fetch / archive_extract / dlt /

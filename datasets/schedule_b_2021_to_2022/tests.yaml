@@ -10,7 +10,7 @@
 #
 # The lake: every test gives emit_descriptors' two files fixtures, so no test reads the
 # network: testdata/lake_descriptors.json, the same
-# bundle scripts/test_lake_fixtures.py holds every Protocol to (including census.schedule_b_2021_to_2022), and testdata/published/,
+# bundle contracts/repo/ holds every Protocol to (including census.schedule_b_2021_to_2022), and testdata/published/,
 # this table's descriptor as emitted from the live lake after snapshot 23.
 #
 # The tests that fixture `extract` keep `fetch_table`'s fixture too: arc asks every fetch

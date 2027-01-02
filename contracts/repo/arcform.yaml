@@ -1,0 +1,103 @@
+# Repository-level policy verification Protocol.
+# Runs every repository-wide SQL check over `datasets/registry.json`, every shipped
+# Protocol manifest and overrides file, every committed example descriptor, and every
+# Protocol's `testdata/lake_descriptors.json` copy.
+#
+#   arc run --force    checks the real repository tree
+#   arc test           runs every check against fixtures and one deliberate break per rule
+name: repo_checks
+engine: duckdb
+engine_version: ">=2.0"
+db: build/repo_checks.db
+
+steps:
+  - name: stage_registry
+    sql: models/stage_registry.sql
+    produces: [build/registry.csv]
+
+  - name: stage_protocol_manifests
+    sql: models/stage_protocol_manifests.sql
+    produces: [build/protocol_manifests.csv]
+
+  - name: stage_protocol_files
+    sql: models/stage_protocol_files.sql
+    produces: [build/protocol_files.csv]
+
+  - name: stage_overrides
+    sql: models/stage_overrides.sql
+    produces: [build/overrides.csv]
+
+  - name: stage_example_descriptors
+    sql: models/stage_example_descriptors.sql
+    produces: [build/example_descriptors.csv]
+
+  - name: stage_lake_fixtures
+    sql: models/stage_lake_fixtures.sql
+    produces: [build/lake_fixtures.csv]
+
+  - name: load
+    sql: models/load.sql
+    depends_on:
+      - build/registry.csv
+      - build/protocol_manifests.csv
+      - build/protocol_files.csv
+      - build/overrides.csv
+      - build/example_descriptors.csv
+      - build/lake_fixtures.csv
+    produces:
+      - repo_registry
+      - repo_protocol_manifests
+      - repo_protocol_files
+      - repo_overrides
+      - contract_licence_descriptors
+      - repo_lake_fixtures
+
+  # ── Dataset registry self-consistency ───────────────────────────────────────────
+  - name: check_registry_structure
+    check: checks/registry_structure.sql
+    depends_on: [repo_registry]
+    risk: datasets/registry.json has invalid structure, duplicate UIDs, unreserved namespaces or schemas, or private text
+
+  - name: check_registry_addresses
+    check: checks/registry_addresses.sql
+    depends_on: [repo_registry]
+    risk: a registry entry has a malformed, unlisted, duplicate or unreserved address or alias
+
+  - name: check_registry_lifecycle
+    check: checks/registry_lifecycle.sql
+    depends_on: [repo_registry]
+    risk: a registry entry carries unknown fields, invalid lifecycle dates, short notice or snapshot windows, or a bad successor
+
+  # ── Registry agreement with shipped Protocols ───────────────────────────────────
+  - name: check_protocol_names
+    check: checks/protocol_names.sql
+    depends_on: [repo_registry, repo_protocol_manifests]
+    risk: a Protocol manifest's name disagrees with the dataset address it publishes in datasets/registry.json
+
+  - name: check_protocol_dependents
+    check: checks/protocol_dependents.sql
+    depends_on: [repo_registry, repo_protocol_manifests, repo_protocol_files, repo_overrides]
+    risk: a registry entry's dependents list disagrees with the Protocols that read or join it
+
+  # ── Declared join links and columns ─────────────────────────────────────────────
+  - name: check_join_links
+    check: checks/join_links.sql
+    depends_on: [repo_protocol_manifests, repo_overrides]
+    risk: a declared x-joins entry points at the wrong address or resource, or names columns absent from either table's overrides
+
+  # ── Committed example descriptors (shared licence contract) ─────────────────────
+  - name: check_example_licence_identifier
+    check: ../licence/identifier.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a shipped example descriptor carries no licence identifier
+
+  - name: check_example_licence_noncommercial
+    check: ../licence/noncommercial_restriction.sql
+    depends_on: [contract_licence_descriptors]
+    risk: a NonCommercial example descriptor omits its commercial-use restriction in description
+
+  # ── Shared lake fixture agreement ───────────────────────────────────────────────
+  - name: check_lake_fixtures_agree
+    check: checks/lake_fixtures_agree.sql
+    depends_on: [repo_lake_fixtures]
+    risk: a Protocol's testdata/lake_descriptors.json copy drifted from the rest of the repository

@@ -150,23 +150,24 @@ A published dataset is checked in two places, and no pull request reads the lake
 
 **A row count is checked at the precision it is written to.** Written in full, `2,125` must match every digit. Written with a `K`, `M` or `B` suffix it must equal the count rounded half-up to the decimal places it carries: against 3,377,398 rows, `3.38M`, `3.4M` and `3M` all pass, and `3.36M` does not. `arc lake row-counts --write` corrects each figure in the form it was written in.
 
-**A descriptor must carry its licence, and what the licence asks.** It names a licence identifier (`licenses[].name`; a source that asserts none is recorded as `notspecified`), and one with a NonCommercial clause must have a sentence in its `description` that pairs a word about commercial use with a word of restriction. Naming the licence does not count. The rule compares the identifier against nothing upstream: a mirror's tag can be wrong where the licensor's text is right. A licence that asks a copy to carry a notice is held to carrying it, by `datasets/licence-notices.json`; [`docs/licence-notices.md`](docs/licence-notices.md) is the guide. The descriptors in `examples/` publish nothing, so `scripts/test_example_licences.py` holds them to the first two rules on every pull request.
+**A descriptor must carry its licence, and what the licence asks.** It names a licence identifier (`licenses[].name`; a source that asserts none is recorded as `notspecified`), and one with a NonCommercial clause must have a sentence in its `description` that pairs a word about commercial use with a word of restriction. Naming the licence does not count. The rule compares the identifier against nothing upstream: a mirror's tag can be wrong where the licensor's text is right. A licence that asks a copy to carry a notice is held to carrying it, by `datasets/licence-notices.json`; [`docs/licence-notices.md`](docs/licence-notices.md) is the guide. The descriptors in `examples/` publish nothing, so `contracts/repo/` holds them to the first two rules through `arc run` on every pull request.
 
 **Two datasets that describe one thing differently must say why.** The label-agreement checks group fields by their shared `x-finetype-label`, and by field name across packages, and report every `type`, `format` or `constraints` declaration that differs. `datasets/label-agreement.json` closes a legitimate difference with a stated reason, pinned to the exact values it excuses, so moving one of them makes the entry stale and fails the check. Its `corrections` list records a difference that is a defect: which side is wrong, what it must become and the act that lands it. A correction closes nothing, because a published declaration changes only by a republish. `datasets/frictionless-rejections.json` records known Frictionless refusals the same way, and is empty.
 
-**Each README's step list is its manifest's.** `scripts/check_protocol_readme.py` regenerates the step list in each `datasets/*/README.md`, `analyses/*/README.md` and `examples/*/README.md` from the parsed `arcform.yaml` beside it and compares it byte for byte. A `command:` step is named with a fingerprint of its command line, so changing the command changes the README in the same commit. It lists the manifests it held to no README and why.
+**Each README's step list is its manifest's.** `arc protocol readme` regenerates the step list in each `datasets/*/README.md`, `analyses/*/README.md` and documented `examples/*/README.md` from the parsed `arcform.yaml` beside it and compares it byte for byte. A `command:` step is named with a fingerprint of its command line, so changing the command changes the README in the same commit. `arc protocol check` loads every manifest through `arc`'s loader and enforces one writer per written file at load time.
 
 ```sh
 arc lake check --catalog https://openlake.meridian.online/catalog/open.ducklake --protocols datasets --readme README.md    # the lake check; needs uv, and takes several minutes
 arc lake row-counts --catalog https://openlake.meridian.online/catalog/open.ducklake --readme README.md --write             # rewrite the Rows column from the counted rows
 arc object verify --catalog https://openlake.meridian.online/catalog/open.ducklake URL    # a served object's bytes against its publish
 arc object trace --catalog https://openlake.meridian.online/catalog/open.ducklake URL     # the Run that made a served object
-arc test                                       # in a Protocol's folder or contracts/: its checks on fixtures
-python scripts/check_protocol_readme.py        # every README's step list against its manifest
-python scripts/check_protocol_readme.py --write  # regenerate each README's step block
+arc test                                                                                  # in a Protocol's folder, contracts/ or contracts/repo/: checks on fixtures
+arc protocol check --floor datasets=26 --floor examples=11 --floor analyses=1 datasets/hts/outline datasets/naics/code_list contracts contracts/repo
+arc protocol readme --min 30 datasets analyses examples/medmcqa examples/supergpqa        # every README's step list against its manifest
+arc protocol readme --write datasets analyses examples/medmcqa examples/supergpqa         # regenerate each README's step block
 ```
 
-[`.github/workflows/descriptors.yml`](.github/workflows/descriptors.yml) runs `arc test` for every Protocol and the shared contracts, the remaining scripts' self-tests and the README step lists on each pull request.
+[`.github/workflows/descriptors.yml`](.github/workflows/descriptors.yml) runs `arc protocol check`, `arc protocol readme`, `contracts/repo/` (`arc test` and `arc run --force`), `arc test` for every Protocol and the shared contracts, and the remaining scripts' self-tests on each pull request.
 
 ## Request a dataset
 
