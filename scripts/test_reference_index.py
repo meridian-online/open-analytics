@@ -450,7 +450,12 @@ class ReferenceIndexSelfTest(unittest.TestCase):
         self.lake = MockLakeAndS3(self.root)
         self.addCleanup(self.lake.close)
 
-    def _run_cli(self, *args: str, env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    def _run_cli(
+        self,
+        *args: str,
+        env_extra: dict[str, str] | None = None,
+        cwd: Path | None = None,
+    ) -> subprocess.CompletedProcess:
         env = dict(os.environ)
         for k in ("R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_ACCOUNT_ID"):
             env.pop(k, None)
@@ -461,6 +466,7 @@ class ReferenceIndexSelfTest(unittest.TestCase):
             capture_output=True,
             text=True,
             env=env,
+            cwd=str(cwd) if cwd is not None else None,
             timeout=60,
             check=False,
         )
@@ -897,9 +903,22 @@ steps:
             encoding="utf-8",
         )
         marker = self.root / "arc-called.txt"
-        fake_arc = self.root / "fake-arc"
+        fake_arc = self.root / "bin" / "fake-arc"
+        fake_arc.parent.mkdir(parents=True, exist_ok=True)
         fake_arc.write_text(
-            f"#!/bin/sh\necho \"$@\" >> \"{marker}\"\nif [ \"$1\" = \"lake\" ]; then\n  exit ${{FAKE_EDGE_EXIT:-0}}\nfi\nexit ${{FAKE_ARC_EXIT:-0}}\n",
+            "#!/bin/sh\n"
+            'if [ "$1" = "lake" ] && [ "$2" = "edge-check" ] && [ "$3" = "--help" ]; then\n'
+            '  if [ "${FAKE_NO_EDGE_CHECK:-0}" = "1" ]; then\n'
+            "    echo \"error: unrecognized subcommand 'edge-check'\" >&2\n"
+            "    exit 2\n"
+            "  fi\n"
+            "  exit 0\n"
+            "fi\n"
+            f'echo "$@" >> "{marker}"\n'
+            'if [ "$1" = "lake" ]; then\n'
+            "  exit ${FAKE_EDGE_EXIT:-0}\n"
+            "fi\n"
+            "exit ${FAKE_ARC_EXIT:-0}\n",
             encoding="utf-8",
         )
         fake_arc.chmod(fake_arc.stat().st_mode | stat.S_IXUSR)
@@ -909,6 +928,24 @@ steps:
             "R2_SECRET_ACCESS_KEY": self.lake.secret_key,
             "R2_ACCOUNT_ID": "test-account",
         }
+
+        # When --check-edge is requested against an older `arc` lacking `lake edge-check`,
+        # fail up front BEFORE running `arc run --publish` or uploading the index.
+        r_old_arc = self._run_cli(
+            "publish-protocol",
+            str(proto_dir),
+            "--arc-bin",
+            str(fake_arc),
+            "--endpoint-url",
+            self.lake.s3_endpoint,
+            "--check-edge",
+            "--quiet",
+            env_extra={**creds, "FAKE_NO_EDGE_CHECK": "1"},
+        )
+        self.assertEqual(r_old_arc.returncode, ri.EXIT_ERROR)
+        self.assertIn("does not support `arc lake edge-check`", r_old_arc.stderr)
+        self.assertFalse(marker.exists())
+        self.assertNotIn("/meridian-open/catalog/reference-index.json.gz", self.lake.s3_objects)
 
         # When arc fails, reference-index.json.gz must NOT be uploaded and edge-check must NOT run.
         r_fail = self._run_cli(
@@ -941,8 +978,24 @@ steps:
         self.assertIn("cannot run", r_noarc.stderr)
         self.assertNotIn("Traceback", r_noarc.stderr)
 
-        # When arc succeeds, extra args are forwarded, reference-index.json.gz is uploaded
-        # automatically, and --check-edge invokes `arc lake edge-check` on the published addresses.
+        # Without --check-edge, an older `arc` lacking `lake edge-check` still publishes cleanly.
+        marker.unlink()
+        r_no_edge = self._run_cli(
+            "publish-protocol",
+            str(proto_dir),
+            "--arc-bin",
+            str(fake_arc),
+            "--endpoint-url",
+            self.lake.s3_endpoint,
+            "--quiet",
+            env_extra={**creds, "FAKE_NO_EDGE_CHECK": "1"},
+        )
+        self.assertEqual(r_no_edge.returncode, ri.EXIT_OK, r_no_edge.stdout + r_no_edge.stderr)
+        self.assertEqual(marker.read_text(encoding="utf-8").splitlines(), ["run --publish"])
+        self.assertIn("/meridian-open/catalog/reference-index.json.gz", self.lake.s3_objects)
+
+        # When arc succeeds with a relative --arc-bin path, extra args are forwarded,
+        # reference-index.json.gz is uploaded, and --check-edge invokes `arc lake edge-check`.
         marker.unlink()
         self.lake.objects["/census/fips.parquet"] = make_parquet(
             self.root / "p/fips_edge.parquet", "SELECT '06001' AS code"
@@ -951,7 +1004,7 @@ steps:
             "publish-protocol",
             str(proto_dir),
             "--arc-bin",
-            str(fake_arc),
+            "./bin/fake-arc",
             "--endpoint-url",
             self.lake.s3_endpoint,
             "--check-edge",
@@ -960,6 +1013,7 @@ steps:
             "--param",
             "as_of=2026-12-27",
             env_extra=creds,
+            cwd=self.root,
         )
         self.assertEqual(r_ok.returncode, ri.EXIT_OK, r_ok.stdout + r_ok.stderr)
         self.assertEqual(

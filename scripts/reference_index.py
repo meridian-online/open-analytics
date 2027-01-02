@@ -1414,6 +1414,7 @@ def command_publish_protocol(args: argparse.Namespace) -> int:
     catalog_override = args.catalog or cfg.catalog_url
     key_override = args.key or cfg.index_key
     bucket_override = args.bucket or cfg.bucket
+    arc_bin = os.path.abspath(args.arc_bin) if os.path.dirname(args.arc_bin) else args.arc_bin
 
     # Check credentials before invoking `arc run --publish`, so a missing credential fails
     # cleanly up front.
@@ -1424,13 +1425,33 @@ def command_publish_protocol(args: argparse.Namespace) -> int:
         account_id_env=cfg.account_id_env,
     )
 
+    if args.check_edge:
+        try:
+            probe_proc = subprocess.run(
+                [arc_bin, "lake", "edge-check", "--help"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError as exc:
+            raise IndexError_(f"cannot run {arc_bin!r}: {exc}") from exc
+        if probe_proc.returncode != 0:
+            detail = (probe_proc.stderr or probe_proc.stdout or "").strip()
+            msg = (
+                f"{arc_bin!r} does not support `arc lake edge-check` "
+                "(requires arc from arcform c71f20b or later)"
+            )
+            if detail:
+                msg = f"{msg}: {detail}"
+            raise IndexError_(msg)
+
     arc_args = list(getattr(args, "arc_args", None) or [])
-    cmd = [args.arc_bin, "run", "--publish", *arc_args]
+    cmd = [arc_bin, "run", "--publish", *arc_args]
     print(f"publish-protocol: running {' '.join(cmd)} in {cfg.protocol_dir}", flush=True)
     try:
         proc = subprocess.run(cmd, cwd=str(cfg.protocol_dir), check=False)
     except OSError as exc:
-        raise IndexError_(f"cannot run {args.arc_bin!r}: {exc}") from exc
+        raise IndexError_(f"cannot run {arc_bin!r}: {exc}") from exc
     if proc.returncode != 0:
         print(
             f"publish-protocol: arc run --publish failed (exit {proc.returncode}); "
@@ -1463,7 +1484,7 @@ def command_publish_protocol(args: argparse.Namespace) -> int:
             else cfg.catalog_url
         )
         edge_cmd = [
-            args.arc_bin,
+            arc_bin,
             "lake",
             "edge-check",
             "--lake",
@@ -1477,7 +1498,7 @@ def command_publish_protocol(args: argparse.Namespace) -> int:
         try:
             edge_proc = subprocess.run(edge_cmd, check=False)
         except OSError as exc:
-            raise IndexError_(f"cannot run {args.arc_bin!r}: {exc}") from exc
+            raise IndexError_(f"cannot run {arc_bin!r}: {exc}") from exc
         if edge_proc.returncode != 0:
             return edge_proc.returncode
 
